@@ -27,6 +27,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.lerp
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.util.LocalAppStrings
@@ -34,6 +48,8 @@ import com.goldsilver.livecalc.util.getSupportedLanguages
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.goldsilver.livecalc.R
+
+val SETTINGS_HEADER_MAX_COLLAPSE_DP: Dp = 56.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,10 +115,102 @@ fun SettingsScreen(
     val tabReselectFlow = LocalTabReselectFlow.current
     val listState = rememberLazyListState()
 
+    val density = LocalDensity.current
+    val collapseRangeDp = SETTINGS_HEADER_MAX_COLLAPSE_DP
+    val collapseRangePx = with(density) { collapseRangeDp.toPx() }
+
+    var collapseOffset by rememberSaveable { mutableFloatStateOf(0f) }
+    val collapseFraction by remember {
+        derivedStateOf {
+            if (collapseRangePx > 0f) (collapseOffset / collapseRangePx).coerceIn(0f, 1f) else 0f
+        }
+    }
+
+    val coroutineScope = rememberCoroutineScope()
+    val nestedScrollConnection = remember(collapseRangePx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val delta = available.y
+                if (delta < 0f) {
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumed = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumed)
+                }
+                if (delta > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumed = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumed)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = available.y
+                if (delta > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumedY = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumedY)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (collapseOffset > 0f && collapseOffset < collapseRangePx) {
+                    val target = when {
+                        available.y < -300f -> collapseRangePx
+                        available.y > 300f -> 0f
+                        collapseOffset > collapseRangePx / 2f -> collapseRangePx
+                        else -> 0f
+                    }
+                    val anim = Animatable(collapseOffset)
+                    anim.animateTo(
+                        targetValue = target,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) {
+                        collapseOffset = value
+                    }
+                }
+                return super.onPostFling(consumed, available)
+            }
+        }
+    }
+
+    LaunchedEffect(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) {
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+            if (collapseOffset > 0f && !listState.isScrollInProgress) {
+                val anim = Animatable(collapseOffset)
+                anim.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) {
+                    collapseOffset = value
+                }
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         listState.scrollToItem(0)
+        collapseOffset = 0f
         tabReselectFlow.collect { route ->
             if (route == "settings") {
+                collapseOffset = 0f
                 listState.scrollToItem(0)
             }
         }
@@ -110,26 +218,69 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(strings.settingsTitle, color = GoldPrimary, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.size(48.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(DarkBackground)
+            ) {
+                val topBarHeight = lerp(64.dp, 48.dp, collapseFraction)
+                val titleFontSize = (22f + (16f - 22f) * collapseFraction).sp
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(topBarHeight),
+                    color = DarkBackground
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_back),
-                            tint = GoldPrimary
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.navigate_back),
+                                tint = GoldPrimary
+                            )
+                        }
+
+                        Text(
+                            text = strings.settingsTitle,
+                            color = GoldPrimary,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = titleFontSize),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 4.dp)
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground)
-            )
+                }
+
+                // Subtle bottom divider that appears smoothly when scrolled / collapsed
+                val dividerColor = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+                val showDivider = collapseFraction > 0.05f
+                val animatedDividerColor by animateColorAsState(
+                    targetValue = if (showDivider) dividerColor else Color.Transparent,
+                    animationSpec = tween(durationMillis = 200),
+                    label = "settingsHeaderDividerColor"
+                )
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = animatedDividerColor
+                )
+            }
         },
         containerColor = DarkBackground,
-        contentWindowInsets = WindowInsets.statusBars,
-        modifier = modifier
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        modifier = modifier.nestedScroll(nestedScrollConnection)
     ) { innerPadding ->
         LazyColumn(
             state = listState,

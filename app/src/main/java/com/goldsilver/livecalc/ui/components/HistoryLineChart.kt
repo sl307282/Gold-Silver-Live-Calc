@@ -44,7 +44,8 @@ fun HistoryLineChart(
     modifier: Modifier = Modifier,
     livePrice: Double? = null,
     isConvertedAtTodayRate: Boolean = false,
-    selectedRange: String = "7D"
+    selectedRange: String = "7D",
+    showPriceHeader: Boolean = true
 ) {
     val strings = LocalAppStrings.current
 
@@ -90,42 +91,44 @@ fun HistoryLineChart(
             .background(DarkSurface, RoundedCornerShape(12.dp))
             .padding(16.dp)
     ) {
-        // High/Low/Current header indicator formatted via PriceConverter
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Column(horizontalAlignment = Alignment.Start) {
-                Text(strings.low.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                Text(
-                    text = PriceConverter.format(minPrice, currency, perGram = true),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = AccentRed
-                )
+        if (showPriceHeader) {
+            // High/Low/Current header indicator formatted via PriceConverter
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column(horizontalAlignment = Alignment.Start) {
+                    Text(strings.low.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                    Text(
+                        text = PriceConverter.format(minPrice, currency, perGram = true),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = AccentRed
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(strings.currentRate.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                    Text(
+                        text = PriceConverter.format(displayPrice, currency, perGram = true),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = lineColor
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(strings.high.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                    Text(
+                        text = PriceConverter.format(maxPrice, currency, perGram = true),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = AccentGreen
+                    )
+                }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(strings.currentRate.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                Text(
-                    text = PriceConverter.format(displayPrice, currency, perGram = true),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = lineColor
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(strings.high.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                Text(
-                    text = PriceConverter.format(maxPrice, currency, perGram = true),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = AccentGreen
-                )
-            }
-        }
 
-        Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+        }
 
         var selectedIndex by remember(points, selectedRange) { mutableStateOf<Int?>(null) }
 

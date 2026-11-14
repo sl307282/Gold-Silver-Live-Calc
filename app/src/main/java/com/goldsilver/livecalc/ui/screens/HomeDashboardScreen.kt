@@ -31,6 +31,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.lerp
+import kotlinx.coroutines.launch
 import com.goldsilver.livecalc.ui.components.PriceChangeIndicator
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
@@ -42,6 +57,8 @@ import java.util.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.goldsilver.livecalc.R
+
+val HOME_HEADER_MAX_COLLAPSE_DP: Dp = 56.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,70 +87,269 @@ fun HomeDashboardScreen(
     val tabReselectFlow = LocalTabReselectFlow.current
     val listState = rememberLazyListState()
 
+    val density = LocalDensity.current
+    val collapseRangeDp = HOME_HEADER_MAX_COLLAPSE_DP
+    val collapseRangePx = with(density) { collapseRangeDp.toPx() }
+
+    var collapseOffset by rememberSaveable { mutableFloatStateOf(0f) }
+    val collapseFraction by remember {
+        derivedStateOf {
+            if (collapseRangePx > 0f) (collapseOffset / collapseRangePx).coerceIn(0f, 1f) else 0f
+        }
+    }
+
+    val coroutineScope = rememberCoroutineScope()
+    val nestedScrollConnection = remember(collapseRangePx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val delta = available.y
+                if (delta < 0f) {
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumed = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumed)
+                }
+                if (delta > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumed = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumed)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = available.y
+                if (delta > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumedY = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumedY)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (collapseOffset > 0f && collapseOffset < collapseRangePx) {
+                    val target = when {
+                        available.y < -300f -> collapseRangePx
+                        available.y > 300f -> 0f
+                        collapseOffset > collapseRangePx / 2f -> collapseRangePx
+                        else -> 0f
+                    }
+                    val anim = Animatable(collapseOffset)
+                    anim.animateTo(
+                        targetValue = target,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) {
+                        collapseOffset = value
+                    }
+                }
+                return super.onPostFling(consumed, available)
+            }
+        }
+    }
+
+    LaunchedEffect(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) {
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+            if (collapseOffset > 0f && !listState.isScrollInProgress) {
+                val anim = Animatable(collapseOffset)
+                anim.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) {
+                    collapseOffset = value
+                }
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         listState.scrollToItem(0)
+        collapseOffset = 0f
         tabReselectFlow.collect { route ->
             if (route == "dashboard") {
+                collapseOffset = 0f
                 listState.scrollToItem(0)
             }
         }
     }
 
     Scaffold(
-        containerColor = DarkBackground,
-        contentWindowInsets = WindowInsets.statusBars,
-        modifier = modifier
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .padding(horizontal = 16.dp)
-        ) {
-            // Compact Header Row
-            Row(
+        topBar = {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .background(DarkBackground)
             ) {
-                Column {
-                    Text(strings.liveRates, color = GoldPrimary, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                    Spacer(modifier = Modifier.height(2.dp))
+                val topBarHeight = lerp(68.dp, 48.dp, collapseFraction)
+                val titleFontSize = (22f + (16f - 22f) * collapseFraction).sp
+
+                // Subtitle collapses & fades out over 0f..0.5f
+                val subtitleFraction = (collapseFraction / 0.5f).coerceIn(0f, 1f)
+                val subtitleAlpha = 1f - subtitleFraction
+                val subtitleHeight = lerp(18.dp, 0.dp, subtitleFraction)
+                val collapsedRefreshAlpha = ((collapseFraction - 0.5f) / 0.5f).coerceIn(0f, 1f)
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(topBarHeight),
+                    color = DarkBackground
+                ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { viewModel.refreshRates(force = true) }
-                            .padding(vertical = 2.dp, horizontal = 4.dp)
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("${strings.lastUpdated} • $lastUpdatedText", color = TextSecondary, fontSize = 12.sp)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        if (isRefreshing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(14.dp),
-                                strokeWidth = 2.dp,
-                                color = GoldPrimary
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .then(
+                                    if (collapseFraction > 0.5f) {
+                                        Modifier.clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null
+                                        ) {
+                                            coroutineScope.launch {
+                                                val anim = Animatable(collapseOffset)
+                                                anim.animateTo(
+                                                    targetValue = 0f,
+                                                    animationSpec = spring(
+                                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                                        stiffness = Spring.StiffnessMediumLow
+                                                    )
+                                                ) {
+                                                    collapseOffset = value
+                                                }
+                                            }
+                                        }
+                                    } else Modifier
+                                ),
+                            verticalArrangement = if (collapseFraction >= 0.5f) Arrangement.Center else Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = strings.liveRates,
+                                color = GoldPrimary,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge.copy(fontSize = titleFontSize),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = strings.refresh,
-                                tint = GoldPrimary,
-                                modifier = Modifier.size(14.dp)
-                            )
+                            if (subtitleAlpha > 0.01f) {
+                                Box(
+                                    modifier = Modifier
+                                        .height(subtitleHeight)
+                                        .graphicsLayer {
+                                            alpha = subtitleAlpha
+                                            clip = true
+                                        }
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { viewModel.refreshRates(force = true) }
+                                            .padding(vertical = 1.dp)
+                                    ) {
+                                        Text(
+                                            text = "${strings.lastUpdated} • $lastUpdatedText",
+                                            color = TextSecondary,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontSize = 12.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        if (isRefreshing) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(13.dp),
+                                                strokeWidth = 2.dp,
+                                                color = GoldPrimary
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.Refresh,
+                                                contentDescription = strings.refresh,
+                                                tint = GoldPrimary,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Refresh action button (visible only in collapsed state)
+                        if (collapsedRefreshAlpha > 0.01f) {
+                            IconButton(
+                                onClick = { viewModel.refreshRates(force = true) },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .graphicsLayer { alpha = collapsedRefreshAlpha }
+                            ) {
+                                if (isRefreshing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = GoldPrimary
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = strings.refresh,
+                                        tint = GoldPrimary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(top = 0.dp, bottom = bottomBarPadding + 16.dp)
-            ) {
+                // Subtle bottom divider that appears smoothly when scrolled / collapsed
+                val dividerColor = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+                val showDivider = collapseFraction > 0.05f
+                val animatedDividerColor by animateColorAsState(
+                    targetValue = if (showDivider) dividerColor else Color.Transparent,
+                    animationSpec = tween(durationMillis = 200),
+                    label = "homeHeaderDividerColor"
+                )
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = animatedDividerColor
+                )
+            }
+        },
+        containerColor = DarkBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        modifier = modifier.nestedScroll(nestedScrollConnection)
+    ) { innerPadding ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = bottomBarPadding + 16.dp)
+        ) {
                 item {
                     Spacer(modifier = Modifier.height(2.dp))
                 }
@@ -325,7 +541,6 @@ fun HomeDashboardScreen(
             }
         }
     }
-}
 
 @Composable
 fun MetalRateCard(

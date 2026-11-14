@@ -112,6 +112,11 @@
     <string name="weight_label">Berat</string>
     <string name="enter_weight">Masukkan berat</string>
     <string name="unit_label">Satuan</string>
+    <string name="unit_name_gram">Gram(g)</string>
+    <string name="unit_name_kilogram">Kilogram(kg)</string>
+    <string name="unit_name_tola">Tola</string>
+    <string name="unit_name_ounce">Ons(oz)</string>
+    <string name="unit_name_milligram">Miligram(mg)</string>
     <string name="unit_gram">Gram (g) ⭐</string>
     <string name="unit_kilogram">Kilogram (kg)</string>
     <string name="unit_tola">Tola (11,6638 g)</string>
@@ -275,6 +280,9 @@
     <string name="reset_to_live">Reset ke Langsung</string>
     <string name="making_charge_percent">Biaya Pembuatan (%)</string>
     <string name="making_charge_amount">Biaya Pembuatan (%1$s)</string>
+    <string name="making_charge_per_gram">Biaya Pembuatan (%1$s/gram)</string>
+    <string name="making_charge_breakdown_rupees">Biaya Pembuatan (%1$s%2$s/g × %3$s)</string>
+    <string name="making_charge_breakdown_percent">Biaya Pembuatan (%1$s%%)</string>
     <string name="from_date_to_today">Dari %1$s hingga hari ini</string>
     <string name="per_gram_unit">/ gram</string>
     <string name="navigate_back">Kembali ke sebelumnya</string>

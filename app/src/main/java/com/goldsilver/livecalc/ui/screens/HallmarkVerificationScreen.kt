@@ -43,19 +43,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.data.model.PurityTable
+import com.goldsilver.livecalc.ui.components.CollapsingHallmarkHeader
+import com.goldsilver.livecalc.ui.components.HALLMARK_HEADER_MAX_COLLAPSE_DP
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.ui.viewmodel.HallmarkViewModel
 import kotlinx.coroutines.launch
 
-private val HallmarkPrimary: Color
+val HallmarkPrimary: Color
     get() = if (isSystemDarkThemeGlobal) Color(0xFF10B981) else Color(0xFF047857)
 
 /**
@@ -90,10 +103,104 @@ fun HallmarkScreen(
     val tabReselectFlow = LocalTabReselectFlow.current
     val listState = rememberLazyListState()
 
+    val density = LocalDensity.current
+    val collapseRangeDp = HALLMARK_HEADER_MAX_COLLAPSE_DP
+    val collapseRangePx = with(density) { collapseRangeDp.toPx() }
+
+    var collapseOffset by rememberSaveable { mutableFloatStateOf(0f) }
+    val collapseFraction by remember {
+        derivedStateOf {
+            if (collapseRangePx > 0f) (collapseOffset / collapseRangePx).coerceIn(0f, 1f) else 0f
+        }
+    }
+
+    val nestedScrollConnection = remember(collapseRangePx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val delta = available.y
+                if (delta < 0f) {
+                    // Scrolling up (content moving up): collapse header first
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumed = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumed)
+                }
+                if (delta > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    // Scrolling down at the very top: expand header
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumed = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumed)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = available.y
+                if (delta > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    // Unconsumed downward scroll delta when list has reached top expands the header
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumedY = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumedY)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (collapseOffset > 0f && collapseOffset < collapseRangePx) {
+                    val target = when {
+                        available.y < -300f -> collapseRangePx
+                        available.y > 300f -> 0f
+                        collapseOffset > collapseRangePx / 2f -> collapseRangePx
+                        else -> 0f
+                    }
+                    val anim = Animatable(collapseOffset)
+                    anim.animateTo(
+                        targetValue = target,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) {
+                        collapseOffset = value
+                    }
+                }
+                return super.onPostFling(consumed, available)
+            }
+        }
+    }
+
+    LaunchedEffect(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) {
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+            if (collapseOffset > 0f && !listState.isScrollInProgress) {
+                val anim = Animatable(collapseOffset)
+                anim.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) {
+                    collapseOffset = value
+                }
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         listState.scrollToItem(0)
+        collapseOffset = 0f
         tabReselectFlow.collect { route ->
             if (route == "hallmark") {
+                collapseOffset = 0f
                 listState.scrollToItem(0)
             }
         }
@@ -138,33 +245,83 @@ fun HallmarkScreen(
             )
         },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.hallmark_verification_title),
-                        color = HallmarkPrimary,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.size(48.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(DarkBackground)
+            ) {
+                val topBarHeight = lerp(64.dp, 48.dp, collapseFraction)
+                val titleFontSize = (22f + (16f - 22f) * collapseFraction).sp
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(topBarHeight),
+                    color = DarkBackground
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_back),
-                            tint = HallmarkPrimary
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.navigate_back),
+                                tint = HallmarkPrimary
+                            )
+                        }
+
+                        Text(
+                            text = stringResource(R.string.hallmark_verification_title),
+                            color = HallmarkPrimary,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = titleFontSize),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 4.dp)
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground)
-            )
+                }
+
+                val spacerHeight = lerp(4.dp, 0.dp, collapseFraction)
+                if (spacerHeight > 0.dp) {
+                    Spacer(modifier = Modifier.height(spacerHeight))
+                }
+
+                CollapsingHallmarkHeader(
+                    collapseFraction = collapseFraction,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 8.dp),
+                    onHeaderClick = {
+                        coroutineScope.launch {
+                            val anim = Animatable(collapseOffset)
+                            anim.animateTo(
+                                targetValue = 0f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
+                            ) {
+                                collapseOffset = value
+                            }
+                        }
+                    }
+                )
+            }
         },
         containerColor = DarkBackground,
-        contentWindowInsets = WindowInsets.statusBars,
-        modifier = modifier
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        modifier = modifier.nestedScroll(nestedScrollConnection)
     ) { innerPadding ->
         LazyColumn(
             state = listState,
@@ -175,98 +332,6 @@ fun HallmarkScreen(
             contentPadding = PaddingValues(top = 8.dp, bottom = bottomBarPadding + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item { Spacer(modifier = Modifier.height(2.dp)) }
-
-            // ── 2. Intro Card ─────────────────────────────────────────────────
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .border(
-                            width = 0.5.dp,
-                            color = HallmarkPrimary.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(16.dp)
-                        ),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(HallmarkPrimary.copy(alpha = 0.12f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Verified,
-                                    contentDescription = stringResource(R.string.hallmark_intro_title),
-                                    tint = HallmarkPrimary,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = stringResource(R.string.hallmark_intro_title),
-                                    color = TextPrimary,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = stringResource(R.string.hallmark_intro_subtitle),
-                                    color = HallmarkPrimary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-
-                        HorizontalDivider(
-                            color = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
-                        )
-
-                        // Official BIS Platform Disclaimer Info Box
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    if (isSystemDarkThemeGlobal)
-                                        Color.White.copy(alpha = 0.04f)
-                                    else
-                                        Color.Black.copy(alpha = 0.04f)
-                                )
-                                .padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = HallmarkPrimary.copy(alpha = 0.8f),
-                                modifier = Modifier
-                                    .size(15.dp)
-                                    .padding(top = 1.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.hallmark_disclaimer),
-                                color = TextMuted,
-                                style = MaterialTheme.typography.labelSmall,
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
-                }
-            }
-
             // ── 3 & 4. HUID Input & Action Button ─────────────────────────────
             item {
                 Card(

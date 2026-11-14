@@ -121,6 +121,11 @@
     <string name="weight_label">Weight</string>
     <string name="enter_weight">Enter weight</string>
     <string name="unit_label">Unit</string>
+    <string name="unit_name_gram">Gram(g)</string>
+    <string name="unit_name_kilogram">Kilogram(kg)</string>
+    <string name="unit_name_tola">Tola</string>
+    <string name="unit_name_ounce">Ounce(oz)</string>
+    <string name="unit_name_milligram">Milligram(mg)</string>
     <string name="unit_gram">Gram (g) ⭐</string>
     <string name="unit_kilogram">Kilogram (kg)</string>
     <string name="unit_tola">Tola (11.6638 g)</string>
@@ -290,6 +295,9 @@
     <string name="reset_to_live">Reset to Live</string>
     <string name="making_charge_percent">Making Charge (%)</string>
     <string name="making_charge_amount">Making Charge (%1$s)</string>
+    <string name="making_charge_per_gram">Making Charge (%1$s/gram)</string>
+    <string name="making_charge_breakdown_rupees">Making Charge (%1$s%2$s/g × %3$s)</string>
+    <string name="making_charge_breakdown_percent">Making Charge (%1$s%%)</string>
     <string name="from_date_to_today">From %1$s to today</string>
     <string name="per_gram_unit">/ gram</string>
     <string name="navigate_back">Navigate back</string>

@@ -112,6 +112,11 @@
     <string name="weight_label">वजन</string>
     <string name="enter_weight">वजन दर्ज करें</string>
     <string name="unit_label">इकाई</string>
+    <string name="unit_name_gram">ग्राम(g)</string>
+    <string name="unit_name_kilogram">किलोग्राम(kg)</string>
+    <string name="unit_name_tola">तोला</string>
+    <string name="unit_name_ounce">औंस(oz)</string>
+    <string name="unit_name_milligram">मिलीग्राम(mg)</string>
     <string name="unit_gram">ग्राम (g) ⭐</string>
     <string name="unit_kilogram">किलोग्राम (kg)</string>
     <string name="unit_tola">तोला (11.6638 g)</string>
@@ -275,6 +280,9 @@
     <string name="reset_to_live">लाइव पर रीसेट करें</string>
     <string name="making_charge_percent">मेकिंग चार्ज (%)</string>
     <string name="making_charge_amount">मेकिंग चार्ज (%1$s)</string>
+    <string name="making_charge_per_gram">मेकिंग चार्ज (%1$s/ग्राम)</string>
+    <string name="making_charge_breakdown_rupees">मेकिंग चार्ज (%1$s%2$s/ग्राम × %3$s)</string>
+    <string name="making_charge_breakdown_percent">मेकिंग चार्ज (%1$s%%)</string>
     <string name="from_date_to_today">%1$s से आज तक</string>
     <string name="per_gram_unit">/ ग्राम</string>
     <string name="navigate_back">वापस जाएं</string>

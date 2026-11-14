@@ -38,6 +38,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
@@ -52,6 +53,7 @@ import com.goldsilver.livecalc.ui.components.PriceRangeBar
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.ui.viewmodel.Period
+import com.goldsilver.livecalc.util.AppStrings
 import com.goldsilver.livecalc.util.LocalAppStrings
 import com.goldsilver.livecalc.util.PriceConverter
 import androidx.compose.ui.res.stringResource
@@ -60,6 +62,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+
+val TRENDS_COLLAPSE_RANGE_DP: Dp = 128.dp
 
 private fun lerpDp(start: Dp, stop: Dp, fraction: Float): Dp =
     (start.value + (stop.value - start.value) * fraction).dp
@@ -196,6 +200,11 @@ fun ChartsHistoryScreen(
     }
     val hasShowMore = is1Y && fullRatesList.size > 30 && !showAllWeeklyRows
 
+    val prices = remember(chartPoints) { chartPoints.map { it.price } }
+    val maxPrice = remember(prices) { prices.maxOrNull() ?: 0.0 }
+    val minPrice = remember(prices) { prices.minOrNull() ?: 0.0 }
+    val currentRate = if (isGoldSelected) latestRate?.goldPrice24k else latestRate?.silverPrice
+
     val listState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
@@ -204,10 +213,10 @@ fun ChartsHistoryScreen(
     }
 
     val density = LocalDensity.current
-    val collapseRangeDp = 68.dp
+    val collapseRangeDp = TRENDS_COLLAPSE_RANGE_DP
     val collapseRangePx = with(density) { collapseRangeDp.toPx() }
 
-    var collapseOffset by remember { mutableFloatStateOf(0f) }
+    var collapseOffset by rememberSaveable { mutableFloatStateOf(0f) }
     val collapseFraction by remember {
         derivedStateOf {
             if (collapseRangePx > 0f) (collapseOffset / collapseRangePx).coerceIn(0f, 1f) else 0f
@@ -220,20 +229,37 @@ fun ChartsHistoryScreen(
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
                 if (delta < 0f) {
-                    // Scrolling up (content moving up): collapse header
+                    // Scrolling up (content moving up): collapse header first
                     val prevOffset = collapseOffset
                     val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
                     val consumed = prevOffset - newOffset
                     collapseOffset = newOffset
                     return Offset(0f, consumed)
                 }
-                if (delta > 0f && collapseOffset > 0f) {
-                    // Scrolling down (content moving down): expand header (enterAlways)
+                if (delta > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    // Scrolling down at the very top: expand header
                     val prevOffset = collapseOffset
                     val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
                     val consumed = prevOffset - newOffset
                     collapseOffset = newOffset
                     return Offset(0f, consumed)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = available.y
+                if (delta > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    // Unconsumed downward scroll delta when list has reached top expands the header
+                    val prevOffset = collapseOffset
+                    val newOffset = (prevOffset - delta).coerceIn(0f, collapseRangePx)
+                    val consumedY = prevOffset - newOffset
+                    collapseOffset = newOffset
+                    return Offset(0f, consumedY)
                 }
                 return Offset.Zero
             }
@@ -298,17 +324,23 @@ fun ChartsHistoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DarkBackground)
+                    .statusBarsPadding()
             ) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = strings.historicalTrends,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = GoldPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    navigationIcon = {
+                val topBarHeight = lerpDp(56.dp, 48.dp, collapseFraction)
+                val titleFontSize = lerpSp(20f, 16f, collapseFraction)
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(topBarHeight),
+                    color = DarkBackground
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         IconButton(
                             onClick = onBack,
                             modifier = Modifier.size(48.dp)
@@ -319,10 +351,22 @@ fun ChartsHistoryScreen(
                                 tint = GoldPrimary
                             )
                         }
-                    },
-                    actions = {
+
+                        Text(
+                            text = strings.historicalTrends,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = titleFontSize),
+                            color = GoldPrimary,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 4.dp)
+                        )
+
                         IconButton(
-                            onClick = { viewModel.refreshRates(force = true) }
+                            onClick = { viewModel.refreshRates(force = true) },
+                            modifier = Modifier.size(48.dp)
                         ) {
                             if (isRefreshing) {
                                 CircularProgressIndicator(
@@ -338,142 +382,158 @@ fun ChartsHistoryScreen(
                                 )
                             }
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground)
-                )
+                    }
+                }
 
-                // Toggle & Period layout interpolated by collapseFraction
-                val toggleHeight = lerpDp(48.dp, 34.dp, collapseFraction)
-                val togglePadding = lerpDp(3.dp, 2.dp, collapseFraction)
+                // Row 1: Gold / Silver Segmented Toggle (Pinned, compact on scroll) + Compact Period Chips
+                val row1Height = lerpDp(44.dp, 32.dp, collapseFraction)
+                val toggleWeight = lerpDp(100.dp, 44.dp, collapseFraction).value / 100f
+                val compactChipsWeight = lerpDp(0.1.dp, 56.dp, collapseFraction).value / 100f
+                val compactChipsAlpha = ((collapseFraction - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                val togglePadding = lerpDp(4.dp, 2.dp, collapseFraction)
+                val toggleTextSize = lerpSp(14f, 12f, collapseFraction)
                 val toggleCornerRadius = lerpDp(10.dp, 8.dp, collapseFraction)
                 val toggleInnerCornerRadius = lerpDp(8.dp, 6.dp, collapseFraction)
-                val toggleTextSize = lerpSp(14f, 12f, collapseFraction)
-                val toggleSpacerBelow = lerpDp(10.dp, 0.dp, collapseFraction)
-                val periodHeight = lerpDp(40.dp, 0.dp, collapseFraction)
-                val periodSpacerBelow = lerpDp(12.dp, 8.dp, collapseFraction)
 
-                // Gold / Silver Segmented Toggle (Pinned, compact on scroll)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .height(toggleHeight)
-                        .clip(RoundedCornerShape(toggleCornerRadius))
-                        .background(DarkSurface)
-                        .border(
-                            width = 1.dp,
-                            color = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f),
-                            shape = RoundedCornerShape(toggleCornerRadius)
-                        )
-                        .padding(togglePadding)
+                        .height(row1Height),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(toggleWeight)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(toggleInnerCornerRadius))
-                            .background(if (isGoldSelected) GoldPrimary else Color.Transparent)
-                            .clickable { isGoldSelected = true },
-                        contentAlignment = Alignment.Center
+                            .clip(RoundedCornerShape(toggleCornerRadius))
+                            .background(DarkSurface)
+                            .border(
+                                width = 1.dp,
+                                color = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f),
+                                shape = RoundedCornerShape(toggleCornerRadius)
+                            )
+                            .padding(togglePadding)
                     ) {
-                        Text(
-                            text = strings.metalGold,
-                            style = MaterialTheme.typography.titleSmall.copy(fontSize = toggleTextSize),
-                            color = if (isGoldSelected) DarkBackground else TextSecondary,
-                            fontWeight = if (isGoldSelected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(toggleInnerCornerRadius))
-                            .background(if (!isGoldSelected) SilverPrimary else Color.Transparent)
-                            .clickable { isGoldSelected = false },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = strings.metalSilver,
-                            style = MaterialTheme.typography.titleSmall.copy(fontSize = toggleTextSize),
-                            color = if (!isGoldSelected) DarkBackground else TextSecondary,
-                            fontWeight = if (!isGoldSelected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    }
-                }
-
-                if (collapseFraction < 1f) {
-                    Spacer(modifier = Modifier.height(toggleSpacerBelow))
-
-                    // Range Selectors (7D, 30D, 1Y) (Collapses and disappears on scroll)
-                    val rangeOptions = listOf(
-                        Triple("7D", strings.range7D, Period.D7),
-                        Triple("30D", strings.range30D, Period.D30),
-                        Triple("1Y", strings.range1Y, Period.Y1)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(periodHeight)
-                            .clipToBounds()
-                            .graphicsLayer {
-                                alpha = (1f - collapseFraction * 1.4f).coerceIn(0f, 1f)
-                                translationY = -collapseFraction * 20f
-                            }
-                    ) {
-                        Row(
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(toggleInnerCornerRadius))
+                                .background(if (isGoldSelected) GoldPrimary else Color.Transparent)
+                                .clickable { isGoldSelected = true },
+                            contentAlignment = Alignment.Center
                         ) {
-                            rangeOptions.forEach { (rangeKey, rangeLabel, period) ->
-                                val isRangeSelected = selectedRange == rangeKey
-                                val activeColor = if (isGoldSelected) GoldPrimary else SilverPrimary
-                                val isLocked = rangeKey == "1Y" && !isPremium
+                            Text(
+                                text = strings.metalGold,
+                                style = MaterialTheme.typography.titleSmall.copy(fontSize = toggleTextSize),
+                                color = if (isGoldSelected) DarkBackground else TextSecondary,
+                                fontWeight = if (isGoldSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(toggleInnerCornerRadius))
+                                .background(if (!isGoldSelected) SilverPrimary else Color.Transparent)
+                                .clickable { isGoldSelected = false },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = strings.metalSilver,
+                                style = MaterialTheme.typography.titleSmall.copy(fontSize = toggleTextSize),
+                                color = if (!isGoldSelected) DarkBackground else TextSecondary,
+                                fontWeight = if (!isGoldSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
 
-                                Card(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { viewModel.setPeriod(period) }
-                                        .border(
-                                            width = if (isRangeSelected) 1.dp else 0.dp,
-                                            color = if (isRangeSelected) activeColor else Color.Transparent,
-                                            shape = RoundedCornerShape(10.dp)
-                                        ),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = if (isRangeSelected) activeColor.copy(alpha = 0.15f) else DarkSurface
-                                    )
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxSize(),
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = rangeLabel,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (isRangeSelected) activeColor else TextSecondary,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        if (isLocked) {
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Icon(
-                                                imageVector = Icons.Default.Lock,
-                                                contentDescription = strings.premiumFeature,
-                                                tint = GoldPrimary,
-                                                modifier = Modifier.size(12.dp)
-                                            )
-                                        }
-                                    }
+                    if (compactChipsWeight > 0.01f) {
+                        val spacerWidth = lerpDp(0.dp, 8.dp, collapseFraction)
+                        Spacer(modifier = Modifier.width(spacerWidth))
+
+                        Box(
+                            modifier = Modifier
+                                .weight(compactChipsWeight)
+                                .fillMaxHeight()
+                                .graphicsLayer {
+                                    alpha = compactChipsAlpha
+                                    clip = true
                                 }
-                            }
+                        ) {
+                            PeriodChipsRow(
+                                selectedRange = selectedRange,
+                                onSelectPeriod = { period -> viewModel.setPeriod(period) },
+                                isGoldSelected = isGoldSelected,
+                                isPremium = isPremium,
+                                strings = strings,
+                                isCompact = true
+                            )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(periodSpacerBelow))
+                // Row 2: Expanded Period Chips (Collapses and disappears on scroll)
+                val row2Alpha = (1f - collapseFraction * 1.6f).coerceIn(0f, 1f)
+                val row2Height = lerpDp(38.dp, 0.dp, (collapseFraction * 1.4f).coerceIn(0f, 1f))
+                val row2Spacing = lerpDp(8.dp, 0.dp, (collapseFraction * 1.4f).coerceIn(0f, 1f))
+
+                if (row2Alpha > 0.01f) {
+                    Spacer(modifier = Modifier.height(row2Spacing))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(row2Height)
+                            .graphicsLayer {
+                                alpha = row2Alpha
+                                clip = true
+                            }
+                    ) {
+                        PeriodChipsRow(
+                            selectedRange = selectedRange,
+                            onSelectPeriod = { period -> viewModel.setPeriod(period) },
+                            isGoldSelected = isGoldSelected,
+                            isPremium = isPremium,
+                            strings = strings,
+                            isCompact = false
+                        )
+                    }
+                }
+
+                // Row 3: Low / Current / High Price Row (Collapses and disappears on scroll)
+                val row3Alpha = (1f - collapseFraction * 2.0f).coerceIn(0f, 1f)
+                val row3Height = lerpDp(48.dp, 0.dp, (collapseFraction * 2.0f).coerceIn(0f, 1f))
+                val row3Spacing = lerpDp(10.dp, 0.dp, (collapseFraction * 2.0f).coerceIn(0f, 1f))
+
+                if (row3Alpha > 0.01f && chartPoints.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(row3Spacing))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(row3Height)
+                            .graphicsLayer {
+                                alpha = row3Alpha
+                                clip = true
+                            }
+                    ) {
+                        LowCurrentHighHeaderRow(
+                            minPrice = minPrice,
+                            maxPrice = maxPrice,
+                            currentPrice = currentRate ?: chartPoints.lastOrNull()?.price ?: 0.0,
+                            currency = selectedCurrency,
+                            isGold = isGoldSelected,
+                            strings = strings
+                        )
+                    }
+                }
+
+                val bottomSpacing = lerpDp(10.dp, 6.dp, collapseFraction)
+                Spacer(modifier = Modifier.height(bottomSpacing))
 
                 // 1 dp bottom divider that appears only once the list is scrolled or header collapsed
                 val dividerColor = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
@@ -490,7 +550,7 @@ fun ChartsHistoryScreen(
             }
         },
         containerColor = DarkBackground,
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier.nestedScroll(nestedScrollConnection)
     ) { innerPadding ->
         LazyColumn(
@@ -499,7 +559,7 @@ fun ChartsHistoryScreen(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = bottomBarPadding + 16.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = bottomBarPadding + 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (chartPoints.isEmpty()) {
@@ -522,7 +582,7 @@ fun ChartsHistoryScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(310.dp)
+                        .height(260.dp)
                 ) {
                     if (isRangeLocked) {
                         // Blurred canvas representation
@@ -538,7 +598,8 @@ fun ChartsHistoryScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 livePrice = if (isGoldSelected) latestRate?.goldPrice24k else latestRate?.silverPrice,
                                 isConvertedAtTodayRate = isConvertedAtTodayRate,
-                                selectedRange = selectedRange
+                                selectedRange = selectedRange,
+                                showPriceHeader = false
                             )
                         }
 
@@ -598,7 +659,8 @@ fun ChartsHistoryScreen(
                             modifier = Modifier.fillMaxSize(),
                             livePrice = if (isGoldSelected) latestRate?.goldPrice24k else latestRate?.silverPrice,
                             isConvertedAtTodayRate = isConvertedAtTodayRate,
-                            selectedRange = selectedRange
+                            selectedRange = selectedRange,
+                            showPriceHeader = false
                         )
                     }
                 }
@@ -607,19 +669,15 @@ fun ChartsHistoryScreen(
 
             // Stat Summary Card (Title follows the Gold / Silver toggle)
             item(key = "market_summary") {
-                val prices = chartPoints.map { it.price }
-                    val maxPrice = prices.maxOrNull() ?: 0.0
-                    val minPrice = prices.minOrNull() ?: 0.0
-                    val avgPrice = prices.average()
-                    val metalName = if (isGoldSelected) strings.metalGold else strings.metalSilver
+                val avgPrice = if (prices.isNotEmpty()) prices.average() else 0.0
+                val metalName = if (isGoldSelected) strings.metalGold else strings.metalSilver
 
-                    // Today's Change = currentRate − previousClose from the rates repository (same source as the home screen)
-                    val currentRate = if (isGoldSelected) latestRate?.goldPrice24k else latestRate?.silverPrice
-                    val previousClose = if (isGoldSelected) {
-                        latestRate?.prevTradingDayGoldPrice ?: previousRate?.goldPrice24k
-                    } else {
-                        latestRate?.prevTradingDaySilverPrice ?: previousRate?.silverPrice
-                    }
+                // Today's Change = currentRate − previousClose from the rates repository (same source as the home screen)
+                val previousClose = if (isGoldSelected) {
+                    latestRate?.prevTradingDayGoldPrice ?: previousRate?.goldPrice24k
+                } else {
+                    latestRate?.prevTradingDaySilverPrice ?: previousRate?.silverPrice
+                }
                     val todayChangePercent = if (isGoldSelected) goldChange else silverChange
 
                     val todayDiff = if (currentRate != null && previousClose != null && previousClose > 0.0) {
@@ -1261,6 +1319,150 @@ private fun RatesTableSkeleton(modifier: Modifier = Modifier) {
                     SkeletonBox(modifier = Modifier.size(width = 60.dp, height = 14.dp))
                 }
                 HorizontalDivider(color = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.02f) else Color.Black.copy(alpha = 0.03f))
+            }
+        }
+    }
+}
+
+@Composable
+fun PeriodChipsRow(
+    selectedRange: String,
+    onSelectPeriod: (Period) -> Unit,
+    isGoldSelected: Boolean,
+    isPremium: Boolean,
+    strings: AppStrings,
+    isCompact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val rangeOptions = listOf(
+        Triple("7D", strings.range7D, Period.D7),
+        Triple("30D", strings.range30D, Period.D30),
+        Triple("1Y", strings.range1Y, Period.Y1)
+    )
+    val activeColor = if (isGoldSelected) GoldPrimary else SilverPrimary
+    val cornerRadius = if (isCompact) 8.dp else 10.dp
+    val textStyle = if (isCompact) {
+        MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    } else {
+        MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    }
+    val lockSize = if (isCompact) 10.dp else 12.dp
+    val itemSpacing = if (isCompact) 6.dp else 8.dp
+
+    Row(
+        modifier = modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(itemSpacing)
+    ) {
+        rangeOptions.forEach { (rangeKey, rangeLabel, period) ->
+            val isRangeSelected = selectedRange == rangeKey
+            val isLocked = rangeKey == "1Y" && !isPremium
+
+            Card(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(cornerRadius))
+                    .clickable { onSelectPeriod(period) }
+                    .border(
+                        width = if (isRangeSelected) 1.dp else 0.dp,
+                        color = if (isRangeSelected) activeColor else Color.Transparent,
+                        shape = RoundedCornerShape(cornerRadius)
+                    ),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isRangeSelected) activeColor.copy(alpha = 0.15f) else DarkSurface
+                )
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = rangeLabel,
+                        style = textStyle,
+                        color = if (isRangeSelected) activeColor else TextSecondary,
+                        maxLines = 1
+                    )
+                    if (isLocked) {
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = strings.premiumFeature,
+                            tint = GoldPrimary,
+                            modifier = Modifier.size(lockSize)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LowCurrentHighHeaderRow(
+    minPrice: Double,
+    maxPrice: Double,
+    currentPrice: Double,
+    currency: String,
+    isGold: Boolean,
+    strings: AppStrings,
+    modifier: Modifier = Modifier
+) {
+    val lineColor = if (isGold) GoldPrimary else SilverPrimary
+
+    Card(
+        modifier = modifier.fillMaxSize(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(horizontalAlignment = Alignment.Start) {
+                Text(
+                    text = strings.low.uppercase(Locale.US),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted,
+                    fontSize = 10.sp
+                )
+                Text(
+                    text = PriceConverter.format(minPrice, currency, perGram = true),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = AccentRed
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = strings.currentRate.uppercase(Locale.US),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted,
+                    fontSize = 10.sp
+                )
+                Text(
+                    text = PriceConverter.format(currentPrice, currency, perGram = true),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = lineColor
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = strings.high.uppercase(Locale.US),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted,
+                    fontSize = 10.sp
+                )
+                Text(
+                    text = PriceConverter.format(maxPrice, currency, perGram = true),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = AccentGreen
+                )
             }
         }
     }

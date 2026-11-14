@@ -42,6 +42,17 @@ import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.goldsilver.livecalc.R
+import com.goldsilver.livecalc.ui.components.LiveRateCard
+import com.goldsilver.livecalc.ui.components.CollapsingCalculatorHeader
+import com.goldsilver.livecalc.ui.components.COLLAPSING_HEADER_MAX_COLLAPSE_DP
+import com.goldsilver.livecalc.ui.components.UnitDropdown
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.core.animate
+import androidx.compose.ui.platform.LocalDensity
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -117,17 +128,29 @@ fun GoldCalculatorScreen(
     ) {
         if (hasCalculated) {
             val weight = weightInput.toDoubleOrNull() ?: 0.0
-            val makingCharge = com.goldsilver.livecalc.util.CurrencyFormatter.parseAmount(makingChargeInput)
+            val makingCharge = com.goldsilver.livecalc.util.CurrencyFormatter.parseAmount(makingChargeInput).coerceAtLeast(0.0)
             val gstPercent = gstInput.toDoubleOrNull() ?: 0.0
             val unitMultiplier = when (selectedUnit) {
                 "Kilogram" -> 1000.0; "Tola" -> 11.6638; "Ounce" -> 31.1035; "Milligram" -> 0.001; else -> 1.0
             }
             val weightGrams = weight * unitMultiplier
             val baseValue = weightGrams * finalRatePerGram
-            val makingChargeAmount = if (isPercentageCharge) baseValue * (makingCharge / 100.0) else makingCharge
+            val makingChargeAmount = if (isPercentageCharge) {
+                baseValue * (makingCharge / 100.0)
+            } else {
+                makingCharge * weightGrams
+            }
             val subtotal = baseValue + makingChargeAmount
             val gstAmount = subtotal * (gstPercent / 100.0)
-            calculatedValues = CalculatedBreakdown(baseValue, makingChargeAmount, gstAmount, subtotal + gstAmount)
+            calculatedValues = CalculatedBreakdown(
+                baseGoldValue = baseValue,
+                makingCharges = makingChargeAmount,
+                gstAmount = gstAmount,
+                finalTotal = subtotal + gstAmount,
+                weightGrams = weightGrams,
+                makingChargeRate = makingCharge,
+                isPercentage = isPercentageCharge
+            )
         }
     }
 
@@ -145,236 +168,217 @@ fun GoldCalculatorScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(strings.goldCalculator, color = GoldPrimary, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_back),
-                            tint = GoldPrimary
-                        )
+    var headerOffsetPx by rememberSaveable { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val maxCollapsePx = with(density) { COLLAPSING_HEADER_MAX_COLLAPSE_DP.toPx() }
+    val collapseFraction = (-headerOffsetPx / maxCollapsePx).coerceIn(0f, 1f)
+    val isKeyboardOpen by rememberUpdatedState(WindowInsets.ime.getBottom(density) > 0)
+
+    val nestedScrollConnection = remember(maxCollapsePx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val delta = available.y
+                if (delta < 0) {
+                    if (scrollState.maxValue == 0 && !isKeyboardOpen) {
+                        return Offset.Zero
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground)
-            )
-        },
+                    val oldOffset = headerOffsetPx
+                    val newOffset = (oldOffset + delta).coerceIn(-maxCollapsePx, 0f)
+                    val consumed = newOffset - oldOffset
+                    headerOffsetPx = newOffset
+                    return Offset(0f, consumed)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = available.y
+                if (delta > 0 && scrollState.value == 0) {
+                    val oldOffset = headerOffsetPx
+                    val newOffset = (oldOffset + delta).coerceIn(-maxCollapsePx, 0f)
+                    val consumedY = newOffset - oldOffset
+                    headerOffsetPx = newOffset
+                    return Offset(0f, consumedY)
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    Scaffold(
         containerColor = DarkBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         modifier = modifier
-    ) { innerPadding ->
+    ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
                 .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .nestedScroll(nestedScrollConnection)
         ) {
+            val isCustomGoldRate = com.goldsilver.livecalc.util.CurrencyFormatter.parseAmount(customRateInput).let {
+                Math.abs(it - currentRatePerGram) > 0.01
+            }
+            val formattedRate = com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(finalRatePerGram, currency)
+            val unitStr = stringResource(R.string.per_gram_unit)
+            val goldSummaryText = "$selectedPurity • $formattedRate/$unitStr"
 
-            // ── 1. Purity (Karat) Selector at TOP OF PAGE (Optimum Compact) ──
-            Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                    shape = RoundedCornerShape(12.dp),
-                    elevation = CardDefaults.cardElevation(1.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.purity_karat),
-                            color = TextSecondary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            listOf("24K", "22K", "18K", "14K").forEach { purity ->
-                                val isSelected = selectedPurity == purity
-                                val bgColor by animateColorAsState(
-                                    targetValue = if (isSelected) {
-                                        GoldPrimary
-                                    } else {
-                                        if (isSystemDarkThemeGlobal) Color(0xFF1C1E2A) else Color(0xFFE5E7EB)
-                                    },
-                                    animationSpec = tween(200),
-                                    label = "purityBg"
-                                )
-                                val textColor by animateColorAsState(
-                                    targetValue = if (isSelected) {
-                                        Color(0xFF0D0E15)
-                                    } else {
-                                        if (isSystemDarkThemeGlobal) Color(0xFF7E8299) else Color(0xFF6B7280)
-                                    },
-                                    animationSpec = tween(200),
-                                    label = "purityText"
-                                )
-                                val borderColor by animateColorAsState(
-                                    targetValue = if (isSelected) {
-                                        GoldPrimary
-                                    } else {
-                                        if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
-                                    },
-                                    animationSpec = tween(200),
-                                    label = "purityBorder"
-                                )
-
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(36.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(bgColor)
-                                        .border(
-                                            width = if (isSelected) 1.5.dp else 1.dp,
-                                            color = borderColor,
-                                            shape = RoundedCornerShape(8.dp)
-                                        )
-                                        .clickable {
-                                            selectedPurity = purity
-                                            isEditingRate = false
-                                            focusManager.clearFocus()
-                                            customRateInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(
-                                                when (purity) {
-                                                    "24K" -> rate24k
-                                                    "22K" -> rate22k
-                                                    "18K" -> rate18k
-                                                    else -> rate14k
-                                                },
-                                                currency
-                                            )
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = purity,
-                                        color = textColor,
-                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    )
-                                }
-                            }
-                        }
+            CollapsingCalculatorHeader(
+                title = strings.goldCalculator,
+                accentColor = GoldPrimary,
+                onBack = onBack,
+                collapseFraction = collapseFraction,
+                summaryText = goldSummaryText,
+                onSummaryClick = {
+                    coroutineScope.launch {
+                        animate(headerOffsetPx, 0f) { value, _ -> headerOffsetPx = value }
                     }
-                }
-
-            // ── 2. Live Rate Card (Below Purity) ───────────────────────────
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                shape = RoundedCornerShape(14.dp),
-                elevation = CardDefaults.cardElevation(2.dp)
-            ) {
-                if (isEditingRate) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                },
+                purityContent = {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                        shape = RoundedCornerShape(12.dp),
+                        elevation = CardDefaults.cardElevation(1.dp)
                     ) {
-                        OutlinedTextField(
-                            value = customRateInput,
-                            onValueChange = { customRateInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatInput(it, currency) },
-                            label = { Text(stringResource(R.string.rate_per_unit, currency)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = GoldPrimary, focusedLabelColor = GoldPrimary,
-                                unfocusedBorderColor = Color.Gray, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .bringIntoViewRequester(rateRequester)
-                                .onFocusChanged {
-                                    if (it.isFocused) {
-                                        coroutineScope.launch {
-                                            rateRequester.bringIntoView()
-                                            delay(200)
-                                            rateRequester.bringIntoView()
-                                        }
-                                    }
-                                },
-                            singleLine = true
-                        )
-                            IconButton(onClick = {
-                                isEditingRate = false; focusManager.clearFocus()
-                                if (com.goldsilver.livecalc.util.CurrencyFormatter.parseAmount(customRateInput) <= 0.0)
-                                    customRateInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(currentRatePerGram, currency)
-                            }) {
-                                Icon(Icons.Default.Check, contentDescription = "Confirm", tint = GoldPrimary)
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
-                            Column {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    // Green live dot
+                            Text(
+                                text = stringResource(R.string.purity_karat),
+                                color = TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf("24K", "22K", "18K", "14K").forEach { purity ->
+                                    val isSelected = selectedPurity == purity
+                                    val bgColor by animateColorAsState(
+                                        targetValue = if (isSelected) {
+                                            GoldPrimary
+                                        } else {
+                                            if (isSystemDarkThemeGlobal) Color(0xFF1C1E2A) else Color(0xFFE5E7EB)
+                                        },
+                                        animationSpec = tween(200),
+                                        label = "purityBg"
+                                    )
+                                    val textColor by animateColorAsState(
+                                        targetValue = if (isSelected) {
+                                            Color(0xFF0D0E15)
+                                        } else {
+                                            if (isSystemDarkThemeGlobal) Color(0xFF7E8299) else Color(0xFF6B7280)
+                                        },
+                                        animationSpec = tween(200),
+                                        label = "purityText"
+                                    )
+                                    val borderColor by animateColorAsState(
+                                        targetValue = if (isSelected) {
+                                            GoldPrimary
+                                        } else {
+                                            if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.08f)
+                                        },
+                                        animationSpec = tween(200),
+                                        label = "purityBorder"
+                                    )
+
                                     Box(
                                         modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFF4CAF50))
-                                    )
-                                    val isCustom = com.goldsilver.livecalc.util.CurrencyFormatter.parseAmount(customRateInput).let {
-                                        Math.abs(it - currentRatePerGram) > 0.01
-                                    }
-                                    Text(
-                                        text = if (isCustom) {
-                                            stringResource(R.string.custom_rate_label, selectedPurity)
-                                        } else {
-                                            stringResource(R.string.live_rate_label, selectedPurity)
-                                        },
-                                        color = TextSecondary, fontSize = 12.sp
-                                    )
-                                }
-                                if (com.goldsilver.livecalc.util.CurrencyFormatter.parseAmount(customRateInput).let { Math.abs(it - currentRatePerGram) > 0.01 }) {
-                                    Text(
-                                        text = stringResource(R.string.reset_to_live),
-                                        color = GoldPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .heightIn(min = 40.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(bgColor)
+                                            .border(
+                                                width = if (isSelected) 1.5.dp else 1.dp,
+                                                color = borderColor,
+                                                shape = RoundedCornerShape(8.dp)
+                                            )
                                             .clickable {
-                                                isEditingRate = false; focusManager.clearFocus()
-                                                customRateInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(currentRatePerGram, currency)
+                                                selectedPurity = purity
+                                                isEditingRate = false
+                                                focusManager.clearFocus()
+                                                customRateInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(
+                                                    when (purity) {
+                                                        "24K" -> rate24k
+                                                        "22K" -> rate22k
+                                                        "18K" -> rate18k
+                                                        else -> rate14k
+                                                    },
+                                                    currency
+                                                )
                                             }
-                                            .padding(top = 2.dp)
-                                     )
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Row(
-                                    verticalAlignment = Alignment.Bottom,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(finalRatePerGram, currency),
-                                        color = GoldPrimary, fontWeight = FontWeight.Bold, fontSize = 26.sp
-                                    )
-                                    Text(
-                                        text = "$currency " + stringResource(R.string.per_gram_unit),
-                                        color = TextSecondary, fontSize = 12.sp,
-                                        modifier = Modifier.padding(bottom = 4.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                IconButton(onClick = { isEditingRate = true }, modifier = Modifier.size(28.dp)) {
-                                    Icon(Icons.Default.Edit, contentDescription = "Edit Rate", tint = GoldPrimary, modifier = Modifier.size(16.dp))
+                                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = purity,
+                                            color = textColor,
+                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            fontSize = 13.sp,
+                                            lineHeight = 18.sp
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
+                },
+                liveRateContent = {
+                    LiveRateCard(
+                        label = if (isCustomGoldRate) {
+                            stringResource(R.string.custom_rate_label, selectedPurity)
+                        } else {
+                            stringResource(R.string.live_rate_label, selectedPurity)
+                        },
+                        price = formattedRate,
+                        unit = "$currency " + unitStr,
+                        accentColor = GoldPrimary,
+                        isCustom = isCustomGoldRate,
+                        onResetToLive = {
+                            isEditingRate = false
+                            focusManager.clearFocus()
+                            customRateInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(currentRatePerGram, currency)
+                        },
+                        isEditingRate = isEditingRate,
+                        onEditClick = {
+                            isEditingRate = true
+                            coroutineScope.launch {
+                                animate(headerOffsetPx, 0f) { v, _ -> headerOffsetPx = v }
+                            }
+                        },
+                        customRateInput = customRateInput,
+                        onCustomRateChange = { customRateInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatInput(it, currency) },
+                        onConfirmEdit = {
+                            isEditingRate = false
+                            focusManager.clearFocus()
+                            if (com.goldsilver.livecalc.util.CurrencyFormatter.parseAmount(customRateInput) <= 0.0) {
+                                customRateInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(currentRatePerGram, currency)
+                            }
+                        },
+                        rateRequester = rateRequester,
+                        currency = currency
+                    )
                 }
+            )
+
+            // ── Scrollable Form Area ──
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
 
             // ── 3. Input Fields (Below Live Rate: Weight, Unit, Making Charge, GST) ──
             Card(
@@ -386,91 +390,152 @@ fun GoldCalculatorScreen(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
 
-                    // ── 2. Weight + Unit row ────────────────────────────
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = weightInput,
-                            onValueChange = { newValue -> 
-                                if (newValue.length <= 10 && newValue.count { it == '.' } <= 1) {
-                                    weightInput = newValue 
-                                }
-                            },
-                            label = { Text(stringResource(R.string.weight_label)) },
-                            placeholder = { Text(stringResource(R.string.enter_weight), color = TextSecondary.copy(alpha = 0.5f)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = GoldPrimary, focusedLabelColor = GoldPrimary,
-                                unfocusedBorderColor = Color.Gray, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1.5f)
-                                .height(58.dp)
-                                .bringIntoViewRequester(weightRequester)
-                                .onFocusChanged {
-                                    if (it.isFocused) {
-                                        coroutineScope.launch {
-                                            weightRequester.bringIntoView()
-                                            delay(200)
-                                            weightRequester.bringIntoView()
+                    // ── 2. Weight + Unit row (Responsive side-by-side or stacked) ──────
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val fontScale = LocalDensity.current.fontScale
+                        // Stacking threshold: minimum 150dp for Weight + 150dp for Unit + 12dp spacing = 312dp
+                        val isStacked = maxWidth < 312.dp || fontScale > 1.3f
+
+                        if (isStacked) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = weightInput,
+                                    onValueChange = { newValue -> 
+                                        if (newValue.length <= 10 && newValue.count { it == '.' } <= 1) {
+                                            weightInput = newValue 
                                         }
-                                    }
-                                },
-                            singleLine = true
-                        )
-                        Box(modifier = Modifier.weight(1f).height(58.dp)) {
-                            val unitDisplay = when (selectedUnit) {
-                                "Gram" -> stringResource(R.string.unit_gram)
-                                "Kilogram" -> stringResource(R.string.unit_kilogram)
-                                "Tola" -> stringResource(R.string.unit_tola)
-                                "Ounce" -> stringResource(R.string.unit_ounce)
-                                "Milligram" -> stringResource(R.string.unit_milligram)
-                                else -> selectedUnit
+                                    },
+                                    label = { Text(stringResource(R.string.weight_label), lineHeight = 18.sp) },
+                                    placeholder = { Text(stringResource(R.string.enter_weight), color = TextSecondary.copy(alpha = 0.5f), lineHeight = 20.sp) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    textStyle = LocalTextStyle.current.copy(
+                                        fontSize = 15.sp,
+                                        lineHeight = 20.sp
+                                    ),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = GoldPrimary, focusedLabelColor = GoldPrimary,
+                                        unfocusedBorderColor = Color.Gray, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
+                                    ),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 56.dp)
+                                        .bringIntoViewRequester(weightRequester)
+                                        .onFocusChanged {
+                                            if (it.isFocused) {
+                                                coroutineScope.launch {
+                                                    weightRequester.bringIntoView()
+                                                    delay(200)
+                                                    weightRequester.bringIntoView()
+                                                }
+                                            }
+                                        },
+                                    singleLine = true
+                                )
+                                UnitDropdown(
+                                    selectedUnit = selectedUnit,
+                                    onUnitSelected = { selectedUnit = it },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 56.dp)
+                                )
                             }
-                            OutlinedTextField(
-                                value = unitDisplay,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text(stringResource(R.string.unit_label)) },
-                                trailingIcon = { Text("▼", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(end = 4.dp)) },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor = Color.Gray, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
-                                ),
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            Box(modifier = Modifier.matchParentSize().clickable { unitDropdownExpanded = true })
-                            DropdownMenu(expanded = unitDropdownExpanded, onDismissRequest = { unitDropdownExpanded = false }) {
-                                listOf(
-                                    "Gram" to stringResource(R.string.unit_gram),
-                                    "Kilogram" to stringResource(R.string.unit_kilogram),
-                                    "Tola" to stringResource(R.string.unit_tola),
-                                    "Ounce" to stringResource(R.string.unit_ounce),
-                                    "Milligram" to stringResource(R.string.unit_milligram)
-                                ).forEach { (key, label) ->
-                                    DropdownMenuItem(text = { Text(label) }, onClick = { selectedUnit = key; unitDropdownExpanded = false })
-                                }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                OutlinedTextField(
+                                    value = weightInput,
+                                    onValueChange = { newValue -> 
+                                        if (newValue.length <= 10 && newValue.count { it == '.' } <= 1) {
+                                            weightInput = newValue 
+                                        }
+                                    },
+                                    label = { Text(stringResource(R.string.weight_label), lineHeight = 18.sp) },
+                                    placeholder = { Text(stringResource(R.string.enter_weight), color = TextSecondary.copy(alpha = 0.5f), lineHeight = 20.sp) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    textStyle = LocalTextStyle.current.copy(
+                                        fontSize = 15.sp,
+                                        lineHeight = 20.sp
+                                    ),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = GoldPrimary, focusedLabelColor = GoldPrimary,
+                                        unfocusedBorderColor = Color.Gray, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
+                                    ),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 56.dp)
+                                        .bringIntoViewRequester(weightRequester)
+                                        .onFocusChanged {
+                                            if (it.isFocused) {
+                                                coroutineScope.launch {
+                                                    weightRequester.bringIntoView()
+                                                    delay(200)
+                                                    weightRequester.bringIntoView()
+                                                }
+                                            }
+                                        },
+                                    singleLine = true
+                                )
+                                UnitDropdown(
+                                    selectedUnit = selectedUnit,
+                                    onUnitSelected = { selectedUnit = it },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .widthIn(min = 150.dp)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 56.dp)
+                                )
                             }
                         }
                     }
 
                     // ── 4. Making Charge (Segmented + Input in one row) ─
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         OutlinedTextField(
                             value = makingChargeInput,
                             onValueChange = { newValue ->
-                                if (newValue.length <= 12 && newValue.count { it == '.' } <= 1) {
+                                if (newValue.length <= 12 && newValue.count { it == '.' } <= 1 && !newValue.contains('-')) {
                                     if (isPercentageCharge) {
                                         val num = newValue.toDoubleOrNull()
-                                        if (newValue.isEmpty() || (num != null && num <= 100.0)) makingChargeInput = newValue
+                                        if (newValue.isEmpty() || (num != null && num in 0.0..100.0)) makingChargeInput = newValue
                                     } else {
                                         makingChargeInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatInput(newValue, currency)
                                     }
                                 }
                             },
-                            label = { Text(if (isPercentageCharge) stringResource(R.string.making_charge_percent) else stringResource(R.string.making_charge_amount, currency), fontSize = 11.sp) },
-                            placeholder = { Text("0", color = TextSecondary.copy(alpha = 0.4f)) },
+                            label = {
+                                Text(
+                                    text = if (isPercentageCharge) {
+                                        stringResource(R.string.making_charge_percent)
+                                    } else {
+                                        stringResource(R.string.making_charge_per_gram, currencySymbol)
+                                    },
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp
+                                )
+                            },
+                            placeholder = { Text("0", color = TextSecondary.copy(alpha = 0.4f), lineHeight = 20.sp) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            textStyle = LocalTextStyle.current.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 20.sp
+                            ),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = GoldPrimary, focusedLabelColor = GoldPrimary,
                                 unfocusedBorderColor = Color.Gray, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
@@ -478,6 +543,8 @@ fun GoldCalculatorScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1.4f)
+                                .fillMaxHeight()
+                                .heightIn(min = 56.dp)
                                 .bringIntoViewRequester(makingRequester)
                                 .onFocusChanged {
                                     if (it.isFocused) {
@@ -490,13 +557,24 @@ fun GoldCalculatorScreen(
                                 },
                             singleLine = true
                         )
-                        Column(modifier = Modifier.weight(1f).padding(bottom = 4.dp)) {
-                            Text(stringResource(R.string.charge_type), color = TextSecondary, fontSize = 11.sp)
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.charge_type),
+                                color = TextSecondary,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp
+                            )
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp)
+                                    .heightIn(min = 44.dp)
+                                    .fillMaxHeight()
                                     .clip(RoundedCornerShape(10.dp))
                                     .border(1.dp, Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
                                     .background(Color.White.copy(alpha = 0.04f))
@@ -505,22 +583,36 @@ fun GoldCalculatorScreen(
                                     modifier = Modifier.weight(1f).fillMaxHeight()
                                         .clip(RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp))
                                         .background(if (isPercentageCharge) GoldPrimary else Color.Transparent)
-                                        .clickable { isPercentageCharge = true },
+                                        .clickable {
+                                            if (!isPercentageCharge) {
+                                                isPercentageCharge = true
+                                                makingChargeInput = ""
+                                            }
+                                        },
                                     contentAlignment = Alignment.Center
-                                ) { Text("%", color = if (isPercentageCharge) DarkBackground else TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                                ) { Text("%", color = if (isPercentageCharge) DarkBackground else TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp) }
                                 Box(
                                     modifier = Modifier.weight(1f).fillMaxHeight()
                                         .clip(RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
                                         .background(if (!isPercentageCharge) GoldPrimary else Color.Transparent)
-                                        .clickable { isPercentageCharge = false },
+                                        .clickable {
+                                            if (isPercentageCharge) {
+                                                isPercentageCharge = false
+                                                makingChargeInput = ""
+                                            }
+                                        },
                                     contentAlignment = Alignment.Center
-                                ) { Text(currencySymbol, color = if (!isPercentageCharge) DarkBackground else TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                                ) { Text(currencySymbol, color = if (!isPercentageCharge) DarkBackground else TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp) }
                             }
                         }
                     }
 
                     // ── 5. GST ─────────────────────────────────────────
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         OutlinedTextField(
                             value = gstInput,
                             onValueChange = { newValue ->
@@ -529,8 +621,12 @@ fun GoldCalculatorScreen(
                                     if (newValue.isEmpty() || (num != null && num <= 50.0)) gstInput = newValue
                                 }
                             },
-                            label = { Text(stringResource(R.string.gst_percent_label)) },
+                            label = { Text(stringResource(R.string.gst_percent_label), lineHeight = 18.sp) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            textStyle = LocalTextStyle.current.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 20.sp
+                            ),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = GoldPrimary, focusedLabelColor = GoldPrimary,
                                 unfocusedBorderColor = Color.Gray, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary
@@ -538,6 +634,7 @@ fun GoldCalculatorScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 56.dp)
                                 .bringIntoViewRequester(gstRequester)
                                 .onFocusChanged {
                                     if (it.isFocused) {
@@ -568,8 +665,25 @@ fun GoldCalculatorScreen(
                         Text(strings.priceBreakdown.uppercase(), color = GoldPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
                         HorizontalDivider(color = GoldPrimary.copy(alpha = 0.15f))
 
-                        BreakdownRow(icon = "🪙", label = strings.baseMetalPrice, value = com.goldsilver.livecalc.util.CurrencyFormatter.formatCurrency(calculatedValues.baseGoldValue, currency))
-                        BreakdownRow(icon = "🛠", label = strings.totalMakingCharges, value = com.goldsilver.livecalc.util.CurrencyFormatter.formatCurrency(calculatedValues.makingCharges, currency))
+                        val makingChargeBreakdownLabel = if (calculatedValues.makingCharges <= 0.0) {
+                            strings.totalMakingCharges
+                        } else if (calculatedValues.isPercentage) {
+                            val rate = calculatedValues.makingChargeRate
+                            val rateStr = if (rate == rate.toLong().toDouble()) "${rate.toLong()}" else "$rate"
+                            "${stringResource(R.string.making_charges)} ($rateStr%)"
+                        } else {
+                            val rate = calculatedValues.makingChargeRate
+                            val rateFormatted = if (rate == rate.toLong().toDouble()) "${rate.toLong()}" else com.goldsilver.livecalc.util.CurrencyFormatter.formatAmount(rate, currency)
+                            val grams = calculatedValues.weightGrams
+                            val gramsFormatted = if (grams == grams.toLong().toDouble()) {
+                                "${grams.toLong()} g"
+                            } else {
+                                val s = String.format(java.util.Locale.US, "%.3f", grams).trimEnd('0').trimEnd('.')
+                                "$s g"
+                            }
+                            "${stringResource(R.string.making_charges)} ($currencySymbol$rateFormatted/g × $gramsFormatted)"
+                        }
+                        BreakdownRow(icon = "🛠", label = makingChargeBreakdownLabel, value = com.goldsilver.livecalc.util.CurrencyFormatter.formatCurrency(calculatedValues.makingCharges, currency))
                         BreakdownRow(icon = "🧾", label = strings.gstAmount, value = com.goldsilver.livecalc.util.CurrencyFormatter.formatCurrency(calculatedValues.gstAmount, currency))
                     }
                 }
@@ -693,14 +807,24 @@ fun GoldCalculatorScreen(
         }
     }
 }
+}
 
 @Composable
 private fun BreakdownRow(icon: String, label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f, fill = false),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text(icon, fontSize = 16.sp)
-            Text(label, color = TextSecondary, fontSize = 14.sp)
+            Text(label, color = TextSecondary, fontSize = 14.sp, lineHeight = 18.sp)
         }
+        Spacer(modifier = Modifier.width(8.dp))
         Text(value, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     }
 }
@@ -713,5 +837,8 @@ data class CalculatedBreakdown(
     val baseGoldValue: Double,
     val makingCharges: Double,
     val gstAmount: Double,
-    val finalTotal: Double
+    val finalTotal: Double,
+    val weightGrams: Double = 0.0,
+    val makingChargeRate: Double = 0.0,
+    val isPercentage: Boolean = true
 )

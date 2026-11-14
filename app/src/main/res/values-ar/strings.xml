@@ -112,6 +112,11 @@
     <string name="weight_label">الوزن</string>
     <string name="enter_weight">أدخل الوزن</string>
     <string name="unit_label">الوحدة</string>
+    <string name="unit_name_gram">غرام(g)</string>
+    <string name="unit_name_kilogram">كيلوغرام(kg)</string>
+    <string name="unit_name_tola">تولة</string>
+    <string name="unit_name_ounce">أونصة(oz)</string>
+    <string name="unit_name_milligram">ميلليغرام(mg)</string>
     <string name="unit_gram">غرام (g) ⭐</string>
     <string name="unit_kilogram">كيلوغرام (kg)</string>
     <string name="unit_tola">تولة (11.6638 g)</string>
@@ -275,6 +280,9 @@
     <string name="reset_to_live">إعادة التعيين إلى المباشر</string>
     <string name="making_charge_percent">رسوم المصنعية (%)</string>
     <string name="making_charge_amount">رسوم المصنعية (%1$s)</string>
+    <string name="making_charge_per_gram">رسوم المصنعية (%1$s/غرام)</string>
+    <string name="making_charge_breakdown_rupees">رسوم المصنعية (%1$s%2$s/غرام × %3$s)</string>
+    <string name="making_charge_breakdown_percent">رسوم المصنعية (%1$s%%)</string>
     <string name="from_date_to_today">من %1$s إلى اليوم</string>
     <string name="per_gram_unit">/ غرام</string>
     <string name="navigate_back">رجوع للخلف</string>

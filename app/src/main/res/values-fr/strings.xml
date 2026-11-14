@@ -112,6 +112,11 @@
     <string name="weight_label">Poids</string>
     <string name="enter_weight">Entrez le poids</string>
     <string name="unit_label">Unité</string>
+    <string name="unit_name_gram">Gramme(g)</string>
+    <string name="unit_name_kilogram">Kilogramme(kg)</string>
+    <string name="unit_name_tola">Tola</string>
+    <string name="unit_name_ounce">Once(oz)</string>
+    <string name="unit_name_milligram">Milligramme(mg)</string>
     <string name="unit_gram">Gramme (g) ⭐</string>
     <string name="unit_kilogram">Kilogramme (kg)</string>
     <string name="unit_tola">Tola (11,6638 g)</string>
@@ -275,6 +280,9 @@
     <string name="reset_to_live">Rétablir le direct</string>
     <string name="making_charge_percent">Frais de fabrication (%)</string>
     <string name="making_charge_amount">Frais de fabrication (%1$s)</string>
+    <string name="making_charge_per_gram">Frais de fabrication (%1$s/gramme)</string>
+    <string name="making_charge_breakdown_rupees">Frais de fabrication (%1$s%2$s/g × %3$s)</string>
+    <string name="making_charge_breakdown_percent">Frais de fabrication (%1$s%%)</string>
     <string name="from_date_to_today">Du %1$s à aujourd\'hui</string>
     <string name="per_gram_unit">/ gramme</string>
     <string name="navigate_back">Retour en arrière</string>

@@ -37,7 +37,7 @@ class ShareFormatterTest {
         val expected = """
             🪙 *Gold Price Calculation*
             ━━━━━━━━━━━━━━━━━━
-            📅 Date: 12 Dec 2026, 08:45 AM
+            🕒 Date: 12 Dec 2026, 08:45 AM
             ✨ Purity: 22K
             ⚖️ Weight: 50 g
             💹 Rate (22K): ₹11,839.80 / g
@@ -57,6 +57,7 @@ class ShareFormatterTest {
         assertEquals(expected, actual)
         assertFalse(actual.contains("Subtotal"))
         assertFalse(actual.contains("📲"))
+        assertFalse(actual.contains("📅"))
     }
 
     @Test
@@ -201,6 +202,8 @@ class ShareFormatterTest {
         val coinText = ShareFormatter.buildShareText(coin, MetalType.SILVER)
         assertTrue(coinText.contains("✨ Purity: 900 (Coin)"))
         assertTrue(coinText.contains("💹 Rate (900): ₹180.00 / g"))
+        assertTrue(coinText.contains("🕒 Date: 12 Dec 2026, 08:45 AM"))
+        assertFalse(coinText.contains("📅"))
         assertTrue(coinText.endsWith("Calculated with Gold Silver Live Calc"))
         assertFalse(coinText.contains("📲"))
     }

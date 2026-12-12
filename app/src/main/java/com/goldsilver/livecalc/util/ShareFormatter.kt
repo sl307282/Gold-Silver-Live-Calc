@@ -50,7 +50,7 @@ object ShareFormatter {
         return buildString {
             appendLine(header)
             appendLine(DIVIDER)
-            appendLine("📅 Date: $dateText")
+            appendLine("🕒 Date: $dateText")
             appendLine("✨ Purity: $purityText")
             appendLine("⚖️ Weight: $weightText")
             appendLine("💹 $rateLabel: ${result.formattedRatePerGram} / g")

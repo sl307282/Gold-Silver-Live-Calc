@@ -51,10 +51,10 @@
     <string name="purity_silver_925">925 (إسترليني)</string>
     <string name="title_gold_calc">حاسبة الذهب</string>
     <string name="title_silver_calc">حاسبة الفضة</string>
-    <string name="title_hallmark">العيار</string>
+    <string name="title_hallmark">دليل الدمغة</string>
     <string name="title_alerts">التنبيهات</string>
     <string name="subtitle_calc_price">احسب السعر</string>
-    <string name="subtitle_verify_purity">التحقق من العيار</string>
+    <string name="subtitle_verify_purity">تحقق من العيار قبل الشراء</string>
     <string name="subtitle_price_alerts">تنبيهات السعر</string>
 
     <!-- Historical Trends -->
@@ -142,7 +142,7 @@
     <string name="error_enter_weight">الرجاء إدخال وزن صحيح</string>
 
     <!-- Hallmark Verification -->
-    <string name="hallmark_verification_title">التحقق من العيار</string>
+    <string name="hallmark_verification_title">دليل الدمغة</string>
     <string name="hallmark_intro_title">التحقق عبر BIS CARE</string>
     <string name="hallmark_intro_subtitle">التطبيق الرسمي لمكتب المعايير الهندي</string>
     <string name="hallmark_disclaimer">يتم التحقق من خلال المنصة الرسمية BIS. لا يخزن هذا التطبيق أو يتحقق من سجلات HUID.</string>
@@ -286,4 +286,21 @@
     <string name="from_date_to_today">من %1$s إلى اليوم</string>
     <string name="per_gram_unit">/ غرام</string>
     <string name="navigate_back">رجوع للخلف</string>
+    <string name="title_share_rates">مشاركة الأسعار</string>
+    <string name="subtitle_share_rates">إرسال آخر تحديث</string>
+    <string name="title_hear_rate">سماع الأسعار</string>
+    <string name="subtitle_hear_rate">سماع آخر تحديث</string>
+    <string name="sheet_hear_todays_rate_title">سماع آخر سعر محدّث</string>
+    <string name="hear_status_speaking">يتحدث…</string>
+    <string name="hear_status_paused">متوقف</string>
+    <string name="hear_speed_slow">0.85x بطيء</string>
+    <string name="hear_speed_normal">1.0x عادي</string>
+    <string name="hear_speed_fast">1.15x سريع</string>
+    <string name="hear_help_toggle">لا تسمع بوضوح؟</string>
+    <string name="hear_help_body">ارفع مستوى صوت الوسائط في جهازك أو قم بتنزيل حزمة الصوت للغتك في إعدادات تحويل النص إلى كلام.</string>
+    <string name="hear_help_fallback_note">حزمة الصوت المحددة غير منزّلة — يتم التشغيل بالإنجليزية (الهند). نزّل حزمة اللغة من إعدادات الصوت.</string>
+    <string name="hear_tts_unavailable">محرك تحويل النص إلى كلام غير متاح على هذا الجهاز.</string>
+    <string name="btn_voice_settings">إعدادات الصوت</string>
+    <string name="btn_stop">إيقاف</string>
+    <string name="btn_listen_again">استمع مرة أخرى</string>
 </resources>

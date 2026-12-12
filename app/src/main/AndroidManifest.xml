@@ -8,12 +8,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Queries for BIS CARE app visibility on Android 11+ -->
+    <!-- Queries for Play Store & TTS engine visibility on Android 11+ -->
     <queries>
-        <package android:name="com.bis.bisapp" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="market" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
 

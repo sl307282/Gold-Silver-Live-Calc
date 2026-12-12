@@ -43,10 +43,31 @@ object ShareReceiptRenderer {
     suspend fun createShareReceiptUri(
         context: Context,
         result: CalculationResult
+    ): Uri? {
+        val bitmap = withContext(Dispatchers.Default) {
+            renderReceiptBitmap(context, result)
+        }
+        val fileName = "${result.metal.name.lowercase(Locale.US)}_receipt_${System.currentTimeMillis()}.png"
+        return saveBitmapToCacheUri(context, fileName, bitmap)
+    }
+
+    suspend fun createLiveRatesShareUri(
+        context: Context,
+        snapshot: LiveRatesShareSnapshot
+    ): Uri? {
+        val bitmap = withContext(Dispatchers.Default) {
+            renderLiveRatesBitmap(context, snapshot)
+        }
+        val fileName = "live_rates_${System.currentTimeMillis()}.png"
+        return saveBitmapToCacheUri(context, fileName, bitmap)
+    }
+
+    private suspend fun saveBitmapToCacheUri(
+        context: Context,
+        fileName: String,
+        bitmap: Bitmap
     ): Uri? = withContext(Dispatchers.IO) {
-        var bitmap: Bitmap? = null
         try {
-            bitmap = renderReceiptBitmap(context, result)
             val cacheSubDir = File(context.cacheDir, RECEIPT_CACHE_DIR).apply {
                 if (!exists()) mkdirs()
             }
@@ -54,7 +75,6 @@ object ShareReceiptRenderer {
             cacheSubDir.listFiles()?.forEach { oldFile ->
                 oldFile.delete()
             }
-            val fileName = "${result.metal.name.lowercase(Locale.US)}_receipt_${System.currentTimeMillis()}.png"
             val outFile = File(cacheSubDir, fileName)
             FileOutputStream(outFile).use { stream ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
@@ -65,9 +85,340 @@ object ShareReceiptRenderer {
         } catch (_: Exception) {
             null
         } finally {
-            bitmap?.recycle()
+            bitmap.recycle()
         }
     }
+
+    private fun renderLiveRatesBitmap(
+        context: Context,
+        snapshot: LiveRatesShareSnapshot
+    ): Bitmap {
+        val goldAccentInt = 0xFFE5C158.toInt()
+        val goldBorderInt = 0x55E5C158
+        val silverAccentInt = 0xFFCBD5E1.toInt()
+        val silverBorderInt = 0x33CBD5E1
+
+        val outerBgInt = 0xFF0B0B0F.toInt()
+        val cardBgInt = 0xFF18181D.toInt()
+        val sectionBgInt = 0xFF131317.toInt()
+        val textPrimaryInt = 0xFFF5F5F7.toInt()
+        val textSecondaryInt = 0xFFD0CFD4.toInt()
+        val textMutedInt = 0xFF9E9DA4.toInt()
+        val dividerSubtleInt = 0x1FFFFFFF
+
+        val dateHeaderHeight = 148f
+        val goldHeaderHeight = 52f
+        val goldRowsCount = 3
+        val rateRowHeight = 88f
+        val silverHeaderHeight = 52f
+        val silverRowsCount = 1
+        val disclaimerHeight = 46f
+        val footerHeight = 76f
+
+        val cardContentHeight =
+            58f + // top pad
+                dateHeaderHeight +
+                32f +
+                goldHeaderHeight +
+                goldRowsCount * rateRowHeight +
+                40f +
+                silverHeaderHeight +
+                silverRowsCount * rateRowHeight +
+                44f +
+                disclaimerHeight +
+                32f +
+                34f +
+                footerHeight +
+                48f
+
+        val totalHeightPx = (OUTER_PAD * 2f + cardContentHeight).roundToInt()
+        val bitmap = Bitmap.createBitmap(WIDTH_PX, totalHeightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(outerBgInt)
+
+        val cardLeft = OUTER_PAD
+        val cardTop = OUTER_PAD
+        val cardRight = WIDTH_PX - OUTER_PAD
+        val cardBottom = totalHeightPx - OUTER_PAD
+        val cardRect = RectF(cardLeft, cardTop, cardRight, cardBottom)
+
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = cardBgInt
+        }
+        canvas.drawRoundRect(cardRect, CARD_CORNER, CARD_CORNER, fillPaint)
+
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+            color = goldBorderInt
+        }
+        canvas.drawRoundRect(cardRect, CARD_CORNER, CARD_CORNER, borderPaint)
+
+        val contentLeft = cardLeft + INNER_PAD_X
+        val contentRight = cardRight - INNER_PAD_X
+        var y = cardTop + 58f
+
+        // 1. Header Row: Dynamic mini calendar icon + Title + Date & Spot subtitle
+        val calSize = 86f
+        val calTop = y + (dateHeaderHeight - calSize) / 2f
+        drawDynamicCalendarBadge(
+            canvas = canvas,
+            left = contentLeft,
+            top = calTop,
+            size = calSize,
+            timestampMillis = snapshot.timestampMillis,
+            accentInt = goldAccentInt
+        )
+
+        val headerTextLeft = contentLeft + calSize + 28f
+        val maxHeaderTextWidth = (contentRight - headerTextLeft).coerceAtLeast(200f)
+        val headerTitle = "Last Updated Gold & Silver Rates"
+        var titleFontSize = 44f
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = goldAccentInt
+            textSize = titleFontSize
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        while (titlePaint.measureText(headerTitle) > maxHeaderTextWidth && titleFontSize > 30f) {
+            titleFontSize -= 2f
+            titlePaint.textSize = titleFontSize
+        }
+        canvas.drawText(headerTitle, headerTextLeft, y + 48f, titlePaint)
+
+        val dateText = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH)
+            .format(Date(snapshot.timestampMillis))
+        val subDatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = textSecondaryInt
+            textSize = 31f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        }
+        canvas.drawText("Last updated: $dateText", headerTextLeft, y + 96f, subDatePaint)
+
+        val modePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = textMutedInt
+            textSize = 27f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        }
+        canvas.drawText("Spot • Exclusive of GST", headerTextLeft, y + 134f, modePaint)
+
+        y += dateHeaderHeight + 32f
+        val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = dividerSubtleInt
+            strokeWidth = 2f
+        }
+        canvas.drawLine(contentLeft, y, contentRight, y, dividerPaint)
+
+        // 2. Gold (XAU) Section
+        val sectionTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = goldAccentInt
+            textSize = 31f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            letterSpacing = 0.08f
+        }
+        canvas.drawText("GOLD (XAU)", contentLeft, y + 36f, sectionTitlePaint)
+        y += goldHeaderHeight
+
+        val goldRows = listOf(
+            LiveRateBitmapRow("Gold 24K (99.9%)", snapshot.gold24kRate),
+            LiveRateBitmapRow("Gold 22K (91.6%)", snapshot.gold22kRate),
+            LiveRateBitmapRow("Gold 18K (75.0%)", snapshot.gold18kRate)
+        )
+        y = drawLiveRateSectionBox(
+            canvas = canvas,
+            left = contentLeft,
+            right = contentRight,
+            topY = y,
+            rowHeight = rateRowHeight,
+            rows = goldRows,
+            boxBgInt = sectionBgInt,
+            boxBorderInt = 0x33E5C158,
+            dividerInt = dividerSubtleInt,
+            labelColorInt = textPrimaryInt,
+            valueColorInt = goldAccentInt
+        )
+
+        y += 40f
+
+        // 3. Silver (XAG) Section
+        sectionTitlePaint.color = silverAccentInt
+        canvas.drawText("SILVER (XAG)", contentLeft, y + 36f, sectionTitlePaint)
+        y += silverHeaderHeight
+
+        val silverRows = listOf(
+            LiveRateBitmapRow("Silver 999 (Fine)", snapshot.silver999Rate)
+        )
+        y = drawLiveRateSectionBox(
+            canvas = canvas,
+            left = contentLeft,
+            right = contentRight,
+            topY = y,
+            rowHeight = rateRowHeight,
+            rows = silverRows,
+            boxBgInt = sectionBgInt,
+            boxBorderInt = silverBorderInt,
+            dividerInt = dividerSubtleInt,
+            labelColorInt = textPrimaryInt,
+            valueColorInt = silverAccentInt
+        )
+
+        y += 44f
+
+        // 4. Indicative Disclaimer + Branded Footer
+        val disclaimerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = textMutedInt
+            textSize = 29f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText(
+            "Rates are indicative and exclude GST & making charges.",
+            WIDTH_PX / 2f,
+            y + 28f,
+            disclaimerPaint
+        )
+        y += disclaimerHeight + 32f
+
+        canvas.drawLine(contentLeft, y, contentRight, y, dividerPaint)
+        y += 34f
+
+        drawFooterWithAppLogo(
+            context = context,
+            canvas = canvas,
+            centerX = WIDTH_PX / 2f,
+            topY = y,
+            rowHeight = footerHeight,
+            prefixColor = textMutedInt,
+            brandColor = goldAccentInt
+        )
+
+        return bitmap
+    }
+
+    private fun drawDynamicCalendarBadge(
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        size: Float,
+        timestampMillis: Long,
+        accentInt: Int
+    ) {
+        val date = Date(timestampMillis)
+        val monthStr = SimpleDateFormat("MMM", Locale.ENGLISH).format(date).uppercase(Locale.ENGLISH)
+        val dayStr = SimpleDateFormat("dd", Locale.ENGLISH).format(date)
+
+        val corner = 18f
+        val rect = RectF(left, top, left + size, top + size)
+        val clipPath = Path().apply {
+            addRoundRect(rect, corner, corner, Path.Direction.CW)
+        }
+        val saveCount = canvas.save()
+        canvas.clipPath(clipPath)
+
+        // Bottom white day body
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+        canvas.drawRect(rect, bodyPaint)
+
+        // Top gold header strip (~34% height)
+        val headerHeight = size * 0.34f
+        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentInt }
+        canvas.drawRect(left, top, left + size, top + headerHeight, headerPaint)
+
+        val monthPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF18150E.toInt()
+            textSize = 18f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val monthCy = top + headerHeight / 2f
+        val monthBaseline = monthCy - (monthPaint.descent() + monthPaint.ascent()) / 2f
+        canvas.drawText(monthStr, left + size / 2f, monthBaseline, monthPaint)
+
+        val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF131316.toInt()
+            textSize = 34f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val bodyCy = top + headerHeight + (size - headerHeight) / 2f
+        val dayBaseline = bodyCy - (dayPaint.descent() + dayPaint.ascent()) / 2f
+        canvas.drawText(dayStr, left + size / 2f, dayBaseline, dayPaint)
+
+        canvas.restoreToCount(saveCount)
+
+        val calBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            color = 0x66E5C158
+        }
+        canvas.drawRoundRect(rect, corner, corner, calBorderPaint)
+    }
+
+    private fun drawLiveRateSectionBox(
+        canvas: Canvas,
+        left: Float,
+        right: Float,
+        topY: Float,
+        rowHeight: Float,
+        rows: List<LiveRateBitmapRow>,
+        boxBgInt: Int,
+        boxBorderInt: Int,
+        dividerInt: Int,
+        labelColorInt: Int,
+        valueColorInt: Int
+    ): Float {
+        val totalHeight = rows.size * rowHeight
+        val rect = RectF(left, topY, right, topY + totalHeight)
+        val corner = 28f
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = boxBgInt }
+        canvas.drawRoundRect(rect, corner, corner, bgPaint)
+
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            color = boxBorderInt
+        }
+        canvas.drawRoundRect(rect, corner, corner, borderPaint)
+
+        val padX = 32f
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = labelColorInt
+            textSize = 36f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = valueColorInt
+            textSize = 38f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textAlign = Paint.Align.RIGHT
+        }
+        val rowDividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = dividerInt
+            strokeWidth = 1.5f
+        }
+
+        rows.forEachIndexed { index, row ->
+            val rowTop = topY + index * rowHeight
+            val rowCy = rowTop + rowHeight / 2f
+            val labelBaseline = rowCy - (labelPaint.descent() + labelPaint.ascent()) / 2f
+            val valueBaseline = rowCy - (valuePaint.descent() + valuePaint.ascent()) / 2f
+            canvas.drawText(row.label, left + padX, labelBaseline, labelPaint)
+            canvas.drawText(row.value, right - padX, valueBaseline, valuePaint)
+
+            if (index < rows.lastIndex) {
+                val divY = rowTop + rowHeight
+                canvas.drawLine(left + padX, divY, right - padX, divY, rowDividerPaint)
+            }
+        }
+
+        return topY + totalHeight
+    }
+
+    private data class LiveRateBitmapRow(
+        val label: String,
+        val value: String
+    )
 
     private fun renderReceiptBitmap(context: Context, result: CalculationResult): Bitmap {
         val isGold = result.metal == MetalType.GOLD

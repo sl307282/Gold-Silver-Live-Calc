@@ -57,10 +57,10 @@
     <!-- Quick Calculator Tiles -->
     <string name="title_gold_calc">Gold Calculator</string>
     <string name="title_silver_calc">Silver Calculator</string>
-    <string name="title_hallmark">Hallmark</string>
+    <string name="title_hallmark">Hallmark Guide</string>
     <string name="title_alerts">Alerts</string>
     <string name="subtitle_calc_price">Calculate price</string>
-    <string name="subtitle_verify_purity">Verify purity</string>
+    <string name="subtitle_verify_purity">Check purity before buying</string>
     <string name="subtitle_price_alerts">Price alerts</string>
 
     <!-- ══ Historical Trends ══ -->
@@ -150,11 +150,18 @@
     <string name="btn_reset">Reset</string>
     <string name="error_enter_weight">Please enter a valid weight</string>
 
-    <!-- ══ Hallmark Verification ══ -->
-    <string name="hallmark_verification_title">Hallmark Verification</string>
+    <!-- ══ Hallmark Guide ══ -->
+    <string name="hallmark_verification_title">Hallmark Guide</string>
+    <string name="hallmark_hero_headline">Every BIS-hallmarked gold article in India carries three laser-engraved marks—confirm all three before purchase.</string>
+    <string name="hallmark_compact_three_marks">3 BIS MARKS</string>
+    <string name="hallmark_hero_label_bis_mark">BIS Mark</string>
+    <string name="hallmark_hero_label_purity">Purity</string>
+    <string name="hallmark_hero_label_huid">HUID</string>
+    <string name="hallmark_hero_illustration_cd">Horizontal brushed gold assay strip showing three compartments: BIS triangle mark, 22K916 purity, and AB12CD HUID code</string>
     <string name="hallmark_intro_title">Verify Hallmark via BIS CARE</string>
     <string name="hallmark_intro_subtitle">Official app by Bureau of Indian Standards</string>
     <string name="hallmark_disclaimer">Verification is performed through the official BIS platform. This app does not store or validate HUID records.</string>
+    <string name="hallmark_bis_action_desc">Open the official BIS CARE app to check any piece using its 6-character HUID code. This app never collects or stores HUID numbers.</string>
     <string name="huid_input_label">HUID (6 characters)</string>
     <string name="huid_error_invalid">HUID must be exactly 6 letters or digits</string>
     <string name="huid_paste_cd">Paste HUID from clipboard</string>
@@ -165,22 +172,50 @@
     <string name="snackbar_bis_care_error">Couldn\'t open BIS CARE — install it from the Play Store</string>
     <string name="action_open">Open</string>
 
-    <!-- How to Read a Hallmark -->
+    <!-- How to Read a Hallmark / 3 Mandatory Signs -->
     <string name="hallmark_how_to_read_title">How to read a hallmark</string>
-    <string name="hallmark_mark_bis_logo">BIS logo</string>
-    <string name="hallmark_mark_bis_logo_desc">The triangular BIS standard mark.</string>
-    <string name="hallmark_mark_purity_grade">Purity grade</string>
-    <string name="hallmark_mark_purity_grade_desc">e.g. 22K916, 18K750, 14K585 for gold; 999 / 925 for silver.</string>
-    <string name="hallmark_mark_huid">HUID</string>
-    <string name="hallmark_mark_huid_desc">6-character code unique to this piece.</string>
-    <string name="hallmark_mandatory_caption">All three are mandatory on gold jewellery sold in India since 1 July 2021.</string>
+    <string name="hallmark_three_signs_title">3 Mandatory Hallmark Signs</string>
+    <string name="hallmark_mark_bis_logo">BIS Standard Mark</string>
+    <string name="hallmark_mark_bis_logo_desc">Certifies purity was tested at a BIS-recognised assaying centre.</string>
+    <string name="hallmark_mark_purity_grade">Purity &amp; Fineness Grade</string>
+    <string name="hallmark_mark_purity_grade_desc">Shows exact metal purity — e.g., 24K999, 22K916, 18K750 for gold; 999 or 925 for silver.</string>
+    <string name="hallmark_mark_huid">6-Digit HUID Code</string>
+    <string name="hallmark_mark_huid_desc">Unique 6-character alphanumeric ID laser-engraved on every individual piece.</string>
+    <string name="hallmark_mandatory_caption">Mandatory in India since 1 July 2021</string>
+    <string name="hallmark_loupe_tip">Tip: Hallmark engravings are microscopic — inspect them with a jeweller\'s loupe or phone macro zoom before purchasing.</string>
     <string name="purity_reference_title">Purity Reference</string>
     <string name="purity_reference_hint">Tap any purity to calculate live price</string>
+    <string name="hallmark_numbers_title">What the numbers mean</string>
+    <string name="hallmark_numbers_subtitle">BIS gold karat &amp; fineness standards</string>
+    <string name="hallmark_most_common_badge">MOST COMMON</string>
+    <string name="hallmark_24k_usage">Pure gold • coins, bars &amp; bullion</string>
+    <string name="hallmark_22k_usage">Standard gold • everyday &amp; bridal jewellery</string>
+    <string name="hallmark_18k_usage">Alloyed strength • diamond &amp; stone-studded jewellery</string>
+    <string name="hallmark_14k_usage">Durable blend • lightweight daily-wear jewellery</string>
+    <string name="hallmark_fineness_footnote">Fineness indicates parts of pure gold per 1,000 (e.g., 916 = 91.6% pure gold).</string>
     <string name="metal_gold_label">Gold</string>
     <string name="metal_silver_label">Silver</string>
     <string name="btn_what_is_huid">What is a HUID?</string>
     <string name="collapse_cd">Collapse</string>
     <string name="expand_cd">Expand</string>
+
+    <!-- How to Check HUID in BIS Care -->
+    <string name="hallmark_how_to_check_title">How to Check HUID in BIS Care</string>
+    <string name="hallmark_how_to_check_subtitle">4-step official verification process</string>
+    <string name="bis_check_step_1_title">Open Official BIS Care App</string>
+    <string name="bis_check_step_1">Launch the official BIS CARE app by the Bureau of Indian Standards (available free on Google Play).</string>
+    <string name="bis_check_step_2_title">Select \'Verify HUID\'</string>
+    <string name="bis_check_step_2">On the BIS CARE home screen, tap the \'Verify HUID\' option.</string>
+    <string name="bis_check_step_3_title">Enter 6-Character HUID</string>
+    <string name="bis_check_step_3">Type the unique 6-digit alphanumeric HUID code laser-engraved on your jewellery piece.</string>
+    <string name="bis_check_step_4_title">Match Official BIS Record</string>
+    <string name="bis_check_step_4">Confirm the jeweller\'s name, Assaying &amp; Hallmarking Centre (AHC), article type, and purity match your piece and invoice.</string>
+    <string name="invoice_checklist_title">Buyer\'s GST Invoice Checklist</string>
+    <string name="invoice_item_net_weight">Net Metal Weight</string>
+    <string name="invoice_item_purity_grade">Purity Grade (Karat/Fineness)</string>
+    <string name="invoice_item_huid_code">6-Digit HUID Code</string>
+    <string name="invoice_item_making_charges">Making Charges</string>
+    <string name="invoice_item_gst">3% GST</string>
 
     <!-- Understanding HUID Bottom Sheet -->
     <string name="sheet_understanding_huid_title">Understanding HUID</string>
@@ -309,6 +344,43 @@
     <string name="btn_share_result">Share Result</string>
     <string name="share_calculation_via">Share calculation via</string>
     <string name="no_app_available_to_share">No app available to share</string>
+    <string name="title_share_rates">Share Rates</string>
+    <string name="subtitle_share_rates">Send updated rates</string>
+    <string name="sheet_share_todays_rates_title">Share Last Updated Rates</string>
+    <string name="share_rates_card_title">Last Updated Gold &amp; Silver Rates</string>
+    <string name="share_rates_last_updated_fmt">Last updated: %1$s</string>
+    <string name="share_rates_spot_excl_gst">Spot • Exclusive of GST</string>
+    <string name="share_rates_gold_24k_label">Gold 24K (99.9%)</string>
+    <string name="share_rates_gold_22k_label">Gold 22K (91.6%)</string>
+    <string name="share_rates_gold_18k_label">Gold 18K (75.0%)</string>
+    <string name="share_rates_silver_999_label">Silver 999 (Fine)</string>
+    <string name="share_rates_footer_brand">Gold Silver Live Calc</string>
+    <string name="share_rates_footer_prefix">Calculated with </string>
+    <string name="share_rates_disclaimer">Rates are indicative and exclude GST &amp; making charges.</string>
+    <string name="btn_share_image">Share Image</string>
+    <string name="btn_share_as_text">Share as Text</string>
+    <string name="share_rates_via">Share rates via</string>
+    <string name="share_rates_loading">Fetching live rates…</string>
+    <string name="title_hear_rate">Hear Rates</string>
+    <string name="subtitle_hear_rate">Listen aloud</string>
+    <string name="sheet_hear_todays_rate_title">Hear Last Updated Rate</string>
+    <string name="hear_status_speaking">Speaking…</string>
+    <string name="hear_status_paused">Paused</string>
+    <string name="hear_speed_slow">0.85x Slow</string>
+    <string name="hear_speed_normal">1.0x Normal</string>
+    <string name="hear_speed_fast">1.15x Fast</string>
+    <string name="hear_help_toggle">Not hearing clearly?</string>
+    <string name="hear_help_body">Turn up your device media volume, or download high-quality regional voice packs in your system Text-to-Speech settings.</string>
+    <string name="hear_help_fallback_note">Selected voice pack isn\'t downloaded yet — playing in English (India). Download the language voice pack in Voice Settings for native audio.</string>
+    <string name="hear_tts_unavailable">Text-to-Speech engine is unavailable on this device. Check Voice Settings.</string>
+    <string name="btn_voice_settings">Voice Settings</string>
+    <string name="btn_stop">Stop</string>
+    <string name="btn_listen_again">Listen Again</string>
+    <string name="settings_gold_unit_title">Gold Rate Unit (Share &amp; Hear)</string>
+    <string name="settings_silver_unit_title">Silver Rate Unit (Share &amp; Hear)</string>
+    <string name="settings_unit_subtitle">Default unit for sharing &amp; voice readout</string>
+    <string name="rate_units_info_prefix_fmt">Showing Gold (%1$s) &amp; Silver (%2$s) — customize units in&#160;</string>
+    <string name="rate_units_info_settings">Settings</string>
     <string name="auto_updated_badge">✓ Auto-updated</string>
     <string name="enter_valid_values_to_update">Enter valid values to update</string>
     <string name="rate_us_card_title">Enjoying Gold Silver Live Calc?</string>

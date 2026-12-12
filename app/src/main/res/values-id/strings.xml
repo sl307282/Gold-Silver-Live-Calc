@@ -51,10 +51,10 @@
     <string name="purity_silver_925">925 (Sterling)</string>
     <string name="title_gold_calc">Kalkulator Emas</string>
     <string name="title_silver_calc">Kalkulator Perak</string>
-    <string name="title_hallmark">Hallmark</string>
+    <string name="title_hallmark">Panduan Hallmark</string>
     <string name="title_alerts">Peringatan</string>
     <string name="subtitle_calc_price">Hitung harga</string>
-    <string name="subtitle_verify_purity">Verifikasi kemurnian</string>
+    <string name="subtitle_verify_purity">Cek kemurnian sebelum membeli</string>
     <string name="subtitle_price_alerts">Peringatan harga</string>
 
     <!-- Historical Trends -->
@@ -142,7 +142,7 @@
     <string name="error_enter_weight">Silakan masukkan berat yang valid</string>
 
     <!-- Hallmark Verification -->
-    <string name="hallmark_verification_title">Verifikasi Hallmark</string>
+    <string name="hallmark_verification_title">Panduan Hallmark</string>
     <string name="hallmark_intro_title">Verifikasi Hallmark via BIS CARE</string>
     <string name="hallmark_intro_subtitle">Aplikasi resmi Biro Standar India</string>
     <string name="hallmark_disclaimer">Verifikasi dilakukan melalui platform resmi BIS. Aplikasi ini tidak menyimpan atau memvalidasi catatan HUID.</string>
@@ -286,4 +286,21 @@
     <string name="from_date_to_today">Dari %1$s hingga hari ini</string>
     <string name="per_gram_unit">/ gram</string>
     <string name="navigate_back">Kembali ke sebelumnya</string>
+    <string name="title_share_rates">Bagikan</string>
+    <string name="subtitle_share_rates">Kirim pembaruan terakhir</string>
+    <string name="title_hear_rate">Dengar Harga</string>
+    <string name="subtitle_hear_rate">Dengar pembaruan terakhir</string>
+    <string name="sheet_hear_todays_rate_title">Dengar Harga Terakhir</string>
+    <string name="hear_status_speaking">Berbicara…</string>
+    <string name="hear_status_paused">Dijeda</string>
+    <string name="hear_speed_slow">0.85x Lambat</string>
+    <string name="hear_speed_normal">1.0x Normal</string>
+    <string name="hear_speed_fast">1.15x Cepat</string>
+    <string name="hear_help_toggle">Kurang jelas terdengar?</string>
+    <string name="hear_help_body">Naikkan volume media perangkat Anda atau unduh paket suara bahasa di pengaturan Text-to-Speech sistem.</string>
+    <string name="hear_help_fallback_note">Paket suara bahasa pilihan belum diunduh — diputar dalam bahasa Inggris (India). Unduh paket suara di Pengaturan Suara.</string>
+    <string name="hear_tts_unavailable">Mesin Text-to-Speech tidak tersedia di perangkat ini.</string>
+    <string name="btn_voice_settings">Pengaturan Suara</string>
+    <string name="btn_stop">Berhenti</string>
+    <string name="btn_listen_again">Dengarkan Lagi</string>
 </resources>

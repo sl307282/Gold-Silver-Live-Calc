@@ -28,7 +28,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.goldsilver.livecalc.ui.components.AppUpdateDialog
 import com.goldsilver.livecalc.ui.components.CustomBottomNavigation
+import com.goldsilver.livecalc.ui.components.LocalRootBottomSheetHost
 import com.goldsilver.livecalc.ui.components.LocalTabReselectFlow
+import com.goldsilver.livecalc.ui.components.RootBottomSheetHostState
+import com.goldsilver.livecalc.ui.components.RootBottomSheetOverlayHost
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.goldsilver.livecalc.ui.screens.*
 import com.goldsilver.livecalc.ui.theme.*
@@ -182,23 +185,28 @@ class MainActivity : AppCompatActivity() {
                 )
 
                 val tabReselectFlow = remember { MutableSharedFlow<String>(extraBufferCapacity = 1) }
+                val rootBottomSheetHost = remember { RootBottomSheetHostState() }
 
-                CompositionLocalProvider(LocalTabReselectFlow provides tabReselectFlow) {
-                    Scaffold(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .semantics { testTagsAsResourceId = true },
-                        containerColor = DarkBackground,
-                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                        bottomBar = {
-                            if (showBottomBar) {
-                                CustomBottomNavigation(
-                                    navController = navController,
-                                    currentRoute = currentRoute
-                                )
+                CompositionLocalProvider(
+                    LocalTabReselectFlow provides tabReselectFlow,
+                    LocalRootBottomSheetHost provides rootBottomSheetHost
+                ) {
+                    RootBottomSheetOverlayHost(hostState = rootBottomSheetHost) {
+                        Scaffold(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .semantics { testTagsAsResourceId = true },
+                            containerColor = DarkBackground,
+                            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                            bottomBar = {
+                                if (showBottomBar) {
+                                    CustomBottomNavigation(
+                                        navController = navController,
+                                        currentRoute = currentRoute
+                                    )
+                                }
                             }
-                        }
-                    ) { innerPadding ->
+                        ) { innerPadding ->
                         val tabRoutes = remember { setOf("dashboard", "charts", "hallmark", "settings") }
 
                         val navigateToTab: (String) -> Unit = remember(navController) {
@@ -337,6 +345,7 @@ class MainActivity : AppCompatActivity() {
                                 bottomBarPadding = bottomBarPadding
                             )
                         }
+                    }
                     }
                 }
             }

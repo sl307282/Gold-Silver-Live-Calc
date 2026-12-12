@@ -3,6 +3,8 @@ package com.goldsilver.livecalc
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
 import com.goldsilver.livecalc.util.ShareFormatter
+import com.goldsilver.livecalc.util.ShareHearGoldUnit
+import com.goldsilver.livecalc.util.ShareHearSilverUnit
 import com.goldsilver.livecalc.util.WeightUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -206,5 +208,70 @@ class ShareFormatterTest {
         assertFalse(coinText.contains("📅"))
         assertTrue(coinText.endsWith("Calculated with Gold Silver Live Calc"))
         assertFalse(coinText.contains("📲"))
+    }
+
+    @Test
+    fun buildLiveRatesSnapshot_calculatesExact22kAnd18kWithDefaultUnits() {
+        val snapshot = ShareFormatter.buildLiveRatesSnapshot(
+            gold24kPrice = 12000.0,
+            silver999Price = 195.50,
+            timestampMillis = fixedTimestamp(),
+            currency = "INR"
+        )
+
+        assertEquals(ShareHearGoldUnit.TEN_GRAMS, snapshot.goldUnit)
+        assertEquals(ShareHearSilverUnit.ONE_KG, snapshot.silverUnit)
+        assertEquals("₹1,20,000.00 / 10g", snapshot.gold24kRate)
+        assertEquals("₹1,10,000.00 / 10g", snapshot.gold22kRate)
+        assertEquals("₹90,000.00 / 10g", snapshot.gold18kRate)
+        assertEquals("₹1,95,500.00 / kg", snapshot.silver999Rate)
+    }
+
+    @Test
+    fun buildLiveRatesSnapshot_customUnitsUpdateRateWithoutSecondaryPerGramText() {
+        val snapshot = ShareFormatter.buildLiveRatesSnapshot(
+            gold24kPrice = 10000.0,
+            silver999Price = 165.11,
+            timestampMillis = fixedTimestamp(),
+            currency = "INR",
+            goldUnit = ShareHearGoldUnit.ONE_TOLA,
+            silverUnit = ShareHearSilverUnit.HUNDRED_GRAMS
+        )
+
+        assertEquals("₹1,16,638.00 / tola", snapshot.gold24kRate)
+        assertEquals("₹16,511.00 / 100g", snapshot.silver999Rate)
+
+        val shareText = ShareFormatter.buildLiveRatesShareText(snapshot)
+        assertTrue(shareText.contains("• 24K (99.9%): ₹1,16,638.00 / tola\n"))
+        assertTrue(shareText.contains("• Silver 999: ₹16,511.00 / 100g\n"))
+        assertFalse(shareText.contains("/ g"))
+    }
+
+    @Test
+    fun buildLiveRatesShareText_matchesExactStructuredFormat() {
+        val snapshot = ShareFormatter.buildLiveRatesSnapshot(
+            gold24kPrice = 12000.0,
+            silver999Price = 195.50,
+            timestampMillis = fixedTimestamp(),
+            currency = "INR"
+        )
+
+        val expected = """
+            🪙 *Last Updated Gold & Silver Rates*
+            🕒 Last Updated: 12 Dec 2026, 08:45 AM
+            ━━━━━━━━━━━━━━━━━━
+            ✨ *Gold (XAU)*
+            • 24K (99.9%): ₹1,20,000.00 / 10g
+            • 22K (91.6%): ₹1,10,000.00 / 10g
+            • 18K (75.0%): ₹90,000.00 / 10g
+
+            🥈 *Silver (XAG)*
+            • Silver 999: ₹1,95,500.00 / kg
+            ━━━━━━━━━━━━━━━━━━
+            _Indicative live rates. GST & making charges extra._
+            Shared via Gold Silver Live Calc
+        """.trimIndent()
+
+        assertEquals(expected, ShareFormatter.buildLiveRatesShareText(snapshot))
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -44,6 +45,8 @@ import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.util.LocalAppStrings
 import com.goldsilver.livecalc.util.RateAppHelper
+import com.goldsilver.livecalc.util.ShareHearGoldUnit
+import com.goldsilver.livecalc.util.ShareHearSilverUnit
 import com.goldsilver.livecalc.util.getSupportedLanguages
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
@@ -74,6 +77,8 @@ fun SettingsScreen(
     val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
     val isNotificationsEnabled by viewModel.isNotificationsEnabled.collectAsStateWithLifecycle()
     val backgroundTheme by viewModel.backgroundTheme.collectAsStateWithLifecycle()
+    val shareHearGoldUnit by viewModel.shareHearGoldUnit.collectAsStateWithLifecycle()
+    val shareHearSilverUnit by viewModel.shareHearSilverUnit.collectAsStateWithLifecycle()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -111,6 +116,8 @@ fun SettingsScreen(
     var currencyExpanded by remember { mutableStateOf(false) }
     var languageExpanded by remember { mutableStateOf(false) }
     var themeExpanded by remember { mutableStateOf(false) }
+    var goldUnitExpanded by remember { mutableStateOf(false) }
+    var silverUnitExpanded by remember { mutableStateOf(false) }
 
     val tabReselectFlow = LocalTabReselectFlow.current
     val listState = rememberLazyListState()
@@ -529,6 +536,45 @@ fun SettingsScreen(
                                 }
                             }
                         }
+
+                        val rowDividerColor = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.08f)
+                        HorizontalDivider(color = rowDividerColor)
+
+                        // Gold Rate Unit (Share & Hear) Row
+                        ShareUnitPreferenceRow(
+                            title = stringResource(R.string.settings_gold_unit_title),
+                            subtitle = stringResource(R.string.settings_unit_subtitle),
+                            iconTint = if (isSystemDarkThemeGlobal) Color(0xFFE5C158) else GoldPrimary,
+                            selectedShortLabel = shareHearGoldUnit.shortLabel,
+                            expanded = goldUnitExpanded,
+                            onExpandedChange = { goldUnitExpanded = it },
+                            options = ShareHearGoldUnit.entries,
+                            optionLabel = { it.dropdownLabel },
+                            isSelected = { it == shareHearGoldUnit },
+                            onSelect = { unit ->
+                                viewModel.setShareHearGoldUnit(unit)
+                                goldUnitExpanded = false
+                            }
+                        )
+
+                        HorizontalDivider(color = rowDividerColor)
+
+                        // Silver Rate Unit (Share & Hear) Row
+                        ShareUnitPreferenceRow(
+                            title = stringResource(R.string.settings_silver_unit_title),
+                            subtitle = stringResource(R.string.settings_unit_subtitle),
+                            iconTint = if (isSystemDarkThemeGlobal) Color(0xFFCBD5E1) else SilverPrimary,
+                            selectedShortLabel = shareHearSilverUnit.shortLabel,
+                            expanded = silverUnitExpanded,
+                            onExpandedChange = { silverUnitExpanded = it },
+                            options = ShareHearSilverUnit.entries,
+                            optionLabel = { it.dropdownLabel },
+                            isSelected = { it == shareHearSilverUnit },
+                            onSelect = { unit ->
+                                viewModel.setShareHearSilverUnit(unit)
+                                silverUnitExpanded = false
+                            }
+                        )
                     }
                 }
             }
@@ -646,6 +692,92 @@ fun SettingsScreen(
 
             item {
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> ShareUnitPreferenceRow(
+    title: String,
+    subtitle: String,
+    iconTint: Color,
+    selectedShortLabel: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    options: List<T>,
+    optionLabel: (T) -> String,
+    isSelected: (T) -> Boolean,
+    onSelect: (T) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onExpandedChange(true) }
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Scale,
+                contentDescription = null,
+                tint = iconTint
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    color = TextPrimary,
+                    fontSize = 15.sp
+                )
+                Text(
+                    text = subtitle,
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+        Box {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = selectedShortLabel,
+                    color = GoldPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    tint = GoldPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { onExpandedChange(false) }
+            ) {
+                options.forEach { option ->
+                    val selected = isSelected(option)
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = optionLabel(option),
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (selected) GoldPrimary else TextPrimary
+                            )
+                        },
+                        onClick = { onSelect(option) }
+                    )
+                }
             }
         }
     }

@@ -51,10 +51,10 @@
     <string name="purity_silver_925">925 (स्टर्लिंग)</string>
     <string name="title_gold_calc">गोल्ड कैलकुलेटर</string>
     <string name="title_silver_calc">सिल्वर कैलकुलेटर</string>
-    <string name="title_hallmark">हॉलमार्क</string>
+    <string name="title_hallmark">हॉलमार्क गाइड</string>
     <string name="title_alerts">अलर्ट</string>
     <string name="subtitle_calc_price">कीमत गणना करें</string>
-    <string name="subtitle_verify_purity">शुद्धता जांचें</string>
+    <string name="subtitle_verify_purity">खरीदने से पहले शुद्धता जांचें</string>
     <string name="subtitle_price_alerts">प्राइस अलर्ट</string>
 
     <!-- Historical Trends -->
@@ -142,7 +142,7 @@
     <string name="error_enter_weight">कृपया एक मान्य वजन दर्ज करें</string>
 
     <!-- Hallmark Verification -->
-    <string name="hallmark_verification_title">हॉलमार्क सत्यापन</string>
+    <string name="hallmark_verification_title">हॉलमार्क गाइड</string>
     <string name="hallmark_intro_title">BIS CARE से हॉलमार्क सत्यापित करें</string>
     <string name="hallmark_intro_subtitle">भारतीय मानक ब्यूरो का आधिकारिक ऐप</string>
     <string name="hallmark_disclaimer">सत्यापन आधिकारिक BIS प्लेटफॉर्म के माध्यम से किया जाता है। यह ऐप HUID रिकॉर्ड संग्रहीत या सत्यापित नहीं करता।</string>
@@ -286,4 +286,21 @@
     <string name="from_date_to_today">%1$s से आज तक</string>
     <string name="per_gram_unit">/ ग्राम</string>
     <string name="navigate_back">वापस जाएं</string>
+    <string name="title_share_rates">भाव साझा करें</string>
+    <string name="subtitle_share_rates">अंतिम अपडेट भाव भेजें</string>
+    <string name="title_hear_rate">भाव सुनें</string>
+    <string name="subtitle_hear_rate">अंतिम अपडेट भाव सुनें</string>
+    <string name="sheet_hear_todays_rate_title">अंतिम अपडेट भाव सुनें</string>
+    <string name="hear_status_speaking">बोल रहा है…</string>
+    <string name="hear_status_paused">रुका हुआ</string>
+    <string name="hear_speed_slow">0.85x धीमा</string>
+    <string name="hear_speed_normal">1.0x सामान्य</string>
+    <string name="hear_speed_fast">1.15x तेज़</string>
+    <string name="hear_help_toggle">स्पष्ट सुनाई नहीं दे रहा?</string>
+    <string name="hear_help_body">अपने फ़ोन का मीडिया वॉल्यूम बढ़ाएँ, या सिस्टम टेक्स्ट-टू-स्पीच सेटिंग्स में अपनी भाषा का वॉइस पैक डाउनलोड करें।</string>
+    <string name="hear_help_fallback_note">चुनी हुई भाषा का वॉइस पैक डाउनलोड नहीं है — अंग्रेज़ी (भारत) में चलाया जा रहा है। मूल ऑडियो के लिए वॉइस सेटिंग्स से पैक डाउनलोड करें।</string>
+    <string name="hear_tts_unavailable">इस डिवाइस पर टेक्स्ट-टू-स्पीच उपलब्ध नहीं है। वॉइस सेटिंग्स जांचें।</string>
+    <string name="btn_voice_settings">वॉइस सेटिंग्स</string>
+    <string name="btn_stop">रोकें</string>
+    <string name="btn_listen_again">फिर से सुनें</string>
 </resources>

@@ -51,10 +51,10 @@
     <string name="purity_silver_925">925 (Prata esterlina)</string>
     <string name="title_gold_calc">Calculadora de Ouro</string>
     <string name="title_silver_calc">Calculadora de Prata</string>
-    <string name="title_hallmark">Marcação</string>
+    <string name="title_hallmark">Guia da Marcação</string>
     <string name="title_alerts">Alertas</string>
     <string name="subtitle_calc_price">Calcular preço</string>
-    <string name="subtitle_verify_purity">Verificar pureza</string>
+    <string name="subtitle_verify_purity">Verifique a pureza antes de comprar</string>
     <string name="subtitle_price_alerts">Alertas de preço</string>
 
     <!-- Historical Trends -->
@@ -142,7 +142,7 @@
     <string name="error_enter_weight">Por favor, insira um peso válido</string>
 
     <!-- Hallmark Verification -->
-    <string name="hallmark_verification_title">Verificação de Marcação</string>
+    <string name="hallmark_verification_title">Guia da Marcação</string>
     <string name="hallmark_intro_title">Verificar via BIS CARE</string>
     <string name="hallmark_intro_subtitle">App oficial do Bureau de Normas Indianas</string>
     <string name="hallmark_disclaimer">A verificação é realizada pela plataforma oficial BIS. Este app não armazena nem valida registros HUID.</string>
@@ -286,4 +286,21 @@
     <string name="from_date_to_today">De %1$s até hoje</string>
     <string name="per_gram_unit">/ grama</string>
     <string name="navigate_back">Navegar para trás</string>
+    <string name="title_share_rates">Compartilhar</string>
+    <string name="subtitle_share_rates">Enviar última atualização</string>
+    <string name="title_hear_rate">Ouvir Cotações</string>
+    <string name="subtitle_hear_rate">Ouvir última atualização</string>
+    <string name="sheet_hear_todays_rate_title">Ouvir Última Cotação</string>
+    <string name="hear_status_speaking">Falando…</string>
+    <string name="hear_status_paused">Pausado</string>
+    <string name="hear_speed_slow">0.85x Lento</string>
+    <string name="hear_speed_normal">1.0x Normal</string>
+    <string name="hear_speed_fast">1.15x Rápido</string>
+    <string name="hear_help_toggle">Não está ouvindo bem?</string>
+    <string name="hear_help_body">Aumente o volume de mídia ou baixe o pacote de voz do seu idioma nas configurações de texto para fala do sistema.</string>
+    <string name="hear_help_fallback_note">Pacote de voz selecionado não baixado — reproduzindo em inglês (Índia). Baixe-o em Configurações de Voz.</string>
+    <string name="hear_tts_unavailable">O mecanismo de texto para fala está indisponível neste dispositivo.</string>
+    <string name="btn_voice_settings">Configurações de Voz</string>
+    <string name="btn_stop">Parar</string>
+    <string name="btn_listen_again">Ouvir Novamente</string>
 </resources>

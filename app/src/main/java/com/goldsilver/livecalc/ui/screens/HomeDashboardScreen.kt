@@ -1,5 +1,6 @@
 package com.goldsilver.livecalc.ui.screens
 
+import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -9,12 +10,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.goldsilver.livecalc.ui.components.HearRatesBottomSheet
+import com.goldsilver.livecalc.ui.components.LocalRootBottomSheetHost
 import com.goldsilver.livecalc.ui.components.LocalTabReselectFlow
+import com.goldsilver.livecalc.ui.components.RootBottomSheetHostState
+import com.goldsilver.livecalc.ui.components.RootBottomSheetOverlayHost
+import com.goldsilver.livecalc.ui.components.ShareRatesBottomSheet
+import com.goldsilver.livecalc.ui.components.rememberPrewarmedTtsHolder
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,10 +34,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.animateColorAsState
@@ -52,6 +63,7 @@ import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.util.CurrencyFormatter
 import com.goldsilver.livecalc.util.LocalAppStrings
+import com.goldsilver.livecalc.util.ShareFormatter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -76,7 +88,13 @@ fun HomeDashboardScreen(
     val silverChange by viewModel.silverChangePercent.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val currency by viewModel.currency.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    val shareHearGoldUnit by viewModel.shareHearGoldUnit.collectAsStateWithLifecycle()
+    val shareHearSilverUnit by viewModel.shareHearSilverUnit.collectAsStateWithLifecycle()
     val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var showShareRatesSheet by rememberSaveable { mutableStateOf(false) }
+    var showHearRatesSheet by rememberSaveable { mutableStateOf(false) }
 
     val lastUpdatedText = remember(latestRate) {
         latestRate?.let {
@@ -187,8 +205,63 @@ fun HomeDashboardScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
+    val prewarmedTts = rememberPrewarmedTtsHolder()
+    val parentBottomSheetHost = LocalRootBottomSheetHost.current
+    val fallbackBottomSheetHost = remember { RootBottomSheetHostState() }
+    val activeBottomSheetHost = parentBottomSheetHost ?: fallbackBottomSheetHost
+
+    fun openShareSheet() {
+        val currentRate = latestRate ?: return
+        showHearRatesSheet = false
+        showShareRatesSheet = true
+        val shareSnapshot = ShareFormatter.buildLiveRatesSnapshot(
+            gold24kPrice = currentRate.goldPrice24k,
+            silver999Price = currentRate.silverPrice,
+            timestampMillis = currentRate.timestamp,
+            currency = currency,
+            goldUnit = shareHearGoldUnit,
+            silverUnit = shareHearSilverUnit
+        )
+        activeBottomSheetHost.show(onDismiss = { showShareRatesSheet = false }) {
+            ShareRatesBottomSheet(
+                snapshot = shareSnapshot,
+                onDismiss = { activeBottomSheetHost.dismiss() }
+            )
+        }
+    }
+
+    fun openHearSheet() {
+        val currentRate = latestRate ?: return
+        showShareRatesSheet = false
+        showHearRatesSheet = true
+        activeBottomSheetHost.show(onDismiss = { showHearRatesSheet = false }) {
+            HearRatesBottomSheet(
+                gold24kPrice = currentRate.goldPrice24k,
+                silver999Price = currentRate.silverPrice,
+                timestampMillis = currentRate.timestamp,
+                currency = currency,
+                language = language,
+                goldUnit = shareHearGoldUnit,
+                silverUnit = shareHearSilverUnit,
+                prewarmedTts = prewarmedTts,
+                onDismiss = { activeBottomSheetHost.dismiss() }
+            )
+        }
+    }
+
+    // Re-open active overlay after Activity recreation / rotation
+    LaunchedEffect(latestRate, showShareRatesSheet, showHearRatesSheet) {
+        if (latestRate != null && !activeBottomSheetHost.isVisible) {
+            when {
+                showShareRatesSheet -> openShareSheet()
+                showHearRatesSheet -> openHearSheet()
+            }
+        }
+    }
+
+    val homeScaffoldContent: @Composable () -> Unit = {
+        Scaffold(
+            topBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -338,7 +411,9 @@ fun HomeDashboardScreen(
         },
         containerColor = DarkBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        modifier = modifier.nestedScroll(nestedScrollConnection)
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(nestedScrollConnection)
     ) { innerPadding ->
         LazyColumn(
             state = listState,
@@ -535,11 +610,103 @@ fun HomeDashboardScreen(
                                 modifier = Modifier.weight(1f)
                             )
                         }
+
+                        // Row 3: Share Rates (Luminous Warm Champagne-Amber) & Hear Rates (Luminous Periwinkle-Indigo)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            QuickActionButton(
+                                title = stringResource(R.string.title_share_rates),
+                                subtitle = stringResource(R.string.subtitle_share_rates),
+                                icon = Icons.Rounded.Share,
+                                backgroundBrush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFFF6D37B),
+                                        Color(0xFFD99B38)
+                                    )
+                                ),
+                                borderColor = Color(0xFFD99B38),
+                                borderWidth = 1.5.dp,
+                                titleColor = Color(0xFF14120E),
+                                titleFontSize = 14.sp,
+                                titleFontWeight = FontWeight.Bold,
+                                subtitleColor = Color(0xFF2B2418),
+                                subtitleFontSize = 11.5.sp,
+                                subtitleFontWeight = FontWeight.Medium,
+                                iconColor = Color(0xFF1A160D),
+                                iconBadgeBgColor = Color(0xFF1A160D).copy(alpha = 0.14f),
+                                iconBadgeBorderColor = Color(0xFF1A160D).copy(alpha = 0.16f),
+                                chevronTint = Color(0xFF1A160D).copy(alpha = 0.70f),
+                                onClick = {
+                                    if (latestRate != null) {
+                                        openShareSheet()
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.share_rates_loading),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            QuickActionButton(
+                                title = stringResource(R.string.title_hear_rate),
+                                subtitle = stringResource(R.string.subtitle_hear_rate),
+                                icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                                backgroundBrush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFFC4B5FD),
+                                        Color(0xFF9381FF)
+                                    )
+                                ),
+                                borderColor = Color(0xFF7C66DC),
+                                borderWidth = 1.5.dp,
+                                titleColor = Color(0xFF12101E),
+                                titleFontSize = 14.sp,
+                                titleFontWeight = FontWeight.Bold,
+                                subtitleColor = Color(0xFF231F38),
+                                subtitleFontSize = 11.5.sp,
+                                subtitleFontWeight = FontWeight.Medium,
+                                iconColor = Color(0xFF141124),
+                                iconBadgeBgColor = Color(0xFF141124).copy(alpha = 0.14f),
+                                iconBadgeBorderColor = Color(0xFF141124).copy(alpha = 0.16f),
+                                chevronTint = Color(0xFF141124).copy(alpha = 0.70f),
+                                onClick = {
+                                    if (latestRate != null) {
+                                        openHearSheet()
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.share_rates_loading),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
         }
     }
+
+    if (parentBottomSheetHost == null) {
+        RootBottomSheetOverlayHost(
+            hostState = fallbackBottomSheetHost,
+            modifier = modifier.fillMaxSize()
+        ) {
+            homeScaffoldContent()
+        }
+    } else {
+        Box(modifier = modifier.fillMaxSize()) {
+            homeScaffoldContent()
+        }
+    }
+}
 
 @Composable
 fun MetalRateCard(
@@ -786,7 +953,15 @@ fun QuickActionButton(
     subtitleColor: Color,
     iconColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    borderWidth: Dp = 1.5.dp,
+    titleFontSize: TextUnit = 12.5.sp,
+    titleFontWeight: FontWeight = FontWeight.Bold,
+    subtitleFontSize: TextUnit = 11.sp,
+    subtitleFontWeight: FontWeight = FontWeight.SemiBold,
+    iconBadgeBgColor: Color = Color.Black.copy(alpha = 0.12f),
+    iconBadgeBorderColor: Color = Color.Black.copy(alpha = 0.14f),
+    chevronTint: Color = subtitleColor.copy(alpha = 0.8f)
 ) {
     val cardHeight = 72.dp
     val iconBadgeSize = 34.dp
@@ -798,7 +973,7 @@ fun QuickActionButton(
             .height(cardHeight)
             .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() }
-            .border(BorderStroke(1.5.dp, borderColor), RoundedCornerShape(16.dp)),
+            .border(BorderStroke(borderWidth, borderColor), RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
@@ -815,10 +990,10 @@ fun QuickActionButton(
                 modifier = Modifier
                     .size(iconBadgeSize)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.12f))
+                    .background(iconBadgeBgColor)
                     .border(
                         width = 1.dp,
-                        color = Color.Black.copy(alpha = 0.14f),
+                        color = iconBadgeBorderColor,
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -841,8 +1016,8 @@ fun QuickActionButton(
                     text = title,
                     color = titleColor,
                     style = MaterialTheme.typography.titleSmall,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = titleFontSize,
+                    fontWeight = titleFontWeight,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis
@@ -852,8 +1027,8 @@ fun QuickActionButton(
                     text = subtitle,
                     color = subtitleColor,
                     style = MaterialTheme.typography.bodySmall,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = subtitleFontSize,
+                    fontWeight = subtitleFontWeight,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -862,7 +1037,7 @@ fun QuickActionButton(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = subtitleColor.copy(alpha = 0.8f),
+                tint = chevronTint,
                 modifier = Modifier.size(chevronSize)
             )
         }

@@ -21,6 +21,8 @@ import com.goldsilver.livecalc.util.CurrencyFormatter
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
 import com.goldsilver.livecalc.util.PriceConverter
+import com.goldsilver.livecalc.util.ShareHearGoldUnit
+import com.goldsilver.livecalc.util.ShareHearSilverUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -223,6 +225,12 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
     val isPremium = MutableStateFlow(true)
     val isDarkMode = MutableStateFlow(sharedPrefs.getBoolean("dark_mode", true))
     val backgroundTheme = MutableStateFlow(sharedPrefs.getString("background_theme", "Night") ?: "Night")
+    val shareHearGoldUnit = MutableStateFlow(
+        ShareHearGoldUnit.fromPref(sharedPrefs.getString("share_hear_gold_unit", ShareHearGoldUnit.TEN_GRAMS.prefValue))
+    )
+    val shareHearSilverUnit = MutableStateFlow(
+        ShareHearSilverUnit.fromPref(sharedPrefs.getString("share_hear_silver_unit", ShareHearSilverUnit.ONE_KG.prefValue))
+    )
     val firebaseDatabaseUrl = MutableStateFlow(sharedPrefs.getString("firebase_db_url", "https://gold-silver-live-calc-default-rtdb.firebaseio.com/") ?: "https://gold-silver-live-calc-default-rtdb.firebaseio.com/")
 
     // Rates Data per selected currency
@@ -496,6 +504,16 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
         if (activity != null) {
             com.goldsilver.livecalc.util.ThemeTransition.applyThemeToWindow(activity, newTheme)
         }
+    }
+
+    fun setShareHearGoldUnit(unit: ShareHearGoldUnit) {
+        shareHearGoldUnit.value = unit
+        sharedPrefs.edit().putString("share_hear_gold_unit", unit.prefValue).apply()
+    }
+
+    fun setShareHearSilverUnit(unit: ShareHearSilverUnit) {
+        shareHearSilverUnit.value = unit
+        sharedPrefs.edit().putString("share_hear_silver_unit", unit.prefValue).apply()
     }
 
     fun setPremium(premium: Boolean) {

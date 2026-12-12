@@ -51,10 +51,10 @@
     <string name="purity_silver_925">925 (Argent sterling)</string>
     <string name="title_gold_calc">Calculette Or</string>
     <string name="title_silver_calc">Calculette Argent</string>
-    <string name="title_hallmark">Poinçon</string>
+    <string name="title_hallmark">Guide du Poinçon</string>
     <string name="title_alerts">Alertes</string>
     <string name="subtitle_calc_price">Calculer le prix</string>
-    <string name="subtitle_verify_purity">Vérifier la pureté</string>
+    <string name="subtitle_verify_purity">Vérifiez la pureté avant d\'acheter</string>
     <string name="subtitle_price_alerts">Alertes de prix</string>
 
     <!-- Historical Trends -->
@@ -142,7 +142,7 @@
     <string name="error_enter_weight">Veuillez entrer un poids valide</string>
 
     <!-- Hallmark Verification -->
-    <string name="hallmark_verification_title">Vérification du Poinçon</string>
+    <string name="hallmark_verification_title">Guide du Poinçon</string>
     <string name="hallmark_intro_title">Vérifier via BIS CARE</string>
     <string name="hallmark_intro_subtitle">Application officielle du Bureau des Standards Indiens</string>
     <string name="hallmark_disclaimer">La vérification est effectuée via la plateforme officielle BIS. Cette application ne stocke ni ne valide les enregistrements HUID.</string>
@@ -286,4 +286,21 @@
     <string name="from_date_to_today">Du %1$s à aujourd\'hui</string>
     <string name="per_gram_unit">/ gramme</string>
     <string name="navigate_back">Retour en arrière</string>
+    <string name="title_share_rates">Partager</string>
+    <string name="subtitle_share_rates">Envoyer la mise à jour</string>
+    <string name="title_hear_rate">Écouter</string>
+    <string name="subtitle_hear_rate">Écouter la mise à jour</string>
+    <string name="sheet_hear_todays_rate_title">Écouter le Dernier Cours</string>
+    <string name="hear_status_speaking">Lecture…</string>
+    <string name="hear_status_paused">En pause</string>
+    <string name="hear_speed_slow">0.85x Lent</string>
+    <string name="hear_speed_normal">1.0x Normal</string>
+    <string name="hear_speed_fast">1.15x Rapide</string>
+    <string name="hear_help_toggle">Vous n\'entendez pas bien ?</string>
+    <string name="hear_help_body">Augmentez le volume multimédia ou téléchargez le pack vocal de votre langue dans les paramètres de synthèse vocale.</string>
+    <string name="hear_help_fallback_note">Pack vocal sélectionné non téléchargé — lecture en anglais (Inde). Téléchargez-le dans Paramètres vocaux.</string>
+    <string name="hear_tts_unavailable">Le moteur de synthèse vocale est indisponible sur cet appareil.</string>
+    <string name="btn_voice_settings">Paramètres Vocaux</string>
+    <string name="btn_stop">Arrêter</string>
+    <string name="btn_listen_again">Réécouter</string>
 </resources>

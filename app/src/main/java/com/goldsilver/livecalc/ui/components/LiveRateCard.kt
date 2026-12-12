@@ -2,6 +2,10 @@
 
 package com.goldsilver.livecalc.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
@@ -37,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -61,8 +67,9 @@ import com.goldsilver.livecalc.ui.theme.GoldPrimary
 import com.goldsilver.livecalc.ui.theme.SilverPrimary
 import com.goldsilver.livecalc.ui.theme.TextPrimary
 import com.goldsilver.livecalc.ui.theme.TextSecondary
-import kotlinx.coroutines.delay
+import com.goldsilver.livecalc.util.CurrencyFormatter
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * A container that scales down its child content if it exceeds the available maximum width,
@@ -78,7 +85,6 @@ fun FittedBox(
         val measurable = subcompose("fitted_child", content).firstOrNull()
             ?: return@SubcomposeLayout layout(0, 0) {}
 
-        // Measure child with unbounded width to determine its natural size
         val placeable = measurable.measure(
             constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity, minHeight = 0)
         )
@@ -127,12 +133,8 @@ fun FittedBox(
 }
 
 /**
- * Shared responsive Live Rate Card used across Gold and Silver Calculator screens.
- *
- * Implements a two-line layout:
- * - Line 1: Green live dot + rate label + (optional Reset to Live button) + (optional Edit button).
- * - Line 2: Auto-scaled price (via FittedBox) baseline-aligned with unit text.
- *   Unit text is protected from clipping and may wrap below the price only as a last resort.
+ * Shared responsive Live Rate Card synchronized via [compactTransition] so compact/expanded transitions
+ * run on the exact same clock as the rest of the calculator screen without nested animateContentSize.
  */
 @Composable
 fun LiveRateCard(
@@ -149,7 +151,11 @@ fun LiveRateCard(
     onCustomRateChange: ((String) -> Unit)? = null,
     onConfirmEdit: (() -> Unit)? = null,
     rateRequester: BringIntoViewRequester? = null,
-    currency: String = ""
+    currency: String = "",
+    currencySymbol: String = "",
+    isCompact: Boolean = false,
+    compactUnit: String = "",
+    compactTransition: Transition<Boolean>? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -160,7 +166,6 @@ fun LiveRateCard(
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         if (isEditingRate) {
-            // Inline rate editing mode
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -195,8 +200,6 @@ fun LiveRateCard(
                             if (it.isFocused && rateRequester != null) {
                                 coroutineScope.launch {
                                     rateRequester.bringIntoView()
-                                    delay(200)
-                                    rateRequester.bringIntoView()
                                 }
                             }
                         },
@@ -211,148 +214,64 @@ fun LiveRateCard(
                 }
             }
         } else {
-            // Two-line responsive live rate display with vertically centered edit icon
-            Row(
+            val compactFraction = if (compactTransition != null) {
+                compactTransition.animateFloat(
+                    transitionSpec = { tween(300, easing = FastOutSlowInEasing) },
+                    label = "liveRateCompact"
+                ) { if (it) 1f else 0f }.value
+            } else {
+                if (isCompact) 1f else 0f
+            }
+
+            val resolvedSymbol = remember(currencySymbol, currency) {
+                when {
+                    currencySymbol.isNotBlank() -> currencySymbol
+                    currency.isNotBlank() -> CurrencyFormatter.getCurrencySymbol(currency).trim()
+                    else -> ""
+                }
+            }
+
+            SubcomposeLayout(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // ── Left: Label + Price Column ──
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // Line 1: Green Live Dot + Label + (optional Reset Link)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        // Green live dot
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF4CAF50))
-                        )
-                        Text(
-                            text = label,
-                            color = TextSecondary,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (isCustom && onResetToLive != null) {
-                            Text(
-                                text = stringResource(R.string.reset_to_live),
-                                color = accentColor,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .clickable { onResetToLive() }
-                                    .padding(start = 2.dp)
-                            )
-                        }
+                    .clipToBounds()
+            ) { constraints ->
+                val childConstraints = constraints.copy(minHeight = 0)
+                val fullPlaceable = subcompose("full_rate") {
+                    FullLiveRateContent(
+                        label = label,
+                        price = price,
+                        unit = unit,
+                        accentColor = accentColor,
+                        isCustom = isCustom,
+                        onResetToLive = onResetToLive,
+                        onEditClick = onEditClick
+                    )
+                }.firstOrNull()?.measure(childConstraints)
+
+                val compactPlaceable = subcompose("compact_rate") {
+                    CompactLiveRateContent(
+                        label = label,
+                        compactPriceText = "$resolvedSymbol$price",
+                        compactUnitText = compactUnit.ifBlank { unit },
+                        accentColor = accentColor,
+                        onEditClick = onEditClick
+                    )
+                }.firstOrNull()?.measure(childConstraints)
+
+                val fullH = fullPlaceable?.height ?: 0
+                val compactH = compactPlaceable?.height ?: fullH
+                val currentH = (fullH + (compactH - fullH) * compactFraction).roundToInt().coerceAtLeast(0)
+
+                val fullAlpha = (1f - compactFraction * 1.5f).coerceIn(0f, 1f)
+                val compactAlpha = ((compactFraction - 0.35f) / 0.65f).coerceIn(0f, 1f)
+
+                layout(constraints.maxWidth, currentH) {
+                    if (fullAlpha > 0f && fullPlaceable != null) {
+                        fullPlaceable.placeRelativeWithLayer(0, 0) { alpha = fullAlpha }
                     }
-
-                    // Line 2: Responsive Price & Baseline-Aligned Unit
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val totalWidthPx = constraints.maxWidth
-                        val density = LocalDensity.current
-                        val textMeasurer = rememberTextMeasurer()
-
-                        val unitStyle = TextStyle(fontSize = 12.sp, color = TextSecondary)
-                        val unitMeasure = remember(unit, unitStyle) {
-                            textMeasurer.measure(AnnotatedString(unit), style = unitStyle)
-                        }
-                        val unitWidthPx = unitMeasure.size.width
-                        val spacingPx = with(density) { 6.dp.roundToPx() }
-
-                        // Space remaining for price if kept on the same line
-                        val spaceForPricePx = totalWidthPx - unitWidthPx - spacingPx
-
-                        val basePriceStyle = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = accentColor)
-                        val priceMeasure = remember(price, basePriceStyle) {
-                            textMeasurer.measure(AnnotatedString(price), style = basePriceStyle)
-                        }
-                        val priceWidthPx = priceMeasure.size.width
-
-                        // Fallback to wrap unit below price only as a last resort
-                        val minPriceSpacePx = with(density) { 72.dp.roundToPx() }
-                        val shouldWrap = spaceForPricePx < minPriceSpacePx ||
-                                (priceWidthPx > 0 && spaceForPricePx.toFloat() / priceWidthPx.toFloat() < 0.40f)
-
-                        if (!shouldWrap) {
-                            // Standard responsive layout: Price + Unit baseline-aligned
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Start
-                            ) {
-                                FittedBox(
-                                    modifier = Modifier
-                                        .weight(1f, fill = false)
-                                        .alignByBaseline()
-                                ) {
-                                    Text(
-                                        text = price,
-                                        color = accentColor,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 26.sp,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = unit,
-                                    color = TextSecondary,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.alignByBaseline()
-                                )
-                            }
-                        } else {
-                            // Last resort wrap: Unit placed below price to ensure full visibility
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                FittedBox(modifier = Modifier.fillMaxWidth()) {
-                                    Text(
-                                        text = price,
-                                        color = accentColor,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 26.sp,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                                Text(
-                                    text = unit,
-                                    color = TextSecondary,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // ── Right: Vertically Centered Pen (Edit) Icon ──
-                if (onEditClick != null) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    IconButton(
-                        onClick = onEditClick,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit Rate",
-                            tint = accentColor,
-                            modifier = Modifier.size(22.dp)
-                        )
+                    if (compactAlpha > 0f && compactPlaceable != null) {
+                        compactPlaceable.placeRelativeWithLayer(0, 0) { alpha = compactAlpha }
                     }
                 }
             }
@@ -360,7 +279,232 @@ fun LiveRateCard(
     }
 }
 
-// ── Previews for 320dp, 360dp, and 411dp screens with 1.3 font scale ─────────
+@Composable
+private fun CompactLiveRateContent(
+    label: String,
+    compactPriceText: String,
+    compactUnitText: String,
+    accentColor: Color,
+    onEditClick: (() -> Unit)?
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.widthIn(max = 140.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF4CAF50))
+            )
+            Text(
+                text = label,
+                color = TextSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
+        ) {
+            FittedBox(modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = compactPriceText,
+                    color = accentColor,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+            Spacer(modifier = Modifier.width(3.dp))
+            Text(
+                text = compactUnitText,
+                color = TextSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+
+        if (onEditClick != null) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onEditClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit Rate",
+                    tint = accentColor,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullLiveRateContent(
+    label: String,
+    price: String,
+    unit: String,
+    accentColor: Color,
+    isCustom: Boolean,
+    onResetToLive: (() -> Unit)?,
+    onEditClick: (() -> Unit)?
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF4CAF50))
+                )
+                Text(
+                    text = label,
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (isCustom && onResetToLive != null) {
+                    Text(
+                        text = stringResource(R.string.reset_to_live),
+                        color = accentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clickable { onResetToLive() }
+                            .padding(start = 2.dp)
+                    )
+                }
+            }
+
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val totalWidthPx = constraints.maxWidth
+                val density = LocalDensity.current
+                val textMeasurer = rememberTextMeasurer()
+
+                val unitStyle = remember { TextStyle(fontSize = 12.sp, color = TextSecondary) }
+                val unitMeasure = remember(unit, unitStyle) {
+                    textMeasurer.measure(AnnotatedString(unit), style = unitStyle)
+                }
+                val unitWidthPx = unitMeasure.size.width
+                val spacingPx = with(density) { 6.dp.roundToPx() }
+                val spaceForPricePx = totalWidthPx - unitWidthPx - spacingPx
+
+                val basePriceStyle = remember(accentColor) {
+                    TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = accentColor)
+                }
+                val priceMeasure = remember(price, basePriceStyle) {
+                    textMeasurer.measure(AnnotatedString(price), style = basePriceStyle)
+                }
+                val priceWidthPx = priceMeasure.size.width
+
+                val minPriceSpacePx = with(density) { 72.dp.roundToPx() }
+                val shouldWrap = spaceForPricePx < minPriceSpacePx ||
+                    (priceWidthPx > 0 && spaceForPricePx.toFloat() / priceWidthPx.toFloat() < 0.40f)
+
+                if (!shouldWrap) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start
+                    ) {
+                        FittedBox(
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .alignByBaseline()
+                        ) {
+                            Text(
+                                text = price,
+                                color = accentColor,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 26.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = unit,
+                            color = TextSecondary,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.alignByBaseline()
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        FittedBox(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = price,
+                                color = accentColor,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 26.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Text(
+                            text = unit,
+                            color = TextSecondary,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+        }
+
+        if (onEditClick != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            IconButton(
+                onClick = onEditClick,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit Rate",
+                    tint = accentColor,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+    }
+}
 
 @Preview(name = "Gold 320dp Phone (1.3x Font Scale)", widthDp = 320, fontScale = 1.3f)
 @Composable

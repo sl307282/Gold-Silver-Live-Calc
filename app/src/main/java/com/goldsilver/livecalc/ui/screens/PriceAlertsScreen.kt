@@ -304,8 +304,9 @@ fun PriceAlertsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.navigate_back),
-                                tint = AlertsPrimary
+                                contentDescription = stringResource(R.string.btn_back),
+                                tint = AlertsPrimary,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
 

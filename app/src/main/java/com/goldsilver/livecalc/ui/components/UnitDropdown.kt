@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goldsilver.livecalc.R
+import com.goldsilver.livecalc.calculator.WeightUnit
 import com.goldsilver.livecalc.ui.theme.DarkSurface
 import com.goldsilver.livecalc.ui.theme.TextPrimary
 import com.goldsilver.livecalc.ui.theme.TextSecondary
@@ -47,11 +48,11 @@ fun UnitDropdown(
     var expanded by remember { mutableStateOf(false) }
 
     val units = listOf(
-        UnitItem("Gram", stringResource(R.string.unit_name_gram), stringResource(R.string.unit_gram)),
-        UnitItem("Kilogram", stringResource(R.string.unit_name_kilogram), stringResource(R.string.unit_kilogram)),
-        UnitItem("Tola", stringResource(R.string.unit_name_tola), stringResource(R.string.unit_tola)),
-        UnitItem("Ounce", stringResource(R.string.unit_name_ounce), stringResource(R.string.unit_ounce)),
-        UnitItem("Milligram", stringResource(R.string.unit_name_milligram), stringResource(R.string.unit_milligram))
+        UnitItem(WeightUnit.GRAM.key, stringResource(R.string.unit_name_gram), stringResource(R.string.unit_gram)),
+        UnitItem(WeightUnit.KILOGRAM.key, stringResource(R.string.unit_name_kilogram), stringResource(R.string.unit_kilogram)),
+        UnitItem(WeightUnit.TOLA.key, stringResource(R.string.unit_name_tola), stringResource(R.string.unit_tola)),
+        UnitItem(WeightUnit.OUNCE.key, stringResource(R.string.unit_name_ounce), stringResource(R.string.unit_ounce)),
+        UnitItem(WeightUnit.MILLIGRAM.key, stringResource(R.string.unit_name_milligram), stringResource(R.string.unit_milligram))
     )
 
     val collapsedDisplay = units.find { it.key == selectedUnit }?.name ?: selectedUnit

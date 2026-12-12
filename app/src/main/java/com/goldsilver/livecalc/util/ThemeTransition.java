@@ -188,9 +188,6 @@ public final class ThemeTransition {
         decorView.setBackgroundColor(bgColor);
         window.setBackgroundDrawable(new ColorDrawable(bgColor));
 
-        window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
-        window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
-
         if (activity instanceof ComponentActivity) {
             ComponentActivity ca = (ComponentActivity) activity;
             if (isNight) {

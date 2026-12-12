@@ -1,7 +1,6 @@
 package com.goldsilver.livecalc.ui.screens
 
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.lerp
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.util.LocalAppStrings
+import com.goldsilver.livecalc.util.RateAppHelper
 import com.goldsilver.livecalc.util.getSupportedLanguages
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
@@ -206,12 +206,10 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(Unit) {
-        listState.scrollToItem(0)
-        collapseOffset = 0f
         tabReselectFlow.collect { route ->
             if (route == "settings") {
                 collapseOffset = 0f
-                listState.scrollToItem(0)
+                listState.animateScrollToItem(0)
             }
         }
     }
@@ -236,20 +234,9 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 4.dp),
+                            .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.navigate_back),
-                                tint = GoldPrimary
-                            )
-                        }
-
                         Text(
                             text = strings.settingsTitle,
                             color = GoldPrimary,
@@ -257,9 +244,7 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 4.dp)
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -286,9 +271,9 @@ fun SettingsScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .padding(top = innerPadding.calculateTopPadding(), bottom = bottomBarPadding)
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = bottomBarPadding + 16.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // General Settings Card
@@ -576,19 +561,8 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    val marketUri = "market://details?id=com.goldsilver.livecalc"
-                                    val playStoreUri = "https://play.google.com/store/apps/details?id=com.goldsilver.livecalc"
-                                    val playStoreIntent = Intent(Intent.ACTION_VIEW, Uri.parse(marketUri)).apply {
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                    try {
-                                        context.startActivity(playStoreIntent)
-                                    } catch (e: Exception) {
-                                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(playStoreUri)).apply {
-                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        }
-                                        context.startActivity(browserIntent)
-                                    }
+                                    RateAppHelper.openPlayStoreRating(context)
+                                    viewModel.markRateClicked()
                                 }
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,

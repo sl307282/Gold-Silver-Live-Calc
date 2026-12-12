@@ -196,12 +196,10 @@ fun HallmarkScreen(
     }
 
     LaunchedEffect(Unit) {
-        listState.scrollToItem(0)
-        collapseOffset = 0f
         tabReselectFlow.collect { route ->
             if (route == "hallmark") {
                 collapseOffset = 0f
-                listState.scrollToItem(0)
+                listState.animateScrollToItem(0)
             }
         }
     }
@@ -263,20 +261,9 @@ fun HallmarkScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 4.dp),
+                            .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.navigate_back),
-                                tint = HallmarkPrimary
-                            )
-                        }
-
                         Text(
                             text = stringResource(R.string.hallmark_verification_title),
                             color = HallmarkPrimary,
@@ -284,9 +271,7 @@ fun HallmarkScreen(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 4.dp)
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -327,9 +312,9 @@ fun HallmarkScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .padding(top = innerPadding.calculateTopPadding(), bottom = bottomBarPadding)
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = bottomBarPadding + 16.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // ── 3 & 4. HUID Input & Action Button ─────────────────────────────

@@ -91,7 +91,7 @@ fun ChartsHistoryScreen(
     val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
-    var isGoldSelected by remember { mutableStateOf(true) }
+    var isGoldSelected by rememberSaveable { mutableStateOf(true) }
     val selectedRange = when (uiState.selectedPeriod) {
         Period.D7 -> "7D"
         Period.D30 -> "30D"
@@ -161,9 +161,13 @@ fun ChartsHistoryScreen(
     }
 
     var showAllWeeklyRows by rememberSaveable { mutableStateOf(false) }
+    var lastSelectedRange by rememberSaveable { mutableStateOf(selectedRange) }
 
     LaunchedEffect(selectedRange) {
-        showAllWeeklyRows = false
+        if (lastSelectedRange != selectedRange) {
+            lastSelectedRange = selectedRange
+            showAllWeeklyRows = false
+        }
     }
 
     val is1Y = selectedRange == "1Y"
@@ -308,12 +312,10 @@ fun ChartsHistoryScreen(
     val tabReselectFlow = LocalTabReselectFlow.current
 
     LaunchedEffect(Unit) {
-        listState.scrollToItem(0)
-        collapseOffset = 0f
         tabReselectFlow.collect { route ->
             if (route == "charts") {
                 collapseOffset = 0f
-                listState.scrollToItem(0)
+                listState.animateScrollToItem(0)
             }
         }
     }
@@ -338,20 +340,9 @@ fun ChartsHistoryScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 4.dp),
+                            .padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.navigate_back),
-                                tint = GoldPrimary
-                            )
-                        }
-
                         Text(
                             text = strings.historicalTrends,
                             style = MaterialTheme.typography.titleLarge.copy(fontSize = titleFontSize),
@@ -359,9 +350,7 @@ fun ChartsHistoryScreen(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 4.dp)
+                            modifier = Modifier.weight(1f)
                         )
 
                         IconButton(
@@ -557,9 +546,9 @@ fun ChartsHistoryScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .padding(top = innerPadding.calculateTopPadding(), bottom = bottomBarPadding)
                 .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = bottomBarPadding + 16.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (chartPoints.isEmpty()) {

@@ -301,4 +301,22 @@
     <string name="from_date_to_today">From %1$s to today</string>
     <string name="per_gram_unit">/ gram</string>
     <string name="navigate_back">Navigate back</string>
+    <string name="metal_value">Metal Value</string>
+    <string name="making_charges_percent_label">Making Charges (%1$s%%)</string>
+    <string name="making_charges_flat_label">Making Charges (Flat)</string>
+    <string name="subtotal">Subtotal</string>
+    <string name="gst_percent_breakdown">GST (%1$s%%)</string>
+    <string name="btn_share_result">Share Result</string>
+    <string name="share_calculation_via">Share calculation via</string>
+    <string name="no_app_available_to_share">No app available to share</string>
+    <string name="auto_updated_badge">✓ Auto-updated</string>
+    <string name="enter_valid_values_to_update">Enter valid values to update</string>
+    <string name="rate_us_card_title">Enjoying Gold Silver Live Calc?</string>
+    <string name="rate_us_card_subtitle">Rate us on Play Store. It helps us a lot!</string>
+    <string name="rate_us_action">Rate ›</string>
+    <string name="no_browser_or_store_found">No browser or Play Store app found</string>
+    <string name="making_charge_per_unit">Making Charge (%1$s/%2$s)</string>
+    <string name="making_charge_placeholder_rupees">e.g. 500</string>
+    <string name="making_charge_helper_formula">%1$s × %2$s %3$s = %4$s</string>
+    <string name="making_charges_per_unit_label">Making Charges (%1$s/%2$s)</string>
 </resources>

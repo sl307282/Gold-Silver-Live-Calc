@@ -35,9 +35,6 @@ import com.goldsilver.livecalc.ui.theme.GoldPrimary
 import com.goldsilver.livecalc.util.LocalAppStrings
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.WindowInsetsSides
-import android.os.Build
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Brush
 import com.goldsilver.livecalc.ui.theme.isSystemDarkThemeGlobal
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,28 +59,34 @@ fun CustomBottomNavigation(
     navController: NavController,
     currentRoute: String,
     modifier: Modifier = Modifier,
-    backgroundAlpha: Float = 0.72f
+    backgroundAlpha: Float = 1f
 ) {
     val tabReselectFlow = LocalTabReselectFlow.current
     val coroutineScope = rememberCoroutineScope()
+    val lastTabSwitchTime = remember { longArrayOf(0L) }
 
     CustomBottomNavigationContent(
         currentRoute = currentRoute,
         onItemClick = { itemRoute ->
             if (currentRoute == itemRoute) {
-                // User reselected the active tab -> broadcast scroll to top event
+                // Reselecting the active tab scrolls that screen back to top
                 coroutineScope.launch {
                     tabReselectFlow.emit(itemRoute)
                 }
             } else {
-                // Navigate to a new tab: do NOT save state or restore state, always open fresh at top
-                navController.navigate(itemRoute) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = false
-                        inclusive = false
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastTabSwitchTime[0] > 300L &&
+                    navController.currentBackStackEntry?.destination?.route != itemRoute
+                ) {
+                    lastTabSwitchTime[0] = now
+                    // Switch tabs preserving each tab's scroll & state without stacking tabs
+                    navController.navigate(itemRoute) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
                     }
-                    launchSingleTop = true
-                    restoreState = false
                 }
             }
         },
@@ -97,7 +100,7 @@ fun CustomBottomNavigation(
     currentRoute: String,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
-    backgroundAlpha: Float = 0.72f
+    backgroundAlpha: Float = 1f
 ) {
     CustomBottomNavigationContent(
         currentRoute = currentRoute,
@@ -112,7 +115,7 @@ private fun CustomBottomNavigationContent(
     currentRoute: String,
     onItemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    backgroundAlpha: Float = 0.72f
+    backgroundAlpha: Float = 1f
 ) {
     val strings = LocalAppStrings.current
 
@@ -123,11 +126,9 @@ private fun CustomBottomNavigationContent(
         NavItem("settings", strings.tabSettings, Icons.Default.Settings)
     )
 
-    // Semi-Transparent Background (72% opacity, tonalElevation = 0.dp to avoid opaque surface tint)
+    // Solid opaque surface so scrolling content never shows through behind the bottom bar
     val baseSurfaceColor = if (isSystemDarkThemeGlobal) Color(0xFF121619) else MaterialTheme.colorScheme.surface
     val navBgColor = baseSurfaceColor.copy(alpha = backgroundAlpha)
-
-    // Subtle 0.5.dp top border using Color.White.copy(alpha = 0.12f)
     val hairlineDividerColor = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.12f)
 
     Surface(
@@ -136,89 +137,65 @@ private fun CustomBottomNavigationContent(
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(navBgColor)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
         ) {
-            // Smooth vertical gradient scrim + subtle blur behind the bar for depth, keeping icons/text crisp
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .then(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Modifier.blur(16.dp)
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                navBgColor.copy(alpha = 0.60f),
-                                navBgColor.copy(alpha = 0.85f)
-                            )
-                        )
-                    )
+            HorizontalDivider(
+                color = hairlineDividerColor,
+                thickness = 0.5.dp
             )
-
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                    .height(58.dp)
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                HorizontalDivider(
-                    color = hairlineDividerColor,
-                    thickness = 0.5.dp
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(58.dp)
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceAround,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    items.forEach { item ->
-                        val isSelected = currentRoute == item.route
-                        val scale by animateFloatAsState(targetValue = if (isSelected) 1.08f else 1.0f, label = "scale")
-                        val selectedColor = GoldPrimary
-                        val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        val tintColor by animateColorAsState(
-                            targetValue = if (isSelected) selectedColor else inactiveColor, 
-                            label = "color"
-                        )
+                items.forEach { item ->
+                    val isSelected = currentRoute == item.route
+                    val scale by animateFloatAsState(targetValue = if (isSelected) 1.08f else 1.0f, label = "scale")
+                    val selectedColor = GoldPrimary
+                    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    val tintColor by animateColorAsState(
+                        targetValue = if (isSelected) selectedColor else inactiveColor,
+                        label = "color"
+                    )
 
-                        Column(
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                onItemClick(item.route)
+                            }
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.title,
+                            tint = tintColor,
                             modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    onItemClick(item.route)
-                                }
-                                .padding(vertical = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.title,
-                                tint = tintColor,
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .scale(scale)
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = item.title,
-                                color = tintColor,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1
-                            )
-                        }
+                                .size(24.dp)
+                                .scale(scale)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = item.title,
+                            color = tintColor,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1
+                        )
                     }
                 }
             }

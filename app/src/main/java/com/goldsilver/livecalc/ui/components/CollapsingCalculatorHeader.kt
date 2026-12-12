@@ -135,8 +135,9 @@ fun CollapsingCalculatorHeader(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.navigate_back),
-                        tint = accentColor
+                        contentDescription = stringResource(R.string.btn_back),
+                        tint = accentColor,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
 

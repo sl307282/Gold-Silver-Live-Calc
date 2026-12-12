@@ -5,6 +5,7 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.serialization'
     id 'com.google.devtools.ksp'
     id 'com.google.gms.google-services'
+    id 'androidx.baselineprofile'
 }
 
 android {
@@ -15,8 +16,8 @@ android {
         applicationId "com.goldsilver.livecalc"
         minSdk 24
         targetSdk 36
-        versionCode 8
-        versionName "1.2.5"
+        versionCode 10
+        versionName "1.2.7"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += ["en", "hi", "es", "ar", "fr", "pt", "in", "id"]
@@ -30,6 +31,15 @@ android {
             minifyEnabled true
             shrinkResources true
             crunchPngs true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            ndk {
+                debugSymbolLevel 'SYMBOL_TABLE'
+            }
+        }
+        benchmark {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
@@ -82,8 +92,9 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.core:core-splashscreen:1.0.1'
 
-    // Jetpack Compose
-    implementation platform('androidx.compose:compose-bom:2024.10.00')
+    // Jetpack Compose (Kotlin 2.0.20 enables Strong Skipping Mode by default)
+    implementation platform('androidx.compose:compose-bom:2025.08.00')
+    implementation 'androidx.compose.runtime:runtime'
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.ui:ui-graphics'
     implementation 'androidx.compose.ui:ui-tooling-preview'
@@ -92,6 +103,8 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
     implementation 'androidx.navigation:navigation-compose:2.8.3'
+    implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
+    baselineProfile project(':baselineprofile')
 
     // Room Database
     implementation 'androidx.room:room-runtime:2.6.1'
@@ -116,7 +129,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
-    androidTestImplementation platform('androidx.compose:compose-bom:2024.10.00')
+    androidTestImplementation platform('androidx.compose:compose-bom:2025.08.00')
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'

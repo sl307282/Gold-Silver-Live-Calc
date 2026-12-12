@@ -23,7 +23,7 @@ object PurityTable {
         carat = "22K",
         fineness = "916",
         purityPercent = "91.6%",
-        factor = 0.9167,
+        factor = 22.0 / 24.0,
         isGold = true
     )
     val GOLD_18K = PurityItem(
@@ -31,7 +31,7 @@ object PurityTable {
         carat = "18K",
         fineness = "750",
         purityPercent = "75.0%",
-        factor = 0.75,
+        factor = 18.0 / 24.0,
         isGold = true
     )
     val GOLD_14K = PurityItem(
@@ -39,7 +39,7 @@ object PurityTable {
         carat = "14K",
         fineness = "585",
         purityPercent = "58.3%",
-        factor = 0.5833,
+        factor = 14.0 / 24.0,
         isGold = true
     )
     val SILVER_999 = PurityItem(

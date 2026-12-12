@@ -43,6 +43,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.lerp
 import kotlinx.coroutines.launch
@@ -178,12 +179,10 @@ fun HomeDashboardScreen(
     }
 
     LaunchedEffect(Unit) {
-        listState.scrollToItem(0)
-        collapseOffset = 0f
         tabReselectFlow.collect { route ->
             if (route == "dashboard") {
                 collapseOffset = 0f
-                listState.scrollToItem(0)
+                listState.animateScrollToItem(0)
             }
         }
     }
@@ -345,10 +344,10 @@ fun HomeDashboardScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .padding(top = innerPadding.calculateTopPadding(), bottom = bottomBarPadding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = bottomBarPadding + 16.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
         ) {
                 item {
                     Spacer(modifier = Modifier.height(2.dp))
@@ -380,8 +379,7 @@ fun HomeDashboardScreen(
                                 weight10gStr to rate.goldPrice24k * 10,
                                 stringResource(R.string.weight_1tola) to rate.goldPrice24k * 11.6638,
                                 stringResource(R.string.weight_1kg) to rate.goldPrice24k * 1000
-                            ),
-                            onCardClick = { onNavigate("gold_calc") }
+                            )
                         )
                     } ?: run {
                         Box(
@@ -425,8 +423,7 @@ fun HomeDashboardScreen(
                                 stringResource(R.string.weight_10g) to rate.silverPrice * 10,
                                 stringResource(R.string.weight_1tola) to rate.silverPrice * 11.6638,
                                 weight1kgStr to rate.silverPrice * 1000
-                            ),
-                            onCardClick = { onNavigate("silver_calc") }
+                            )
                         )
                     } ?: run {
                         Box(
@@ -477,7 +474,9 @@ fun HomeDashboardScreen(
                                 subtitleColor = Color(0xFF6B4702),
                                 iconColor = Color(0xFF1A1404),
                                 onClick = { onNavigate("gold_calc") },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("tile_gold_calculator")
                             )
                             QuickActionButton(
                                 title = stringResource(R.string.title_silver_calc),
@@ -553,7 +552,6 @@ fun MetalRateCard(
     isGold: Boolean,
     purityList: List<Pair<String, Double>>,
     weightList: List<Pair<String, Double>>,
-    onCardClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
@@ -606,8 +604,7 @@ fun MetalRateCard(
                 color = cardBorderColor,
                 shape = RoundedCornerShape(16.dp)
             )
-            .clip(RoundedCornerShape(16.dp))
-            .clickable { onCardClick() },
+            .clip(RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = cardElevation),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent)

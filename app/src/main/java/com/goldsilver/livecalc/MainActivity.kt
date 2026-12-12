@@ -2,6 +2,7 @@ package com.goldsilver.livecalc
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.animation.doOnEnd
@@ -12,11 +13,14 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
 import androidx.navigation.NavType
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -29,6 +33,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import com.goldsilver.livecalc.ui.screens.*
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
+import com.goldsilver.livecalc.util.MetalCalculator
+import com.goldsilver.livecalc.util.MetalType
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 class MainActivity : AppCompatActivity() {
     private val viewModel: GoldSilverViewModel by viewModels()
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         val sharedPrefs = getSharedPreferences("gold_silver_prefs", android.content.Context.MODE_PRIVATE)
         val savedTheme = sharedPrefs.getString("background_theme", "Night") ?: "Night"
@@ -82,9 +89,21 @@ class MainActivity : AppCompatActivity() {
         
         setTheme(R.style.Theme_GoldSilverLiveCalc)
         super.onCreate(savedInstanceState)
+        val initialBarStyle = if (isSystemDarkThemeGlobal) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            )
+        }
+        enableEdgeToEdge(
+            statusBarStyle = initialBarStyle,
+            navigationBarStyle = initialBarStyle
+        )
         supportActionBar?.hide()
 
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        com.goldsilver.livecalc.util.ThemeTransition.applyThemeToWindow(this, savedTheme)
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         
         // On Android 11 and below, manually delay the first frame draw to hold the legacy splash screen only on cold start
@@ -166,7 +185,9 @@ class MainActivity : AppCompatActivity() {
 
                 CompositionLocalProvider(LocalTabReselectFlow provides tabReselectFlow) {
                     Scaffold(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .semantics { testTagsAsResourceId = true },
                         containerColor = DarkBackground,
                         contentWindowInsets = WindowInsets(0, 0, 0, 0),
                         bottomBar = {
@@ -178,6 +199,39 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     ) { innerPadding ->
+                        val tabRoutes = remember { setOf("dashboard", "charts", "hallmark", "settings") }
+
+                        val navigateToTab: (String) -> Unit = remember(navController) {
+                            var lastClickTime = 0L
+                            { route ->
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                val currentDestRoute = navController.currentBackStackEntry?.destination?.route
+                                if (now - lastClickTime > 500L && currentDestRoute != route) {
+                                    lastClickTime = now
+                                    navController.navigate(route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            }
+                        }
+
+                        val navigateToDetail: (String) -> Unit = remember(navController) {
+                            var lastClickTime = 0L
+                            { route ->
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                val targetBase = route.substringBefore("?")
+                                val currentBase = navController.currentBackStackEntry?.destination?.route?.substringBefore("?")
+                                if (now - lastClickTime > 500L && currentBase != targetBase) {
+                                    lastClickTime = now
+                                    navController.navigate(route)
+                                }
+                            }
+                        }
+
                         val safeNavigateBack: () -> Unit = remember(navController) {
                             var lastClickTime = 0L
                             {
@@ -186,12 +240,11 @@ class MainActivity : AppCompatActivity() {
                                     lastClickTime = now
                                     if (!navController.popBackStack()) {
                                         navController.navigate("dashboard") {
-                                            popUpTo("dashboard") {
-                                                saveState = false
-                                                inclusive = false
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
                                             }
                                             launchSingleTop = true
-                                            restoreState = false
+                                            restoreState = true
                                         }
                                     }
                                 }
@@ -209,7 +262,11 @@ class MainActivity : AppCompatActivity() {
                             HomeDashboardScreen(
                                 viewModel = viewModel,
                                 onNavigate = { route ->
-                                    navController.navigate(route)
+                                    if (route in tabRoutes) {
+                                        navigateToTab(route)
+                                    } else {
+                                        navigateToDetail(route)
+                                    }
                                 },
                                 bottomBarPadding = bottomBarPadding
                             )
@@ -218,10 +275,14 @@ class MainActivity : AppCompatActivity() {
                             route = "gold_calc?purity={purity}",
                             arguments = listOf(navArgument("purity") {
                                 type = NavType.StringType
-                                defaultValue = "24K"
+                                defaultValue = MetalCalculator.DEFAULT_GOLD_PURITY
                             })
                         ) { backStackEntry ->
-                            val purity = backStackEntry.arguments?.getString("purity") ?: "24K"
+                            val purity = backStackEntry.arguments?.getString("purity") ?: MetalCalculator.DEFAULT_GOLD_PURITY
+                            remember(backStackEntry.id) {
+                                viewModel.ensureCalculatorEntry(MetalType.GOLD, backStackEntry.id, purity)
+                                true
+                            }
                             GoldCalculatorScreen(
                                 viewModel = viewModel,
                                 initialPurity = purity,
@@ -232,10 +293,14 @@ class MainActivity : AppCompatActivity() {
                             route = "silver_calc?purity={purity}",
                             arguments = listOf(navArgument("purity") {
                                 type = NavType.StringType
-                                defaultValue = "999"
+                                defaultValue = MetalCalculator.DEFAULT_SILVER_PURITY
                             })
                         ) { backStackEntry ->
-                            val purity = backStackEntry.arguments?.getString("purity") ?: "999"
+                            val purity = backStackEntry.arguments?.getString("purity") ?: MetalCalculator.DEFAULT_SILVER_PURITY
+                            remember(backStackEntry.id) {
+                                viewModel.ensureCalculatorEntry(MetalType.SILVER, backStackEntry.id, purity)
+                                true
+                            }
                             SilverCalculatorScreen(
                                 viewModel = viewModel,
                                 initialPurity = purity,
@@ -259,7 +324,7 @@ class MainActivity : AppCompatActivity() {
                             HallmarkScreen(
                                 onNavigateToCalculator = { isGold, purity ->
                                     val route = if (isGold) "gold_calc?purity=$purity" else "silver_calc?purity=$purity"
-                                    navController.navigate(route)
+                                    navigateToDetail(route)
                                 },
                                 onBack = safeNavigateBack,
                                 bottomBarPadding = bottomBarPadding

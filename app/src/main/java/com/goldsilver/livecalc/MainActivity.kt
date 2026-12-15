@@ -1,10 +1,13 @@
 package com.goldsilver.livecalc
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.core.animation.doOnEnd
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
@@ -15,9 +18,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.NavType
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -36,22 +45,47 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import com.goldsilver.livecalc.ui.screens.*
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import com.goldsilver.livecalc.util.LocaleFormatters
+import com.goldsilver.livecalc.util.LocalizedContextProvider
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+internal object AppNavigationDispatch {
+    val TAB_ROUTES: Set<String> = setOf("dashboard", "charts", "tools", "settings")
+
+    fun isTabRoute(route: String): Boolean = route.substringBefore("?") in TAB_ROUTES
+
+    fun shouldNavigateToDetail(
+        targetRoute: String,
+        currentRoute: String?,
+        lastClickElapsedMs: Long,
+        nowElapsedMs: Long,
+        debounceMs: Long = 500L
+    ): Boolean {
+        if (isTabRoute(targetRoute)) return false
+        val targetBase = targetRoute.substringBefore("?")
+        val currentBase = currentRoute?.substringBefore("?")
+        return (nowElapsedMs - lastClickElapsedMs > debounceMs) && currentBase != targetBase
+    }
+}
 
 class MainActivity : AppCompatActivity() {
     private val viewModel: GoldSilverViewModel by viewModels()
 
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
-        val sharedPrefs = getSharedPreferences("gold_silver_prefs", android.content.Context.MODE_PRIVATE)
-        val savedTheme = sharedPrefs.getString("background_theme", "Night") ?: "Night"
-        selectedThemeGlobal = savedTheme
-        isSystemDarkThemeGlobal = (savedTheme == "Night")
-        com.goldsilver.livecalc.util.ThemeTransition.applyThemeToWindow(this, savedTheme)
+        val app = application as GoldSilverApplication
+        val prefsRepo = app.userPrefsRepository
+        var isThemeReady = prefsRepo.prefsLoaded.value
+        val currentPrefs = prefsRepo.userPrefs.value
+        selectedThemeGlobal = currentPrefs.backgroundTheme
+        isSystemDarkThemeGlobal = currentPrefs.isDarkMode
+        com.goldsilver.livecalc.util.ThemeTransition.applyThemeToWindow(this, currentPrefs.backgroundTheme)
 
         val isColdStart = (savedInstanceState == null)
 
@@ -63,13 +97,28 @@ class MainActivity : AppCompatActivity() {
                 isMinimumTimePassed = true
             }
         }
+
+        lifecycleScope.launch {
+            prefsRepo.prefsLoaded.collect { loaded ->
+                if (loaded) {
+                    val loadedPrefs = prefsRepo.userPrefs.value
+                    selectedThemeGlobal = loadedPrefs.backgroundTheme
+                    isSystemDarkThemeGlobal = loadedPrefs.isDarkMode
+                    com.goldsilver.livecalc.util.ThemeTransition.applyThemeToWindow(
+                        this@MainActivity,
+                        loadedPrefs.backgroundTheme
+                    )
+                    isThemeReady = true
+                }
+            }
+        }
         
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             val splashScreen = installSplashScreen()
             if (isColdStart) {
-                // Do not dismiss until both the minimum time has passed AND the required data is loaded
-                splashScreen.setKeepOnScreenCondition { 
-                    !isMinimumTimePassed || !viewModel.isInitialLoadComplete.value 
+                // Hold the first frame until DataStore preferences, theme, and initial data are ready
+                splashScreen.setKeepOnScreenCondition {
+                    !isMinimumTimePassed || !isThemeReady || !prefsRepo.prefsLoaded.value || !viewModel.isInitialLoadComplete.value
                 }
                 
                 // Override the default Android zoom-out with a smooth, cinematic crossfade
@@ -85,8 +134,8 @@ class MainActivity : AppCompatActivity() {
                     fadeOut.start()
                 }
             } else {
-                // On activity recreation (e.g. language change), immediately draw without holding splash
-                splashScreen.setKeepOnScreenCondition { false }
+                // On recreation, hold only until DataStore prefs have emitted if not yet cached
+                splashScreen.setKeepOnScreenCondition { !prefsRepo.prefsLoaded.value }
             }
         }
         
@@ -106,16 +155,16 @@ class MainActivity : AppCompatActivity() {
         )
         supportActionBar?.hide()
 
-        com.goldsilver.livecalc.util.ThemeTransition.applyThemeToWindow(this, savedTheme)
+        com.goldsilver.livecalc.util.ThemeTransition.applyThemeToWindow(this, selectedThemeGlobal)
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         
-        // On Android 11 and below, manually delay the first frame draw to hold the legacy splash screen only on cold start
+        // On Android 11 and below, delay first frame until DataStore preferences + initial load complete
         if (isColdStart && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
             val content = findViewById<android.view.View>(android.R.id.content)
             content.viewTreeObserver.addOnPreDrawListener(
                 object : android.view.ViewTreeObserver.OnPreDrawListener {
                     override fun onPreDraw(): Boolean {
-                        return if (isMinimumTimePassed && viewModel.isInitialLoadComplete.value) {
+                        return if (isMinimumTimePassed && isThemeReady && prefsRepo.prefsLoaded.value && viewModel.isInitialLoadComplete.value) {
                             content.viewTreeObserver.removeOnPreDrawListener(this)
                             true
                         } else {
@@ -127,14 +176,48 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContent {
-            val language by viewModel.language.collectAsStateWithLifecycle()
-            val appStrings = remember(language) { com.goldsilver.livecalc.util.getAppStrings(language) }
-            val isRtl = remember(language) { com.goldsilver.livecalc.util.isRtlLanguage(language) }
-            val layoutDirection = if (isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
+            val userPrefs by prefsRepo.userPrefs.collectAsStateWithLifecycle()
+            LaunchedEffect(userPrefs.backgroundTheme, userPrefs.isDarkMode) {
+                selectedThemeGlobal = userPrefs.backgroundTheme
+                isSystemDarkThemeGlobal = userPrefs.isDarkMode
+            }
+            val languageTag = userPrefs.languageTag
+            val currencyCode = userPrefs.currencyCode
+            val baseContext = LocalContext.current
+            val baseConfig = LocalConfiguration.current
 
-            CompositionLocalProvider(
-                com.goldsilver.livecalc.util.LocalAppStrings provides appStrings,
-                androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection
+            val localizedContext = remember(baseContext, languageTag) {
+                LocalizedContextProvider.createLocalizedContext(baseContext, languageTag)
+            }
+            val localizedConfig = remember(baseConfig, languageTag) {
+                Configuration(baseConfig).apply {
+                    val loc = LocalizedContextProvider.localeForTag(languageTag)
+                    setLocale(loc)
+                    setLayoutDirection(loc)
+                }
+            }
+            val localeFormatters = remember(languageTag, currencyCode) {
+                LocaleFormatters.forTagAndCurrency(languageTag, currencyCode)
+            }
+            val layoutDirection = if (localeFormatters.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+            val rootTransitionAlpha = remember { Animatable(1f) }
+            var previousLangTag by remember { mutableStateOf(languageTag) }
+            LaunchedEffect(languageTag) {
+                if (previousLangTag != languageTag) {
+                    previousLangTag = languageTag
+                    rootTransitionAlpha.animateTo(0.82f, animationSpec = tween(durationMillis = 80))
+                    rootTransitionAlpha.animateTo(1f, animationSpec = tween(durationMillis = 100))
+                }
+            }
+
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.activity.compose.LocalActivityResultRegistryOwner provides this@MainActivity,
+                androidx.activity.compose.LocalOnBackPressedDispatcherOwner provides this@MainActivity,
+                LocalConfiguration provides localizedConfig,
+                LocalContext provides localizedContext,
+                LocalLayoutDirection provides layoutDirection,
+                LocalLocaleFormatters provides localeFormatters
             ) {
                 GoldSilverLiveCalcTheme {
                     val navController = rememberNavController()
@@ -143,56 +226,104 @@ class MainActivity : AppCompatActivity() {
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val currentRoute = navBackStackEntry?.destination?.route ?: "dashboard"
 
-                val permissionLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestPermission()
-                ) { isGranted ->
-                    if (isGranted) {
-                        viewModel.setNotificationsEnabled(true)
-                    }
-                }
-
-                LaunchedEffect(Unit) {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                        val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
-                            context,
-                            android.Manifest.permission.POST_NOTIFICATIONS
-                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-
-                        if (!hasPermission) {
-                            permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    val permissionLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission()
+                    ) { isGranted ->
+                        if (isGranted) {
+                            viewModel.setNotificationsEnabled(true)
                         }
                     }
-                }
 
-                val showUpdateDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
-                val latestVersionName by viewModel.latestVersionName.collectAsStateWithLifecycle()
-                val updateMessage by viewModel.updateMessage.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                            val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+                                context,
+                                android.Manifest.permission.POST_NOTIFICATIONS
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
-                if (showUpdateDialog) {
-                    AppUpdateDialog(
-                        versionName = latestVersionName,
-                        updateMessage = updateMessage,
-                        onDismiss = { viewModel.dismissUpdateDialog() }
-                    )
-                }
+                            if (!hasPermission) {
+                                permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        }
+                    }
 
-                // Determine if bottom navigation should be visible
-                val showBottomBar = currentRoute in listOf(
-                    "dashboard",
-                    "charts",
-                    "hallmark",
-                    "settings"
-                )
+                    val showUpdateDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
+                    val latestVersionName by viewModel.latestVersionName.collectAsStateWithLifecycle()
+                    val updateMessage by viewModel.updateMessage.collectAsStateWithLifecycle()
 
-                val tabReselectFlow = remember { MutableSharedFlow<String>(extraBufferCapacity = 1) }
-                val rootBottomSheetHost = remember { RootBottomSheetHostState() }
+                    if (showUpdateDialog) {
+                        AppUpdateDialog(
+                            versionName = latestVersionName,
+                            updateMessage = updateMessage,
+                            onDismiss = { viewModel.dismissUpdateDialog() }
+                        )
+                    }
 
-                CompositionLocalProvider(
-                    LocalTabReselectFlow provides tabReselectFlow,
-                    LocalRootBottomSheetHost provides rootBottomSheetHost
-                ) {
-                    RootBottomSheetOverlayHost(hostState = rootBottomSheetHost) {
-                        Scaffold(
+                    val pendingAlertFrom = userPrefs.pendingAlertConvertFromCurrency
+                    if (pendingAlertFrom != null) {
+                        AlertDialog(
+                            onDismissRequest = { viewModel.dismissAlertConversionPrompt() },
+                            containerColor = DarkSurface,
+                            title = {
+                                Text(
+                                    text = stringResource(R.string.alert_currency_change_title, currencyCode),
+                                    color = GoldPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.alert_currency_change_message, pendingAlertFrom),
+                                    color = TextSecondary
+                                )
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = { viewModel.confirmConvertAlertsToCurrentCurrency() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = GoldPrimary,
+                                        contentColor = DarkBackground
+                                    )
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.alert_currency_convert_action, currencyCode),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { viewModel.dismissAlertConversionPrompt() }) {
+                                    Text(
+                                        text = stringResource(R.string.alert_currency_keep_action, pendingAlertFrom),
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
+                        )
+                    }
+
+                    LaunchedEffect(userPrefs.languageTag) {
+                        (applicationContext as? GoldSilverApplication)?.rateSpeaker?.stop()
+                    }
+
+                    // Determine if bottom navigation should be visible
+                    val showBottomBar = AppNavigationDispatch.isTabRoute(currentRoute)
+
+                    val tabReselectFlow = remember { MutableSharedFlow<String>(extraBufferCapacity = 1) }
+                    val rootBottomSheetHost = remember { RootBottomSheetHostState() }
+                    var lastTabBottomBarPadding by remember { mutableStateOf(0.dp) }
+
+                    CompositionLocalProvider(
+                        LocalTabReselectFlow provides tabReselectFlow,
+                        LocalRootBottomSheetHost provides rootBottomSheetHost
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = rootTransitionAlpha.value }
+                        ) {
+                            RootBottomSheetOverlayHost(hostState = rootBottomSheetHost) {
+                                Scaffold(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .semantics { testTagsAsResourceId = true },
@@ -207,8 +338,6 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                         ) { innerPadding ->
-                        val tabRoutes = remember { setOf("dashboard", "charts", "hallmark", "settings") }
-
                         val navigateToTab: (String) -> Unit = remember(navController) {
                             var lastClickTime = 0L
                             { route ->
@@ -216,6 +345,7 @@ class MainActivity : AppCompatActivity() {
                                 val currentDestRoute = navController.currentBackStackEntry?.destination?.route
                                 if (now - lastClickTime > 500L && currentDestRoute != route) {
                                     lastClickTime = now
+                                    (applicationContext as? GoldSilverApplication)?.rateSpeaker?.stop()
                                     navController.navigate(route) {
                                         popUpTo(navController.graph.findStartDestination().id) {
                                             saveState = true
@@ -231,11 +361,28 @@ class MainActivity : AppCompatActivity() {
                             var lastClickTime = 0L
                             { route ->
                                 val now = android.os.SystemClock.elapsedRealtime()
-                                val targetBase = route.substringBefore("?")
-                                val currentBase = navController.currentBackStackEntry?.destination?.route?.substringBefore("?")
-                                if (now - lastClickTime > 500L && currentBase != targetBase) {
+                                val currentRouteEntry = navController.currentBackStackEntry?.destination?.route
+                                if (AppNavigationDispatch.shouldNavigateToDetail(
+                                        targetRoute = route,
+                                        currentRoute = currentRouteEntry,
+                                        lastClickElapsedMs = lastClickTime,
+                                        nowElapsedMs = now
+                                    )
+                                ) {
                                     lastClickTime = now
-                                    navController.navigate(route)
+                                    navController.navigate(route) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+                        }
+
+                        val onNavigateFromGrid: (String) -> Unit = remember(navigateToTab, navigateToDetail) {
+                            { route ->
+                                if (AppNavigationDispatch.isTabRoute(route)) {
+                                    navigateToTab(route)
+                                } else {
+                                    navigateToDetail(route)
                                 }
                             }
                         }
@@ -259,7 +406,11 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
 
-                    val bottomBarPadding = innerPadding.calculateBottomPadding()
+                    val measuredBottomPadding = innerPadding.calculateBottomPadding()
+                    if (showBottomBar && measuredBottomPadding > 0.dp) {
+                        lastTabBottomBarPadding = measuredBottomPadding
+                    }
+                    val bottomBarPadding = if (showBottomBar) measuredBottomPadding else lastTabBottomBarPadding
 
                     NavHost(
                         navController = navController,
@@ -269,13 +420,7 @@ class MainActivity : AppCompatActivity() {
                         composable("dashboard") {
                             HomeDashboardScreen(
                                 viewModel = viewModel,
-                                onNavigate = { route ->
-                                    if (route in tabRoutes) {
-                                        navigateToTab(route)
-                                    } else {
-                                        navigateToDetail(route)
-                                    }
-                                },
+                                onNavigate = onNavigateFromGrid,
                                 bottomBarPadding = bottomBarPadding
                             )
                         }
@@ -322,14 +467,57 @@ class MainActivity : AppCompatActivity() {
                                 bottomBarPadding = bottomBarPadding
                             )
                         }
+                        composable("tools") {
+                            ToolsScreen(
+                                viewModel = viewModel,
+                                onNavigate = onNavigateFromGrid,
+                                bottomBarPadding = bottomBarPadding
+                            )
+                        }
                         composable("alerts") {
                             PriceAlertsScreen(
                                 viewModel = viewModel,
                                 onBack = safeNavigateBack
                             )
                         }
+                        composable("purchase_planner") {
+                            SmartPurchasePlannerScreen(
+                                viewModel = viewModel,
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("best_deal_finder") {
+                            BestDealFinderScreen(
+                                viewModel = viewModel,
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("verify_bill") {
+                            VerifyMyBillScreen(
+                                viewModel = viewModel,
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("shagun_vault") {
+                            ShagunVaultScreen(
+                                viewModel = viewModel,
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("loan_estimator") {
+                            GoldSilverLoanScreen(
+                                viewModel = viewModel,
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("jewellery_emi") {
+                            JewelleryEmiScreen(
+                                onBack = safeNavigateBack
+                            )
+                        }
                         composable("hallmark") {
                             HallmarkScreen(
+                                goldSilverViewModel = viewModel,
                                 onNavigateToCalculator = { isGold, purity ->
                                     val route = if (isGold) "gold_calc?purity=$purity" else "silver_calc?purity=$purity"
                                     navigateToDetail(route)
@@ -347,10 +535,16 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     }
+                        }
+                        }
+                    }
                 }
             }
         }
     }
-}
-}
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.syncLanguageFromSystemLocales()
+    }
 }

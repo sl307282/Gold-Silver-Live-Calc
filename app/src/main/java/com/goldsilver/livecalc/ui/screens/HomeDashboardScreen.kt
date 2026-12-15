@@ -1,7 +1,11 @@
 package com.goldsilver.livecalc.ui.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -13,17 +17,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import com.goldsilver.livecalc.ui.components.HearRatesBottomSheet
 import com.goldsilver.livecalc.ui.components.LocalRootBottomSheetHost
 import com.goldsilver.livecalc.ui.components.LocalTabReselectFlow
+import com.goldsilver.livecalc.ui.components.RateAppPromptCard
 import com.goldsilver.livecalc.ui.components.RootBottomSheetHostState
 import com.goldsilver.livecalc.ui.components.RootBottomSheetOverlayHost
 import com.goldsilver.livecalc.ui.components.ShareRatesBottomSheet
+import com.goldsilver.livecalc.ui.components.SmartToolsSuiteGrid
 import com.goldsilver.livecalc.ui.components.rememberPrewarmedTtsHolder
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.animateColorAsState
@@ -61,15 +62,16 @@ import kotlinx.coroutines.launch
 import com.goldsilver.livecalc.ui.components.PriceChangeIndicator
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
-import com.goldsilver.livecalc.util.CurrencyFormatter
-import com.goldsilver.livecalc.util.LocalAppStrings
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import com.goldsilver.livecalc.util.MetalCalculator
+import com.goldsilver.livecalc.util.MetalType
+import com.goldsilver.livecalc.util.RateAppHelper
 import com.goldsilver.livecalc.util.ShareFormatter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.goldsilver.livecalc.R
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 val HOME_HEADER_MAX_COLLAPSE_DP: Dp = 56.dp
 
@@ -81,8 +83,9 @@ fun HomeDashboardScreen(
     modifier: Modifier = Modifier,
     bottomBarPadding: Dp = 80.dp
 ) {
-    val strings = LocalAppStrings.current
+    val formatters = LocalLocaleFormatters.current
     val latestRate by viewModel.latestRate.collectAsStateWithLifecycle()
+    val displayPrices by viewModel.displayPrices.collectAsStateWithLifecycle()
     val previousRate by viewModel.previousTradingDayRate.collectAsStateWithLifecycle()
     val goldChange by viewModel.goldChangePercent.collectAsStateWithLifecycle()
     val silverChange by viewModel.silverChangePercent.collectAsStateWithLifecycle()
@@ -91,16 +94,17 @@ fun HomeDashboardScreen(
     val language by viewModel.language.collectAsStateWithLifecycle()
     val shareHearGoldUnit by viewModel.shareHearGoldUnit.collectAsStateWithLifecycle()
     val shareHearSilverUnit by viewModel.shareHearSilverUnit.collectAsStateWithLifecycle()
-    val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
+    val hasClickedRate by viewModel.hasClickedRate.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showShareRatesSheet by rememberSaveable { mutableStateOf(false) }
     var showHearRatesSheet by rememberSaveable { mutableStateOf(false) }
 
-    val lastUpdatedText = remember(latestRate) {
-        latestRate?.let {
-            val sdf = SimpleDateFormat("dd MMM yyyy, h:mm a", Locale.getDefault())
-            sdf.format(Date(it.timestamp))
-        } ?: "..."
+    val lastUpdatedText = remember(displayPrices.timestampMillis, formatters) {
+        if (displayPrices.timestampMillis > 0L) {
+            formatters.formatDateTimeMedium(displayPrices.timestampMillis)
+        } else {
+            "..."
+        }
     }
 
     val tabReselectFlow = LocalTabReselectFlow.current
@@ -211,16 +215,21 @@ fun HomeDashboardScreen(
     val activeBottomSheetHost = parentBottomSheetHost ?: fallbackBottomSheetHost
 
     fun openShareSheet() {
-        val currentRate = latestRate ?: return
+        val currentRate = latestRate
+        val prices = displayPrices
+        val ts = prices.timestampMillis.takeIf { it > 0L } ?: currentRate?.timestamp ?: return
         showHearRatesSheet = false
         showShareRatesSheet = true
         val shareSnapshot = ShareFormatter.buildLiveRatesSnapshot(
-            gold24kPrice = currentRate.goldPrice24k,
-            silver999Price = currentRate.silverPrice,
-            timestampMillis = currentRate.timestamp,
+            gold24kPerGram = prices.gold24kPerGram,
+            silver999PerGram = prices.silver999PerGram,
+            timestampMillis = ts,
             currency = currency,
             goldUnit = shareHearGoldUnit,
-            silverUnit = shareHearSilverUnit
+            silverUnit = shareHearSilverUnit,
+            goldUnitLabel = ShareFormatter.goldUnitShortLabel(context, shareHearGoldUnit),
+            silverUnitLabel = ShareFormatter.silverUnitShortLabel(context, shareHearSilverUnit),
+            formatters = formatters
         )
         activeBottomSheetHost.show(onDismiss = { showShareRatesSheet = false }) {
             ShareRatesBottomSheet(
@@ -317,7 +326,7 @@ fun HomeDashboardScreen(
                             verticalArrangement = if (collapseFraction >= 0.5f) Arrangement.Center else Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = strings.liveRates,
+                                text = stringResource(R.string.live_metal_rates),
                                 color = GoldPrimary,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleLarge.copy(fontSize = titleFontSize),
@@ -327,10 +336,13 @@ fun HomeDashboardScreen(
                             if (subtitleAlpha > 0.01f) {
                                 Box(
                                     modifier = Modifier
-                                        .height(subtitleHeight)
+                                        .then(
+                                            if (collapseFraction == 0f) Modifier.wrapContentHeight()
+                                            else Modifier.height(subtitleHeight)
+                                        )
                                         .graphicsLayer {
                                             alpha = subtitleAlpha
-                                            clip = true
+                                            clip = collapseFraction > 0f
                                         }
                                 ) {
                                     Row(
@@ -341,7 +353,7 @@ fun HomeDashboardScreen(
                                             .padding(vertical = 1.dp)
                                     ) {
                                         Text(
-                                            text = "${strings.lastUpdated} • $lastUpdatedText",
+                                            text = "${stringResource(R.string.last_updated)} • $lastUpdatedText",
                                             color = TextSecondary,
                                             style = MaterialTheme.typography.bodySmall,
                                             fontSize = 12.sp,
@@ -358,7 +370,7 @@ fun HomeDashboardScreen(
                                         } else {
                                             Icon(
                                                 imageVector = Icons.Default.Refresh,
-                                                contentDescription = strings.refresh,
+                                                contentDescription = stringResource(R.string.btn_refresh),
                                                 tint = GoldPrimary,
                                                 modifier = Modifier.size(13.dp)
                                             )
@@ -385,7 +397,7 @@ fun HomeDashboardScreen(
                                 } else {
                                     Icon(
                                         imageVector = Icons.Default.Refresh,
-                                        contentDescription = strings.refresh,
+                                        contentDescription = stringResource(R.string.btn_refresh),
                                         tint = GoldPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -428,35 +440,42 @@ fun HomeDashboardScreen(
                     Spacer(modifier = Modifier.height(2.dp))
                 }
 
-                // Live Gold Card
+                // Live Gold Card (derived synchronously in BigDecimal via DisplayPrices)
                 item {
-                    latestRate?.let { rate ->
-                        val prevGoldPrice = rate.prevTradingDayGoldPrice ?: previousRate?.goldPrice24k
-                        val goldDiffAmount = if (prevGoldPrice != null && prevGoldPrice > 0) rate.goldPrice24k - prevGoldPrice else null
+                    val unitShortG = stringResource(R.string.unit_short_g)
+                    val g24k = displayPrices.gold24kPerGram
+                    if (g24k > BigDecimal.ZERO) {
+                        val prevGoldPrice = displayPrices.prevGold24kPerGram
+                            ?: previousRate?.goldPrice24k?.let { BigDecimal.valueOf(it) }
+                        val goldDiffAmount = if (prevGoldPrice != null && prevGoldPrice > BigDecimal.ZERO) {
+                            g24k.subtract(prevGoldPrice).setScale(2, RoundingMode.HALF_UP)
+                        } else null
 
                         val weight10gStr = stringResource(R.string.weight_10g)
+                        val tenGrams = BigDecimal("10")
+                        val tolaFactor = BigDecimal("11.6638")
+                        val kgFactor = BigDecimal("1000")
                         MetalRateCard(
                             title = stringResource(R.string.gold_xau),
-                            primaryPrice = "${CurrencyFormatter.formatCurrency(rate.goldPrice24k, currency)} / g",
-                            headlineFigure = "$weight10gStr · ${CurrencyFormatter.formatCurrency(rate.goldPrice24k * 10, currency)}",
+                            primaryPrice = formatters.formatRatePerUnit(g24k, unitShortG),
+                            headlineFigure = "$weight10gStr · ${formatters.formatCurrency(g24k.multiply(tenGrams))}",
                             changePercent = goldChange,
                             diffAmount = goldDiffAmount,
-                            currency = currency,
                             isGold = true,
                             purityList = listOf(
-                                stringResource(R.string.purity_gold_24k) to rate.goldPrice24k,
-                                stringResource(R.string.purity_gold_22k) to rate.goldPrice22k,
-                                stringResource(R.string.purity_gold_18k) to rate.goldPrice18k,
-                                stringResource(R.string.purity_gold_14k) to rate.goldPrice14k
+                                stringResource(R.string.purity_gold_24k) to displayPrices.gold24kPerGram,
+                                stringResource(R.string.purity_gold_22k) to displayPrices.gold22kPerGram,
+                                stringResource(R.string.purity_gold_18k) to displayPrices.gold18kPerGram,
+                                stringResource(R.string.purity_gold_14k) to displayPrices.gold14kPerGram
                             ),
                             weightList = listOf(
-                                stringResource(R.string.weight_1g) to rate.goldPrice24k,
-                                weight10gStr to rate.goldPrice24k * 10,
-                                stringResource(R.string.weight_1tola) to rate.goldPrice24k * 11.6638,
-                                stringResource(R.string.weight_1kg) to rate.goldPrice24k * 1000
+                                stringResource(R.string.weight_1g) to g24k,
+                                weight10gStr to g24k.multiply(tenGrams),
+                                stringResource(R.string.weight_1tola) to g24k.multiply(tolaFactor),
+                                stringResource(R.string.weight_1kg) to g24k.multiply(kgFactor)
                             )
                         )
-                    } ?: run {
+                    } else {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -474,33 +493,44 @@ fun HomeDashboardScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                 }
 
-                // Live Silver Card
+                // Live Silver Card (derived synchronously in BigDecimal via DisplayPrices)
                 item {
-                    latestRate?.let { rate ->
-                        val prevSilverPrice = rate.prevTradingDaySilverPrice ?: previousRate?.silverPrice
-                        val silverDiffAmount = if (prevSilverPrice != null && prevSilverPrice > 0) rate.silverPrice - prevSilverPrice else null
+                    val unitShortG = stringResource(R.string.unit_short_g)
+                    val s999 = displayPrices.silver999PerGram
+                    if (s999 > BigDecimal.ZERO) {
+                        val prevSilverPrice = displayPrices.prevSilver999PerGram
+                            ?: previousRate?.silverPrice?.let { BigDecimal.valueOf(it) }
+                        val silverDiffAmount = if (prevSilverPrice != null && prevSilverPrice > BigDecimal.ZERO) {
+                            s999.subtract(prevSilverPrice).setScale(2, RoundingMode.HALF_UP)
+                        } else null
 
                         val weight1kgStr = stringResource(R.string.weight_1kg)
+                        val tenGrams = BigDecimal("10")
+                        val tolaFactor = BigDecimal("11.6638")
+                        val kgFactor = BigDecimal("1000")
                         MetalRateCard(
                             title = stringResource(R.string.silver_xag),
-                            primaryPrice = "${CurrencyFormatter.formatCurrency(rate.silverPrice, currency)} / g",
-                            headlineFigure = "$weight1kgStr · ${CurrencyFormatter.formatCurrency(rate.silverPrice * 1000, currency)}",
+                            primaryPrice = formatters.formatRatePerUnit(s999, unitShortG),
+                            headlineFigure = "$weight1kgStr · ${formatters.formatCurrency(s999.multiply(kgFactor))}",
                             changePercent = silverChange,
                             diffAmount = silverDiffAmount,
-                            currency = currency,
                             isGold = false,
                             purityList = listOf(
-                                stringResource(R.string.purity_silver_999) to rate.silverPrice,
-                                stringResource(R.string.purity_silver_925) to rate.silverPrice * 0.925
+                                stringResource(R.string.purity_silver_999) to s999,
+                                stringResource(R.string.purity_silver_925) to MetalCalculator.computePurityRate(
+                                    MetalType.SILVER,
+                                    "925",
+                                    s999
+                                )
                             ),
                             weightList = listOf(
-                                stringResource(R.string.weight_1g) to rate.silverPrice,
-                                stringResource(R.string.weight_10g) to rate.silverPrice * 10,
-                                stringResource(R.string.weight_1tola) to rate.silverPrice * 11.6638,
-                                weight1kgStr to rate.silverPrice * 1000
+                                stringResource(R.string.weight_1g) to s999,
+                                stringResource(R.string.weight_10g) to s999.multiply(tenGrams),
+                                stringResource(R.string.weight_1tola) to s999.multiply(tolaFactor),
+                                weight1kgStr to s999.multiply(kgFactor)
                             )
                         )
-                    } ?: run {
+                    } else {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -514,181 +544,70 @@ fun HomeDashboardScreen(
                     }
                 }
 
+                // Categorized 4-Section Smart Tools Grid (matching Tools tab)
                 item {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    val toolCardSurface = if (isSystemDarkThemeGlobal) Color(0xFF1A1A20) else DarkSurface
+                    val toolBorderColor = if (isSystemDarkThemeGlobal) Color(0xFF2A2E35) else Color.Black.copy(alpha = 0.08f)
+                    val toolTitleColor = if (isSystemDarkThemeGlobal) Color(0xFFFFFFFF) else TextPrimary
+                    val toolDescriptionColor = if (isSystemDarkThemeGlobal) Color(0xFF8E8D96) else TextMuted
+                    val sectionHeaderColor = if (isSystemDarkThemeGlobal) Color(0xFF9E9DA6) else TextMuted
+
+                    SmartToolsSuiteGrid(
+                        cardSurface = toolCardSurface,
+                        borderColor = toolBorderColor,
+                        titleColor = toolTitleColor,
+                        descriptionColor = toolDescriptionColor,
+                        sectionHeaderColor = sectionHeaderColor,
+                        showDescription = false,
+                        placeJewelleryEmiNextToLoan = true,
+                        gridSpacing = 10.dp,
+                        sectionSpacing = 18.dp,
+                        onNavigate = onNavigate,
+                        onShareRates = {
+                            if (latestRate != null) {
+                                openShareSheet()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.share_rates_loading),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        onHearRates = {
+                            if (latestRate != null) {
+                                openHearSheet()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.share_rates_loading),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    )
                 }
 
-                // Navigation / Action Buttons Grid
-                item {
-                    Text(
-                        text = strings.quickCalculator.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextMuted,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                // Shared In-App Rating Card
+                item(key = "home_rate_prompt_card") {
+                    val rateCardBg = if (isSystemDarkThemeGlobal) Color(0xFF1A1A20) else DarkSurface
+                    val rateAccent = if (isSystemDarkThemeGlobal) Color(0xFFE5C158) else GoldPrimary
+                    val rateTitle = if (isSystemDarkThemeGlobal) Color(0xFFFFFFFF) else TextPrimary
+                    val rateSubtitle = if (isSystemDarkThemeGlobal) Color(0xFF8E8D96) else TextMuted
+
+                    RateAppPromptCard(
+                        visible = !hasClickedRate,
+                        onRateClick = {
+                            RateAppHelper.openPlayStoreRating(context)
+                            viewModel.markRateClicked()
+                        },
+                        bottomSpacing = 4.dp,
+                        containerColor = rateCardBg,
+                        accentColor = rateAccent,
+                        borderColor = rateAccent.copy(alpha = 0.25f),
+                        titleColor = rateTitle,
+                        subtitleColor = rateSubtitle
                     )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickActionButton(
-                                title = stringResource(R.string.title_gold_calc),
-                                subtitle = stringResource(R.string.subtitle_calc_price),
-                                icon = Icons.Filled.Calculate,
-                                backgroundBrush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFFFD770), // Radiant Gold
-                                        Color(0xFFE5A93B)  // Deep Luxury Gold
-                                    )
-                                ),
-                                borderColor = Color(0xFFF59E0B),
-                                titleColor = Color(0xFF1A1404),
-                                subtitleColor = Color(0xFF6B4702),
-                                iconColor = Color(0xFF1A1404),
-                                onClick = { onNavigate("gold_calc") },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("tile_gold_calculator")
-                            )
-                            QuickActionButton(
-                                title = stringResource(R.string.title_silver_calc),
-                                subtitle = stringResource(R.string.subtitle_calc_price),
-                                icon = Icons.Filled.Calculate,
-                                backgroundBrush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFF1F5F9), // Radiant Silver White
-                                        Color(0xFFCBD5E1)  // Smooth Platinum Silver
-                                    )
-                                ),
-                                borderColor = Color(0xFF94A3B8),
-                                titleColor = Color(0xFF0F172A),
-                                subtitleColor = Color(0xFF475569),
-                                iconColor = Color(0xFF0F172A),
-                                onClick = { onNavigate("silver_calc") },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickActionButton(
-                                title = stringResource(R.string.title_hallmark),
-                                subtitle = stringResource(R.string.subtitle_verify_purity),
-                                icon = Icons.Filled.CheckCircle,
-                                backgroundBrush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFA7F3D0), // Mint Green
-                                        Color(0xFF34D399)  // Emerald Green
-                                    )
-                                ),
-                                borderColor = Color(0xFF10B981),
-                                titleColor = Color(0xFF064E3B),
-                                subtitleColor = Color(0xFF065F46),
-                                iconColor = Color(0xFF064E3B),
-                                onClick = { onNavigate("hallmark") },
-                                modifier = Modifier.weight(1f)
-                            )
-                            QuickActionButton(
-                                title = stringResource(R.string.title_alerts),
-                                subtitle = stringResource(R.string.subtitle_price_alerts),
-                                icon = Icons.Filled.Notifications,
-                                backgroundBrush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFBAE6FD), // Sky Blue
-                                        Color(0xFF38BDF8)  // Sapphire Blue
-                                    )
-                                ),
-                                borderColor = Color(0xFF0284C7),
-                                titleColor = Color(0xFF0C4A6E),
-                                subtitleColor = Color(0xFF075985),
-                                iconColor = Color(0xFF0C4A6E),
-                                onClick = { onNavigate("alerts") },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        // Row 3: Share Rates (Luminous Warm Champagne-Amber) & Hear Rates (Luminous Periwinkle-Indigo)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickActionButton(
-                                title = stringResource(R.string.title_share_rates),
-                                subtitle = stringResource(R.string.subtitle_share_rates),
-                                icon = Icons.Rounded.Share,
-                                backgroundBrush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFF6D37B),
-                                        Color(0xFFD99B38)
-                                    )
-                                ),
-                                borderColor = Color(0xFFD99B38),
-                                borderWidth = 1.5.dp,
-                                titleColor = Color(0xFF14120E),
-                                titleFontSize = 14.sp,
-                                titleFontWeight = FontWeight.Bold,
-                                subtitleColor = Color(0xFF2B2418),
-                                subtitleFontSize = 11.5.sp,
-                                subtitleFontWeight = FontWeight.Medium,
-                                iconColor = Color(0xFF1A160D),
-                                iconBadgeBgColor = Color(0xFF1A160D).copy(alpha = 0.14f),
-                                iconBadgeBorderColor = Color(0xFF1A160D).copy(alpha = 0.16f),
-                                chevronTint = Color(0xFF1A160D).copy(alpha = 0.70f),
-                                onClick = {
-                                    if (latestRate != null) {
-                                        openShareSheet()
-                                    } else {
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.share_rates_loading),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            QuickActionButton(
-                                title = stringResource(R.string.title_hear_rate),
-                                subtitle = stringResource(R.string.subtitle_hear_rate),
-                                icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                                backgroundBrush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFC4B5FD),
-                                        Color(0xFF9381FF)
-                                    )
-                                ),
-                                borderColor = Color(0xFF7C66DC),
-                                borderWidth = 1.5.dp,
-                                titleColor = Color(0xFF12101E),
-                                titleFontSize = 14.sp,
-                                titleFontWeight = FontWeight.Bold,
-                                subtitleColor = Color(0xFF231F38),
-                                subtitleFontSize = 11.5.sp,
-                                subtitleFontWeight = FontWeight.Medium,
-                                iconColor = Color(0xFF141124),
-                                iconBadgeBgColor = Color(0xFF141124).copy(alpha = 0.14f),
-                                iconBadgeBorderColor = Color(0xFF141124).copy(alpha = 0.16f),
-                                chevronTint = Color(0xFF141124).copy(alpha = 0.70f),
-                                onClick = {
-                                    if (latestRate != null) {
-                                        openHearSheet()
-                                    } else {
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.share_rates_loading),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -714,14 +633,13 @@ fun MetalRateCard(
     primaryPrice: String,
     headlineFigure: String? = null,
     changePercent: Double?,
-    diffAmount: Double?,
-    currency: String = "INR",
+    diffAmount: BigDecimal?,
     isGold: Boolean,
-    purityList: List<Pair<String, Double>>,
-    weightList: List<Pair<String, Double>>,
+    purityList: List<Pair<String, BigDecimal>>,
+    weightList: List<Pair<String, BigDecimal>>,
     modifier: Modifier = Modifier
 ) {
-    val strings = LocalAppStrings.current
+    val formatters = LocalLocaleFormatters.current
     var isExpanded by rememberSaveable { mutableStateOf(false) }
 
     val chevronRotation by animateFloatAsState(
@@ -802,7 +720,7 @@ fun MetalRateCard(
                             .padding(horizontal = 5.dp, vertical = 1.dp)
                     ) {
                         Text(
-                            text = strings.spot,
+                            text = stringResource(R.string.spot),
                             color = themeColor,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold
@@ -814,35 +732,48 @@ fun MetalRateCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = primaryPrice,
-                color = TextPrimary,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            if (!isExpanded && headlineFigure != null) {
-                Spacer(modifier = Modifier.height(2.dp))
+            AnimatedContent(
+                targetState = primaryPrice,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) },
+                label = "primarySpotTransition"
+            ) { animatedPrice ->
                 Text(
-                    text = headlineFigure,
-                    color = TextSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
+                    text = animatedPrice,
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
+            if (!isExpanded && headlineFigure != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                AnimatedContent(
+                    targetState = headlineFigure,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) },
+                    label = "headlineFigureTransition"
+                ) { animatedHeadline ->
+                    Text(
+                        text = animatedHeadline,
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
             if (diffAmount != null && changePercent != null) {
-                val isUp = diffAmount > 0.001
-                val isDown = diffAmount < -0.001
+                val threshold = BigDecimal("0.001")
+                val isUp = diffAmount > threshold
+                val isDown = diffAmount < threshold.negate()
                 val arrow = if (isUp) "▲" else if (isDown) "▼" else "—"
                 val color = if (isUp) Color(0xFF4ADE80) else if (isDown) Color(0xFFFF6B6B) else TextMuted
-                val absDiff = CurrencyFormatter.formatCurrency(Math.abs(diffAmount), currency)
-                val pctStr = String.format(Locale.US, "%.2f", Math.abs(changePercent))
+                val absDiff = formatters.formatCurrency(diffAmount.abs(), decimals = 2)
+                val pctStr = formatters.formatPercent(kotlin.math.abs(changePercent), decimals = 2, signed = false)
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "$arrow $absDiff ($pctStr%) " + stringResource(R.string.vs_yesterday),
+                        text = "$arrow $absDiff ($pctStr) " + stringResource(R.string.vs_yesterday),
                         color = color,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
@@ -865,7 +796,7 @@ fun MetalRateCard(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 purityList.forEachIndexed { index, (label, value) ->
-                    BreakdownItemRow(label = label, value = value, currency = currency, isFirst = index == 0)
+                    BreakdownItemRow(label = label, value = value, isFirst = index == 0)
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -882,7 +813,7 @@ fun MetalRateCard(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 weightList.forEachIndexed { index, (label, value) ->
-                    BreakdownItemRow(label = label, value = value, currency = currency, isFirst = index == 0)
+                    BreakdownItemRow(label = label, value = value, isFirst = index == 0)
                 }
             }
 
@@ -919,7 +850,8 @@ fun MetalRateCard(
 }
 
 @Composable
-private fun BreakdownItemRow(label: String, value: Double, currency: String, isFirst: Boolean) {
+private fun BreakdownItemRow(label: String, value: BigDecimal, isFirst: Boolean) {
+    val formatters = LocalLocaleFormatters.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -934,112 +866,10 @@ private fun BreakdownItemRow(label: String, value: Double, currency: String, isF
             fontWeight = if (isFirst) FontWeight.SemiBold else FontWeight.Normal
         )
         Text(
-            text = CurrencyFormatter.formatCurrency(value, currency),
+            text = formatters.formatCurrency(value, decimals = 2),
             color = if (isFirst) TextPrimary else TextPrimary.copy(alpha = 0.7f),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (isFirst) FontWeight.Bold else FontWeight.Medium
         )
-    }
-}
-
-@Composable
-fun QuickActionButton(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    backgroundBrush: Brush,
-    borderColor: Color,
-    titleColor: Color,
-    subtitleColor: Color,
-    iconColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    borderWidth: Dp = 1.5.dp,
-    titleFontSize: TextUnit = 12.5.sp,
-    titleFontWeight: FontWeight = FontWeight.Bold,
-    subtitleFontSize: TextUnit = 11.sp,
-    subtitleFontWeight: FontWeight = FontWeight.SemiBold,
-    iconBadgeBgColor: Color = Color.Black.copy(alpha = 0.12f),
-    iconBadgeBorderColor: Color = Color.Black.copy(alpha = 0.14f),
-    chevronTint: Color = subtitleColor.copy(alpha = 0.8f)
-) {
-    val cardHeight = 72.dp
-    val iconBadgeSize = 34.dp
-    val iconSize = 18.dp
-    val chevronSize = 14.dp
-
-    Card(
-        modifier = modifier
-            .height(cardHeight)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() }
-            .border(BorderStroke(borderWidth, borderColor), RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(backgroundBrush)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Icon Badge
-            Box(
-                modifier = Modifier
-                    .size(iconBadgeSize)
-                    .clip(CircleShape)
-                    .background(iconBadgeBgColor)
-                    .border(
-                        width = 1.dp,
-                        color = iconBadgeBorderColor,
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = iconColor,
-                    modifier = Modifier.size(iconSize)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = title,
-                    color = titleColor,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontSize = titleFontSize,
-                    fontWeight = titleFontWeight,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(1.dp))
-                Text(
-                    text = subtitle,
-                    color = subtitleColor,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontSize = subtitleFontSize,
-                    fontWeight = subtitleFontWeight,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = chevronTint,
-                modifier = Modifier.size(chevronSize)
-            )
-        }
     }
 }

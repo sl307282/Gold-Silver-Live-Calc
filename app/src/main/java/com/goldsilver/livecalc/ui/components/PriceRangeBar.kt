@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -22,12 +23,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.theme.*
@@ -35,7 +38,7 @@ import kotlin.math.roundToInt
 
 /**
  * Price range fraction calculator.
- * fraction = (current − low) / (high − low), clamped to 0..1; if high == low, fraction = 0.5.
+ * fraction = (current - low) / (high - low), clamped to 0..1; if high == low, fraction = 0.5.
  */
 fun calculatePriceRangeFraction(current: Double, low: Double, high: Double): Float {
     if (high <= low) return 0.5f
@@ -43,14 +46,6 @@ fun calculatePriceRangeFraction(current: Double, low: Double, high: Double): Flo
     return f.coerceIn(0.0, 1.0).toFloat()
 }
 
-/**
- * Status categorization based on fraction thresholds:
- * - < 0.05: AT_LOW
- * - > 0.95: AT_HIGH
- * - < 0.33: NEAR_LOW
- * - 0.33..0.66: MID_RANGE
- * - > 0.66: NEAR_HIGH
- */
 enum class PriceRangeStatus {
     AT_LOW,
     NEAR_LOW,
@@ -72,11 +67,11 @@ fun getPriceRangeStatus(fraction: Float): PriceRangeStatus {
 fun getPriceRangeCaption(
     status: PriceRangeStatus,
     periodLabel: String,
-    atLowTemplate: String = "At its %s low",
-    atHighTemplate: String = "At its %s high",
-    nearLowText: String = "Nearer the low",
-    midText: String = "Mid-range",
-    nearHighText: String = "Nearer the high"
+    atLowTemplate: String,
+    atHighTemplate: String,
+    nearLowText: String,
+    midText: String,
+    nearHighText: String
 ): String {
     return when (status) {
         PriceRangeStatus.AT_LOW -> String.format(atLowTemplate, periodLabel)
@@ -88,13 +83,7 @@ fun getPriceRangeCaption(
 }
 
 /**
- * Reusable Price Range indicator bar for Historical Trends.
- *
- * @param low Lowest rate in the selected period.
- * @param high Highest rate in the selected period.
- * @param current Current live spot rate.
- * @param periodLabel Period word following the tab (e.g. "7-day", "30-day", "1-year").
- * @param formatter Formatter converting raw price into currency string without "/ g" (e.g. "₹13,777.65").
+ * RTL-aware, fontScale-safe Price Range indicator bar for Historical Trends.
  */
 @Composable
 fun PriceRangeBar(
@@ -129,6 +118,7 @@ fun PriceRangeBar(
     )
 
     val density = LocalDensity.current
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val textMeasurer = rememberTextMeasurer()
     val todayText = stringResource(R.string.range_today_label, formattedCurrent)
     val todayStyle = MaterialTheme.typography.labelSmall
@@ -158,7 +148,6 @@ fun PriceRangeBar(
                 this.contentDescription = contentDesc
             }
     ) {
-        // Row 1: Low ... High (labelSmall, 70% alpha, space-between)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -178,11 +167,8 @@ fun PriceRangeBar(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Row 2 & 3: Horizontal track (height 6 dp), gold dot (14 dp), and clamped today rate label
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(40.dp)
+            modifier = Modifier.fillMaxWidth()
         ) {
             val maxWidthPx = with(density) { maxWidth.toPx() }
             val dotRadiusPx = with(density) { 7.dp.toPx() }
@@ -191,95 +177,111 @@ fun PriceRangeBar(
             val trackTop = trackCenterY - trackHeightPx / 2f
 
             val usableWidth = (maxWidthPx - 2 * dotRadiusPx).coerceAtLeast(0f)
-            val dotXPx = dotRadiusPx + animatedFraction * usableWidth
+            // In RTL, Low sits on the right (maxWidthPx - dotRadiusPx) and High sits on the left
+            val dotXPx = if (isRtl) {
+                maxWidthPx - dotRadiusPx - animatedFraction * usableWidth
+            } else {
+                dotRadiusPx + animatedFraction * usableWidth
+            }
 
-            // Canvas for track and dot
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                // Background track: height 6 dp, fully rounded, background = onSurface at 12% alpha
-                drawRoundRect(
-                    color = onSurfaceColor.copy(alpha = 0.12f),
-                    topLeft = Offset(0f, trackTop),
-                    size = Size(size.width, trackHeightPx),
-                    cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
-                )
-
-                // Filled portion from 0 to the current-rate position, gradient from red to green via amber
-                val fillWidth = dotXPx.coerceIn(0f, size.width)
-                if (fillWidth > 0f) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(20.dp)
+                ) {
                     drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFFFF5252), // Red (left/low)
-                                Color(0xFFFFB300), // Amber (middle)
-                                Color(0xFF4ADE80)  // Green (right/high)
-                            ),
-                            startX = 0f,
-                            endX = size.width
-                        ),
+                        color = onSurfaceColor.copy(alpha = 0.12f),
                         topLeft = Offset(0f, trackTop),
-                        size = Size(fillWidth, trackHeightPx),
+                        size = Size(size.width, trackHeightPx),
                         cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
+                    )
+
+                    if (!isRtl) {
+                        val fillWidth = dotXPx.coerceIn(0f, size.width)
+                        if (fillWidth > 0f) {
+                            drawRoundRect(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFFFF5252), Color(0xFFFFB300), Color(0xFF4ADE80)),
+                                    startX = 0f,
+                                    endX = size.width
+                                ),
+                                topLeft = Offset(0f, trackTop),
+                                size = Size(fillWidth, trackHeightPx),
+                                cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
+                            )
+                        }
+                    } else {
+                        val startFillX = dotXPx.coerceIn(0f, size.width)
+                        val fillWidth = (size.width - startFillX).coerceAtLeast(0f)
+                        if (fillWidth > 0f) {
+                            drawRoundRect(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFF4ADE80), Color(0xFFFFB300), Color(0xFFFF5252)),
+                                    startX = 0f,
+                                    endX = size.width
+                                ),
+                                topLeft = Offset(startFillX, trackTop),
+                                size = Size(fillWidth, trackHeightPx),
+                                cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
+                            )
+                        }
+                    }
+
+                    drawCircle(
+                        color = Color.Black.copy(alpha = 0.35f),
+                        radius = dotRadiusPx + with(density) { 1.5.dp.toPx() },
+                        center = Offset(dotXPx, trackCenterY + with(density) { 1.dp.toPx() })
+                    )
+                    drawCircle(
+                        color = GoldPrimary,
+                        radius = dotRadiusPx,
+                        center = Offset(dotXPx, trackCenterY)
+                    )
+                    drawCircle(
+                        color = DarkBackground,
+                        radius = dotRadiusPx,
+                        center = Offset(dotXPx, trackCenterY),
+                        style = Stroke(width = with(density) { 2.dp.toPx() })
                     )
                 }
 
-                // Soft shadow under the dot
-                drawCircle(
-                    color = Color.Black.copy(alpha = 0.35f),
-                    radius = dotRadiusPx + with(density) { 1.5.dp.toPx() },
-                    center = Offset(dotXPx, trackCenterY + with(density) { 1.dp.toPx() })
-                )
+                // Render clamped physical horizontal position cleanly regardless of active RTL container
+                var textWidthPx by remember(todayText) { mutableFloatStateOf(textWidth) }
+                val rawTextX = dotXPx - (textWidthPx / 2f)
+                val clampedTextX = rawTextX.coerceIn(0f, (maxWidthPx - textWidthPx).coerceAtLeast(0f))
 
-                // 14 dp gold dot (primary color)
-                drawCircle(
-                    color = GoldPrimary,
-                    radius = dotRadiusPx,
-                    center = Offset(dotXPx, trackCenterY)
-                )
-
-                // 2 dp dark border
-                drawCircle(
-                    color = DarkBackground,
-                    radius = dotRadiusPx,
-                    center = Offset(dotXPx, trackCenterY),
-                    style = Stroke(width = with(density) { 2.dp.toPx() })
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = todayText,
+                            style = todayStyle,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            onTextLayout = { textLayoutResult ->
+                                val actualW = textLayoutResult.size.width.toFloat()
+                                if (actualW > 0f && actualW != textWidthPx) {
+                                    textWidthPx = actualW
+                                }
+                            },
+                            modifier = Modifier.graphicsLayer {
+                                translationX = clampedTextX
+                            }
+                        )
+                    }
+                }
             }
-
-            // Row 3 (labelSmall, centered under the dot, clamped so it never clips at either edge)
-            var textWidthPx by remember(todayText) { androidx.compose.runtime.mutableFloatStateOf(textWidth) }
-            val rawTextX = dotXPx - (textWidthPx / 2f)
-            val clampedTextX = rawTextX.coerceIn(0f, (maxWidthPx - textWidthPx).coerceAtLeast(0f))
-
-            Text(
-                text = todayText,
-                style = todayStyle,
-                color = TextPrimary,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                softWrap = false,
-                onTextLayout = { textLayoutResult ->
-                    val actualW = textLayoutResult.size.width.toFloat()
-                    if (actualW > 0f && actualW != textWidthPx) {
-                        textWidthPx = actualW
-                    }
-                },
-                modifier = Modifier
-                    .graphicsLayer {
-                        translationX = clampedTextX
-                        translationY = with(density) { 22.dp.toPx() }
-                    }
-            )
         }
 
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
-        // State caption: "At its 7-day low", "Nearer the low", "Mid-range", "Nearer the high", "At its 7-day high"
         Text(
             text = captionText,
             style = MaterialTheme.typography.labelSmall,
             color = captionColor,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            fontWeight = FontWeight.Medium
         )
     }
 }

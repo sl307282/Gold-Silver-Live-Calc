@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.goldsilver.livecalc.ui.components.LocalTabReselectFlow
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Verified
@@ -53,13 +54,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goldsilver.livecalc.R
+import com.goldsilver.livecalc.ui.components.IndiaSpecificBadge
+import com.goldsilver.livecalc.ui.components.RateAppPromptCard
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.ui.viewmodel.HallmarkViewModel
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import com.goldsilver.livecalc.util.RateAppHelper
+import com.goldsilver.livecalc.util.TaxConfig
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 val HallmarkPrimary: Color
@@ -74,11 +83,15 @@ val HALLMARK_HEADER_MAX_COLLAPSE_DP: Dp = 56.dp
 @Composable
 fun HallmarkScreen(
     viewModel: HallmarkViewModel = viewModel(),
+    goldSilverViewModel: GoldSilverViewModel? = null,
     onNavigateToCalculator: (isGold: Boolean, purity: String) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
     bottomBarPadding: Dp = 80.dp
 ) {
+    val context = LocalContext.current
+    val defaultRatedFlow = remember { MutableStateFlow(false) }
+    val hasClickedRate by (goldSilverViewModel?.hasClickedRate ?: defaultRatedFlow).collectAsStateWithLifecycle()
     val tabReselectFlow = LocalTabReselectFlow.current
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -218,9 +231,16 @@ fun HallmarkScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 16.dp),
+                            .padding(start = 6.dp, end = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.navigate_back),
+                                tint = HallmarkPrimary
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.hallmark_verification_title),
                             color = HallmarkPrimary,
@@ -230,6 +250,10 @@ fun HallmarkScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
+                        if (TaxConfig.forCurrency(LocalLocaleFormatters.current.currencyCode).showIndiaSpecificBadges) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            IndiaSpecificBadge()
+                        }
                     }
                 }
 
@@ -420,7 +444,23 @@ fun HallmarkScreen(
 
             // ── Section 3: "How to Check HUID in BIS Care" (Always Expanded) ──
             item {
-                HowToCheckHuidCard()
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HowToCheckHuidCard()
+
+                    RateAppPromptCard(
+                        visible = !hasClickedRate,
+                        onRateClick = {
+                            RateAppHelper.openPlayStoreRating(context)
+                            goldSilverViewModel?.markRateClicked()
+                        },
+                        topSpacing = 14.dp,
+                        containerColor = if (isSystemDarkThemeGlobal) Color(0xFF1C1B20) else DarkSurface,
+                        accentColor = if (isSystemDarkThemeGlobal) Color(0xFFE5C158) else GoldPrimary,
+                        borderColor = (if (isSystemDarkThemeGlobal) Color(0xFFE5C158) else GoldPrimary).copy(alpha = 0.25f),
+                        titleColor = if (isSystemDarkThemeGlobal) Color(0xFFF5F5F7) else TextPrimary,
+                        subtitleColor = if (isSystemDarkThemeGlobal) Color(0xFF9E9DA4) else TextSecondary
+                    )
+                }
             }
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
@@ -778,7 +818,7 @@ private fun HallmarkCompactAssayBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(32.dp),
+            .heightIn(min = 32.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -793,7 +833,7 @@ private fun HallmarkCompactAssayBar(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.5.sp,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Box(
@@ -1583,6 +1623,7 @@ fun HallmarkVerificationScreen(
     modifier: Modifier = Modifier
 ) = HallmarkScreen(
     viewModel = hallmarkViewModel,
+    goldSilverViewModel = viewModel,
     onNavigateToCalculator = { isGold, purity ->
         val route = if (isGold) "gold_calc?purity=$purity" else "silver_calc?purity=$purity"
         onNavigate?.invoke(route)

@@ -10,19 +10,34 @@ import com.goldsilver.livecalc.data.local.entities.AlertEntity
 import com.goldsilver.livecalc.data.local.entities.RateEntity
 import com.goldsilver.livecalc.data.local.entities.VerificationEntity
 import com.goldsilver.livecalc.R
+import com.goldsilver.livecalc.ota.OtaErrorCode
 import com.goldsilver.livecalc.ota.OtaResult
 import com.goldsilver.livecalc.ota.OtaState
 import com.goldsilver.livecalc.ota.OtaUpdateManager
 import com.goldsilver.livecalc.calculator.PriceCalculator
 import com.goldsilver.livecalc.calculator.WeightUnit
+import com.goldsilver.livecalc.data.repository.DisplayPrices
+import com.goldsilver.livecalc.data.repository.PriceRepository
+import com.goldsilver.livecalc.data.repository.RawMarketRates
 import com.goldsilver.livecalc.util.CalculationResult
 import com.goldsilver.livecalc.util.CurrencyConverter
 import com.goldsilver.livecalc.util.CurrencyFormatter
+import com.goldsilver.livecalc.util.CurrencyPresets
+import com.goldsilver.livecalc.util.LocaleFormatters
+import com.goldsilver.livecalc.util.LocalizedContextProvider
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
 import com.goldsilver.livecalc.util.PriceConverter
+import com.goldsilver.livecalc.util.ShagunPlan
+import com.goldsilver.livecalc.util.ShagunPlanSummary
+import com.goldsilver.livecalc.util.ShagunVaultEngine
+import com.goldsilver.livecalc.util.ShagunVaultStoreState
 import com.goldsilver.livecalc.util.ShareHearGoldUnit
 import com.goldsilver.livecalc.util.ShareHearSilverUnit
+import com.goldsilver.livecalc.util.TaxConfig
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -44,7 +59,7 @@ data class CalculatorUiState(
     val metal: MetalType,
     val selectedPurity: String,
     val currency: String = "INR",
-    val currencySymbol: String = "₹",
+    val currencySymbol: String = "",
     val liveRatePerGram: BigDecimal = BigDecimal.ZERO,
     val formattedLiveRateNumber: String = "",
     val displayedRateNumber: String = "",
@@ -52,9 +67,9 @@ data class CalculatorUiState(
     val selectedUnit: String = MetalCalculator.DEFAULT_UNIT,
     val isPercentageCharge: Boolean = true,
     val makingChargeInput: String = "",
-    val makingPreviewRate: String = "₹0",
+    val makingPreviewRate: String = "",
     val makingPreviewWeight: String = "0",
-    val makingPreviewTotal: String = "₹0",
+    val makingPreviewTotal: String = "",
     val gstInput: String = MetalCalculator.DEFAULT_GST_PERCENT,
     val customRateInput: String = "",
     val isEditingRate: Boolean = false,
@@ -76,14 +91,17 @@ data class ComputedCalculation(
 data class UiState(
     val selectedPeriod: Period = Period.D7,
     val periodLabelRes: Int = R.string.trend_change_7d,
-    val resolvedLabel: String = "7 Days Change",
-    val takeawaySpan: String = "this week"
+    val takeawaySpanRes: Int = R.string.this_week
 )
 
 class GoldSilverViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as GoldSilverApplication
+    private val prefsRepo = app.userPrefsRepository
     private val repository = app.repository
+
+    val userPrefs: StateFlow<com.goldsilver.livecalc.data.preferences.UserPrefs> = prefsRepo.userPrefs
+    val prefsLoaded: StateFlow<Boolean> = prefsRepo.prefsLoaded
 
     val selectedPeriod = MutableStateFlow(Period.D7)
 
@@ -97,21 +115,15 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
             Period.D30 -> R.string.trend_change_30d
             Period.Y1 -> R.string.trend_change_1y
         }
-        val label = when (period) {
-            Period.D7 -> app.getString(R.string.trend_change_7d)
-            Period.D30 -> app.getString(R.string.trend_change_30d)
-            Period.Y1 -> app.getString(R.string.trend_change_1y)
-        }
-        val takeaway = when (period) {
-            Period.D7 -> app.getString(R.string.this_week)
-            Period.D30 -> app.getString(R.string.this_month)
-            Period.Y1 -> app.getString(R.string.this_year)
+        val takeawayRes = when (period) {
+            Period.D7 -> R.string.this_week
+            Period.D30 -> R.string.this_month
+            Period.Y1 -> R.string.this_year
         }
         UiState(
             selectedPeriod = period,
             periodLabelRes = resId,
-            resolvedLabel = label,
-            takeawaySpan = takeaway
+            takeawaySpanRes = takeawayRes
         )
     }.stateIn(
         viewModelScope,
@@ -119,8 +131,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
         UiState(
             selectedPeriod = Period.D7,
             periodLabelRes = R.string.trend_change_7d,
-            resolvedLabel = "7 Days Change",
-            takeawaySpan = "this week"
+            takeawaySpanRes = R.string.this_week
         )
     )
 
@@ -193,51 +204,228 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
     private var goldBadgeHideJob: Job? = null
     private var silverBadgeHideJob: Job? = null
 
-    private val _hasClickedRate = MutableStateFlow(sharedPrefs.getBoolean("has_clicked_rate", false))
-    val hasClickedRate: StateFlow<Boolean> = _hasClickedRate.asStateFlow()
+    val hasClickedRate: StateFlow<Boolean> = userPrefs
+        .map { it.hasClickedRate }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, userPrefs.value.hasClickedRate)
 
     fun markRateClicked() {
-        sharedPrefs.edit().putBoolean("has_clicked_rate", true).apply()
-        _hasClickedRate.value = true
+        viewModelScope.launch {
+            prefsRepo.markRateClicked()
+        }
     }
 
-    // Settings States
-    val currency = MutableStateFlow(sharedPrefs.getString("currency", "INR") ?: "INR")
-    val selectedCurrency: StateFlow<String> = currency.asStateFlow()
+    private val shagunJson = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
-    val isConvertedAtTodayRate: StateFlow<Boolean> = currency.map { curr ->
-        val clean = curr.trim().uppercase(Locale.US)
-        clean !in listOf("INR", "USD")
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    private val _shagunVaultState = MutableStateFlow(ShagunVaultEngine.seedDefaultState())
+    val shagunVaultState: StateFlow<ShagunVaultStoreState> = _shagunVaultState.asStateFlow()
 
-    val language = MutableStateFlow(
-        run {
-            val appLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
-            val tag = if (!appLocales.isEmpty) {
-                appLocales.get(0)?.language ?: "en"
+    @Volatile
+    private var shagunUserMutated = false
+    private var shagunPersistJob: Job? = null
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            val raw = sharedPrefs.getString("shagun_vault_state_v1", null)
+            if (!raw.isNullOrBlank()) {
+                val decoded = runCatching {
+                    shagunJson.decodeFromString<ShagunVaultStoreState>(raw)
+                }.getOrNull()
+                if (decoded != null && decoded.plans.isNotEmpty() && !shagunUserMutated) {
+                    val activeValid = decoded.plans.any { it.id == decoded.activePlanId }
+                    val normalized = if (activeValid) {
+                        decoded
+                    } else {
+                        decoded.copy(activePlanId = decoded.plans.first().id)
+                    }
+                    _shagunVaultState.value = normalized
+                }
             } else {
-                java.util.Locale.getDefault().language ?: "en"
+                val encoded = shagunJson.encodeToString(_shagunVaultState.value)
+                sharedPrefs.edit().putString("shagun_vault_state_v1", encoded).apply()
             }
-            com.goldsilver.livecalc.util.getLanguageFromTag(tag)
         }
-    )
-    val isNotificationsEnabled = MutableStateFlow(sharedPrefs.getBoolean("notifications_enabled", true))
-    val isPremium = MutableStateFlow(true)
-    val isDarkMode = MutableStateFlow(sharedPrefs.getBoolean("dark_mode", true))
-    val backgroundTheme = MutableStateFlow(sharedPrefs.getString("background_theme", "Night") ?: "Night")
-    val shareHearGoldUnit = MutableStateFlow(
-        ShareHearGoldUnit.fromPref(sharedPrefs.getString("share_hear_gold_unit", ShareHearGoldUnit.TEN_GRAMS.prefValue))
-    )
-    val shareHearSilverUnit = MutableStateFlow(
-        ShareHearSilverUnit.fromPref(sharedPrefs.getString("share_hear_silver_unit", ShareHearSilverUnit.ONE_KG.prefValue))
-    )
-    val firebaseDatabaseUrl = MutableStateFlow(sharedPrefs.getString("firebase_db_url", "https://gold-silver-live-calc-default-rtdb.firebaseio.com/") ?: "https://gold-silver-live-calc-default-rtdb.firebaseio.com/")
+    }
 
-    // Rates Data per selected currency
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val latestRate: StateFlow<RateEntity?> = currency.flatMapLatest { curr ->
-        repository.getLatestRateForCurrencyWithFallbackFlow(curr)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    private fun schedulePersistShagunVault(state: ShagunVaultStoreState, debounceMs: Long) {
+        shagunPersistJob?.cancel()
+        shagunPersistJob = viewModelScope.launch(Dispatchers.IO) {
+            if (debounceMs > 0L) delay(debounceMs)
+            val encoded = shagunJson.encodeToString(state)
+            sharedPrefs.edit().putString("shagun_vault_state_v1", encoded).apply()
+        }
+    }
+
+    private fun commitShagunVaultState(
+        debounceMs: Long = 0L,
+        transform: (ShagunVaultStoreState) -> ShagunVaultStoreState
+    ) {
+        shagunUserMutated = true
+        val updated = transform(_shagunVaultState.value)
+        _shagunVaultState.value = updated
+        schedulePersistShagunVault(updated, debounceMs)
+    }
+
+    fun selectShagunPlan(planId: String) {
+        commitShagunVaultState { current ->
+            if (current.plans.any { it.id == planId }) {
+                current.copy(activePlanId = planId)
+            } else {
+                current
+            }
+        }
+    }
+
+    fun createShagunPlan(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        val newPlan = ShagunPlan(
+            id = "plan_${UUID.randomUUID()}",
+            name = trimmed
+        )
+        commitShagunVaultState { current ->
+            current.copy(
+                activePlanId = newPlan.id,
+                plans = current.plans + newPlan
+            )
+        }
+    }
+
+    fun renameShagunPlan(planId: String, newName: String) {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return
+        commitShagunVaultState { current ->
+            current.copy(
+                plans = current.plans.map { plan ->
+                    if (plan.id == planId) plan.copy(name = trimmed) else plan
+                }
+            )
+        }
+    }
+
+    fun deleteShagunPlan(planId: String) {
+        commitShagunVaultState { current ->
+            if (current.plans.size <= 1) return@commitShagunVaultState current
+            val remaining = current.plans.filterNot { it.id == planId }
+            if (remaining.isEmpty()) return@commitShagunVaultState current
+            val nextActive = if (current.activePlanId == planId) {
+                remaining.first().id
+            } else {
+                current.activePlanId
+            }
+            current.copy(activePlanId = nextActive, plans = remaining)
+        }
+    }
+
+    fun updateActiveShagunPlan(transform: (ShagunPlan) -> ShagunPlan) {
+        commitShagunVaultState(debounceMs = 120L) { current ->
+            val updatedPlans = current.plans.map { plan ->
+                if (plan.id == current.activePlanId) transform(plan) else plan
+            }
+            current.copy(plans = updatedPlans)
+        }
+    }
+
+    // Settings States backed by DataStore UserPreferencesRepository (single source of truth)
+    val currency: StateFlow<String> = userPrefs
+        .map { it.currencyCode }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, userPrefs.value.currencyCode)
+    val selectedCurrency: StateFlow<String> = currency
+
+    val isConvertedAtTodayRate: StateFlow<Boolean> = currency
+        .map { curr ->
+            val clean = curr.trim().uppercase(Locale.US)
+            clean !in listOf("INR", "USD")
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val language: StateFlow<String> = userPrefs
+        .map { it.languageTag }
+        .distinctUntilChanged()
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            userPrefs.value.languageTag
+        )
+
+    val isNotificationsEnabled: StateFlow<Boolean> = userPrefs
+        .map { it.alertsEnabled }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, userPrefs.value.alertsEnabled)
+
+    val isPremium = MutableStateFlow(true)
+
+    val isDarkMode: StateFlow<Boolean> = userPrefs
+        .map { it.isDarkMode }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, userPrefs.value.isDarkMode)
+
+    val backgroundTheme: StateFlow<String> = userPrefs
+        .map { it.backgroundTheme }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, userPrefs.value.backgroundTheme)
+
+    val shareHearGoldUnit: StateFlow<ShareHearGoldUnit> = userPrefs
+        .map { it.goldUnit }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, userPrefs.value.goldUnit)
+
+    val shareHearSilverUnit: StateFlow<ShareHearSilverUnit> = userPrefs
+        .map { it.silverUnit }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, userPrefs.value.silverUnit)
+
+    val firebaseDatabaseUrl: StateFlow<String> = userPrefs
+        .map { it.firebaseDatabaseUrl }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, userPrefs.value.firebaseDatabaseUrl)
+
+    // Raw cached market rates across all synced currencies + synchronous derived DisplayPrices
+    val rawMarketRates: StateFlow<RawMarketRates> = repository.priceRepository.rawMarketRatesFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, RawMarketRates())
+
+    val displayPrices: StateFlow<DisplayPrices> = combine(
+        rawMarketRates,
+        currency
+    ) { raw, curr ->
+        PriceRepository.deriveDisplayPrices(raw, curr)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        PriceRepository.deriveDisplayPrices(RawMarketRates(), userPrefs.value.currencyCode)
+    )
+
+    val latestRate: StateFlow<RateEntity?> = displayPrices
+        .map { it.toRateEntity() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val shagunPlanSummary: StateFlow<ShagunPlanSummary> = combine(
+        _shagunVaultState,
+        displayPrices
+    ) { store, prices ->
+        val activePlan = store.plans.firstOrNull { it.id == store.activePlanId } ?: store.plans.first()
+        val taxConfig = TaxConfig.forCurrency(prices.currencyCode)
+        val presets = CurrencyPresets.forCurrency(prices.currencyCode)
+        ShagunVaultEngine.evaluatePlan(
+            plan = activePlan,
+            gold24kPerGram = prices.gold24kPerGram,
+            silver999PerGram = prices.silver999PerGram,
+            taxPercent = taxConfig.defaultPercent,
+            huidPerPieceFee = presets.defaultHuidPerPiece
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        ShagunVaultEngine.evaluatePlan(
+            plan = _shagunVaultState.value.plans.first(),
+            gold24kPerGram = BigDecimal.ZERO,
+            silver999PerGram = BigDecimal.ZERO
+        )
+    )
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val historicalRates: StateFlow<List<RateEntity>> = currency.flatMapLatest { curr ->
@@ -352,43 +540,26 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
-        if (!sharedPrefs.getBoolean("currency_default_inr_v1", false)) {
-            sharedPrefs.edit()
-                .putString("currency", "INR")
-                .putBoolean("currency_default_inr_v1", true)
-                .apply()
-            currency.value = "INR"
+        viewModelScope.launch {
+            prefsRepo.userPrefs.collect { prefs ->
+                selectedThemeGlobal = prefs.backgroundTheme
+                isSystemDarkThemeGlobal = prefs.isDarkMode
+                repository.firebaseDatabaseUrl = prefs.firebaseDatabaseUrl
+            }
         }
-
-        if (!sharedPrefs.getBoolean("theme_default_night_v3", false)) {
-            sharedPrefs.edit()
-                .putString("background_theme", "Night")
-                .putBoolean("dark_mode", true)
-                .putBoolean("theme_default_night_v3", true)
-                .apply()
-        }
-
-        // Sync dark theme global state
-        val savedTheme = sharedPrefs.getString("background_theme", "Night") ?: "Night"
-        selectedThemeGlobal = savedTheme
-        isSystemDarkThemeGlobal = (savedTheme == "Night")
-        isDarkMode.value = (savedTheme == "Night")
-
-        // Sync Firebase DB url to repository
-        repository.firebaseDatabaseUrl = firebaseDatabaseUrl.value
 
         // Pre-populate calculator formatted rate & currency fields immediately
         _goldCalculatorState.update { withPrecomputedDisplayFields(it, currency.value, null) }
         _silverCalculatorState.update { withPrecomputedDisplayFields(it, currency.value, null) }
 
         viewModelScope.launch {
-            combine(latestRate, currency) { rate, curr -> rate to curr }
-                .collect { (rate, curr) ->
+            combine(latestRate, currency, language) { rate, curr, lang -> Triple(rate, curr, lang) }
+                .collect { (rate, curr, lang) ->
                     val goldUpdated = withContext(Dispatchers.Default) {
-                        withPrecomputedDisplayFields(_goldCalculatorState.value, curr, rate)
+                        withPrecomputedDisplayFields(_goldCalculatorState.value, curr, rate, lang)
                     }
                     val silverUpdated = withContext(Dispatchers.Default) {
-                        withPrecomputedDisplayFields(_silverCalculatorState.value, curr, rate)
+                        withPrecomputedDisplayFields(_silverCalculatorState.value, curr, rate, lang)
                     }
                     _goldCalculatorState.value = goldUpdated
                     _silverCalculatorState.value = silverUpdated
@@ -396,12 +567,26 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
         }
 
         viewModelScope.launch {
+            prefsRepo.prefsLoaded.first { it }
+            val prefs = prefsRepo.userPrefs.value
+            repository.firebaseDatabaseUrl = prefs.firebaseDatabaseUrl
+
             // One-time migration: wipe any legacy fake/randomly seeded data so history is 100% real
-            if (!sharedPrefs.getBoolean("pure_real_data_v1", false)) {
+            if (!prefs.pureRealDataMigrated) {
                 repository.clearAllRates()
-                sharedPrefs.edit()
-                    .putBoolean("pure_real_data_v1", true)
-                    .apply()
+                prefsRepo.markPureRealDataMigrated()
+            }
+            // Sync AppCompat per-app locale with persisted tag if needed
+            val appLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+            val currentTag = if (!appLocales.isEmpty) appLocales.get(0)?.language else null
+            if (!appLocales.isEmpty && currentTag != null && currentTag != prefs.languageTag) {
+                val resolvedFromSystem = com.goldsilver.livecalc.data.preferences.UserPreferencesRepository.normalizeLanguageTag(currentTag)
+                if (resolvedFromSystem != currentTag) {
+                    androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+                        androidx.core.os.LocaleListCompat.forLanguageTags(resolvedFromSystem)
+                    )
+                }
+                prefsRepo.setLanguageTag(resolvedFromSystem)
             }
             // Fetch live rate & real Firebase history
             refreshRates(force = false)
@@ -420,9 +605,10 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
 
         if (dbUrl.isNotBlank() && !hasInternet) {
             if (force) {
+                val localizedCtx = LocalizedContextProvider.createLocalizedContext(app, userPrefs.value.languageTag)
                 android.widget.Toast.makeText(
-                    app,
-                    app.getString(R.string.no_internet_try_again),
+                    localizedCtx,
+                    localizedCtx.getString(R.string.no_internet_try_again),
                     android.widget.Toast.LENGTH_SHORT
                 ).show()
             }
@@ -437,10 +623,10 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
             if (force) {
                 _isRefreshing.value = false
                 if (result.isFailure) {
-                    val errorMsg = result.exceptionOrNull()?.localizedMessage ?: app.getString(R.string.failed_refresh_rates)
+                    val localizedCtx = LocalizedContextProvider.createLocalizedContext(app, userPrefs.value.languageTag)
                     android.widget.Toast.makeText(
-                        app,
-                        errorMsg,
+                        localizedCtx,
+                        localizedCtx.getString(R.string.failed_refresh_rates),
                         android.widget.Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -453,29 +639,85 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
 
     // Settings modifiers
     fun setCurrency(newCurrency: String) {
-        currency.value = newCurrency
-        sharedPrefs.edit().putString("currency", newCurrency).apply()
-        // Re-fetch rates in new currency
-        refreshRates(force = false)
+        val normalizedCurrency = CurrencyFormatter.normalizeDisplayCurrency(newCurrency)
+        val prevCurrency = currency.value
+        if (prevCurrency == normalizedCurrency) return
+        viewModelScope.launch {
+            val mismatchCount = repository.countAlertsNotInCurrency(normalizedCurrency)
+            val promptFrom = if (mismatchCount > 0) prevCurrency else null
+            prefsRepo.setCurrencyCode(
+                newCurrency = normalizedCurrency,
+                promptAlertConversionFrom = promptFrom
+            )
+            // Update calculator tax % default synchronously for INR GST (3%) vs AED VAT (5%) vs USD Optional Tax (0%)
+            val newTaxText = TaxConfig.forCurrency(normalizedCurrency).defaultPercentText
+            _goldCalculatorState.update { state ->
+                withPrecomputedDisplayFields(
+                    state.copy(gstInput = newTaxText, isCustomRate = false, customRateInput = ""),
+                    curr = normalizedCurrency,
+                    languageTag = userPrefs.value.languageTag
+                )
+            }
+            _silverCalculatorState.update { state ->
+                withPrecomputedDisplayFields(
+                    state.copy(gstInput = newTaxText, isCustomRate = false, customRateInput = ""),
+                    curr = normalizedCurrency,
+                    languageTag = userPrefs.value.languageTag
+                )
+            }
+            scheduleAutoRecalculationIfLive(MetalType.GOLD)
+            scheduleAutoRecalculationIfLive(MetalType.SILVER)
+            // Only fetch from network if we have never cached rates for fallback; otherwise DisplayPrices derives in 0ms
+            if (displayPrices.value.isFromFallback) {
+                refreshRates(force = false)
+            }
+        }
+    }
+
+    fun confirmConvertAlertsToCurrentCurrency() {
+        viewModelScope.launch {
+            repository.convertAllAlertsToCurrency(currency.value)
+            prefsRepo.clearPendingAlertConversionPrompt()
+        }
+    }
+
+    fun dismissAlertConversionPrompt() {
+        viewModelScope.launch {
+            prefsRepo.clearPendingAlertConversionPrompt()
+        }
     }
 
     fun setLanguage(newLanguage: String) {
-        val tag = com.goldsilver.livecalc.util.getLanguageTag(newLanguage)
+        val tag = LocalizedContextProvider.normalizeTag(newLanguage)
+        viewModelScope.launch {
+            prefsRepo.setLanguageTag(tag)
+            com.goldsilver.livecalc.background.NotificationHelper.refreshNotificationChannel(app, tag)
+        }
         val currentLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
         val currentTag = if (!currentLocales.isEmpty) currentLocales.get(0)?.language else null
+        if (currentTag != tag) {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+                androidx.core.os.LocaleListCompat.forLanguageTags(tag)
+            )
+        }
+    }
 
-        // Prevent redundant calls if locale is already active
-        if (currentTag == tag) return
-
-        language.value = newLanguage
-        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
-            androidx.core.os.LocaleListCompat.forLanguageTags(tag)
-        )
+    fun syncLanguageFromSystemLocales() {
+        val appLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+        if (appLocales.isEmpty) return
+        val rawTag = appLocales.get(0)?.language ?: return
+        val normalizedTag = com.goldsilver.livecalc.data.preferences.UserPreferencesRepository.normalizeLanguageTag(rawTag)
+        if (prefsRepo.userPrefs.value.languageTag != normalizedTag) {
+            viewModelScope.launch {
+                prefsRepo.setLanguageTag(normalizedTag)
+            }
+        }
     }
 
     fun setNotificationsEnabled(enabled: Boolean) {
-        isNotificationsEnabled.value = enabled
-        sharedPrefs.edit().putBoolean("notifications_enabled", enabled).apply()
+        viewModelScope.launch {
+            prefsRepo.setAlertsEnabled(enabled)
+        }
         if (enabled) {
             com.goldsilver.livecalc.background.BootReceiver.scheduleBackgroundWork(app)
         } else {
@@ -484,22 +726,20 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun setDarkMode(enabled: Boolean) {
-        isDarkMode.value = enabled
-        isSystemDarkThemeGlobal = enabled
-        sharedPrefs.edit().putBoolean("dark_mode", enabled).apply()
         val newTheme = if (enabled) "Night" else "Ivory"
-        backgroundTheme.value = newTheme
+        isSystemDarkThemeGlobal = enabled
         selectedThemeGlobal = newTheme
-        sharedPrefs.edit().putString("background_theme", newTheme).apply()
+        viewModelScope.launch {
+            prefsRepo.setDarkMode(enabled)
+        }
     }
 
     fun setBackgroundTheme(newTheme: String, activity: android.app.Activity? = null) {
-        backgroundTheme.value = newTheme
         selectedThemeGlobal = newTheme
         isSystemDarkThemeGlobal = (newTheme == "Night")
-        isDarkMode.value = (newTheme == "Night")
-        sharedPrefs.edit().putString("background_theme", newTheme).apply()
-        sharedPrefs.edit().putBoolean("dark_mode", newTheme == "Night").apply()
+        viewModelScope.launch {
+            prefsRepo.setBackgroundTheme(newTheme)
+        }
 
         if (activity != null) {
             com.goldsilver.livecalc.util.ThemeTransition.applyThemeToWindow(activity, newTheme)
@@ -507,35 +747,39 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun setShareHearGoldUnit(unit: ShareHearGoldUnit) {
-        shareHearGoldUnit.value = unit
-        sharedPrefs.edit().putString("share_hear_gold_unit", unit.prefValue).apply()
+        viewModelScope.launch {
+            prefsRepo.setGoldUnit(unit)
+        }
     }
 
     fun setShareHearSilverUnit(unit: ShareHearSilverUnit) {
-        shareHearSilverUnit.value = unit
-        sharedPrefs.edit().putString("share_hear_silver_unit", unit.prefValue).apply()
+        viewModelScope.launch {
+            prefsRepo.setSilverUnit(unit)
+        }
     }
 
     fun setPremium(premium: Boolean) {
         isPremium.value = true
-        sharedPrefs.edit().putBoolean("premium_unlocked", true).apply()
     }
 
     fun setFirebaseDatabaseUrl(url: String) {
-        firebaseDatabaseUrl.value = url
         repository.firebaseDatabaseUrl = url
-        sharedPrefs.edit().putString("firebase_db_url", url).apply()
-        // Refresh rates with new database endpoint
-        refreshRates(force = false)
+        viewModelScope.launch {
+            prefsRepo.setFirebaseDatabaseUrl(url)
+            // Refresh rates with new database endpoint
+            refreshRates(force = false)
+        }
     }
 
     // Alerts operations
     fun addAlert(metal: String, targetPrice: Double, condition: String) {
+        val activeCurrency = currency.value
         viewModelScope.launch {
             val alert = AlertEntity(
                 metal = metal,
                 targetPrice = targetPrice,
-                condition = condition
+                condition = condition,
+                currencyCode = activeCurrency
             )
             repository.insertAlert(alert)
         }
@@ -601,11 +845,13 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
     private fun withPrecomputedDisplayFields(
         state: CalculatorUiState,
         curr: String = currency.value,
-        rateEntity: RateEntity? = latestRate.value
+        rateEntity: RateEntity? = latestRate.value,
+        languageTag: String = userPrefs.value.languageTag
     ): CalculatorUiState {
-        val symbol = CurrencyFormatter.getCurrencySymbol(curr).trim()
+        val fmt = LocaleFormatters.forTagAndCurrency(languageTag, curr)
+        val symbol = fmt.currencySymbol.trim()
         val liveRate = resolveLiveRatePerGram(state.metal, state.selectedPurity, curr, rateEntity)
-        val formattedLive = MetalCalculator.formatMoneyNumber(liveRate, curr)
+        val formattedLive = MetalCalculator.formatMoneyNumber(liveRate, curr, fmt)
         val displayedRate = if (state.isCustomRate && state.customRateInput.isNotBlank()) {
             state.customRateInput
         } else {
@@ -619,13 +865,13 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
             val makingRate = MetalCalculator.parseDecimalInput(state.makingChargeInput) ?: BigDecimal.ZERO
             val weightValue = MetalCalculator.parseDecimalInput(state.weightInput) ?: BigDecimal.ZERO
             val previewTotal = PriceCalculator.calculatePerUnitMaking(makingRate, weightValue)
-            previewRateStr = MetalCalculator.formatMoneyTrimZeros(makingRate, curr)
+            previewRateStr = MetalCalculator.formatMoneyTrimZeros(makingRate, curr, fmt)
             previewWeightStr = PriceCalculator.formatCleanNumber(weightValue)
-            previewTotalStr = MetalCalculator.formatMoneyTrimZeros(previewTotal, curr)
+            previewTotalStr = MetalCalculator.formatMoneyTrimZeros(previewTotal, curr, fmt)
         } else {
-            previewRateStr = "${symbol}0"
-            previewWeightStr = "0"
-            previewTotalStr = "${symbol}0"
+            previewRateStr = fmt.formatCurrency(BigDecimal.ZERO, decimals = 0)
+            previewWeightStr = fmt.formatNumber(BigDecimal.ZERO, minDecimals = 0, maxDecimals = 0)
+            previewTotalStr = fmt.formatCurrency(BigDecimal.ZERO, decimals = 0)
         }
 
         return state.copy(
@@ -734,10 +980,12 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
         }
 
         val resolvedPurity = initialPurity.ifBlank { defaultPurityFor(metal) }
+        val defaultTaxText = TaxConfig.forCurrency(currency.value).defaultPercentText
         calculatorFlowFor(metal).value = withPrecomputedDisplayFields(
             CalculatorUiState(
                 metal = metal,
-                selectedPurity = resolvedPurity
+                selectedPurity = resolvedPurity,
+                gstInput = defaultTaxText
             )
         )
     }
@@ -975,18 +1223,15 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
             return null
         }
 
-        val useCustom = parsedCustom != null &&
-            parsedCustom > BigDecimal.ZERO &&
-            parsedCustom.setScale(2, RoundingMode.HALF_UP).compareTo(liveScaled) != 0
-
-        val effectiveRate = if (useCustom) {
-            parsedCustom!!.setScale(2, RoundingMode.HALF_UP)
-        } else {
-            liveScaled
+        val customPositive = parsedCustom?.takeIf {
+            it > BigDecimal.ZERO && it.setScale(2, RoundingMode.HALF_UP).compareTo(liveScaled) != 0
         }
+        val effectiveRate = customPositive?.setScale(2, RoundingMode.HALF_UP) ?: liveScaled
         if (effectiveRate <= BigDecimal.ZERO) {
             return null
         }
+
+        val useCustom = customPositive != null
 
         val parsedMaking = if (state.makingChargeInput.isBlank()) {
             BigDecimal.ZERO
@@ -1003,6 +1248,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
         }
         if (parsedGst < BigDecimal.ZERO) return null
 
+        val fmt = LocaleFormatters.forTagAndCurrency(userPrefs.value.languageTag, currencyCode)
         val result = PriceCalculator.calculate(
             metal = state.metal,
             purityCode = state.selectedPurity,
@@ -1013,7 +1259,8 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
             makingChargeInput = parsedMaking,
             isMakingPercentage = state.isPercentageCharge,
             gstPercent = parsedGst,
-            currency = currencyCode
+            currency = currencyCode,
+            localeFormatters = fmt
         )
         return ComputedCalculation(result, useCustom, effectiveRate)
     }
@@ -1117,10 +1364,12 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
 
     fun resetCalculator(metal: MetalType) {
         cancelCalculatorJobs(metal)
+        val defaultTaxText = TaxConfig.forCurrency(currency.value).defaultPercentText
         calculatorFlowFor(metal).value = withPrecomputedDisplayFields(
             CalculatorUiState(
                 metal = metal,
-                selectedPurity = defaultPurityFor(metal)
+                selectedPurity = defaultPurityFor(metal),
+                gstInput = defaultTaxText
             )
         )
     }
@@ -1205,9 +1454,10 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
 
     /** Starts the OTA APK download. Call when user taps "Download & Install". */
     fun startOtaDownload() {
+        val localizedCtx = LocalizedContextProvider.createLocalizedContext(app, userPrefs.value.languageTag)
         val url = _apkDownloadUrl.value
         if (url.isBlank()) {
-            _otaError.value = "No download URL configured. Please try updating via the Play Store."
+            _otaError.value = localizedCtx.getString(R.string.ota_error_no_url)
             _otaState.value = OtaState.ERROR
             return
         }
@@ -1225,7 +1475,13 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
             when (result) {
                 is OtaResult.Success -> _otaState.value = OtaState.READY
                 is OtaResult.Error -> {
-                    _otaError.value = result.message
+                    val activeLocalized = LocalizedContextProvider.createLocalizedContext(app, userPrefs.value.languageTag)
+                    _otaError.value = when (result.code) {
+                        OtaErrorCode.HTTP_ERROR -> activeLocalized.getString(R.string.ota_error_http_fmt, result.httpCode ?: 0)
+                        OtaErrorCode.EMPTY_BODY -> activeLocalized.getString(R.string.ota_error_empty_body)
+                        OtaErrorCode.NETWORK_OR_UNKNOWN -> result.detail?.takeIf { it.isNotBlank() }
+                            ?: activeLocalized.getString(R.string.ota_error_unknown)
+                    }
                     _otaState.value = OtaState.ERROR
                 }
             }

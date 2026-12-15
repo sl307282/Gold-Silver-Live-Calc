@@ -6,15 +6,27 @@ import android.content.Intent
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.goldsilver.livecalc.GoldSilverApplication
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            val sharedPrefs = context.getSharedPreferences("gold_silver_prefs", Context.MODE_PRIVATE)
-            val isNotificationsEnabled = sharedPrefs.getBoolean("notifications_enabled", true)
-            if (isNotificationsEnabled) {
-                scheduleBackgroundWork(context)
+            val pendingResult = goAsync()
+            val app = context.applicationContext as GoldSilverApplication
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    app.userPrefsRepository.prefsLoaded.first { it }
+                    if (app.userPrefsRepository.userPrefs.value.alertsEnabled) {
+                        scheduleBackgroundWork(context)
+                    }
+                } finally {
+                    pendingResult.finish()
+                }
             }
         }
     }

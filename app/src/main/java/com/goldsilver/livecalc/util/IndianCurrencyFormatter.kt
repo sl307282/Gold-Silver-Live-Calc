@@ -123,4 +123,83 @@ object IndianCurrencyFormatter {
         val clean = cleanInput(input)
         return clean.toDoubleOrNull() ?: 0.0
     }
+
+    /**
+     * Formats raw ASCII digits with Indian grouping (3-2-2) and produces exact
+     * bidirectional cursor offset tables for Compose VisualTransformation.
+     */
+    fun formatIndianDigitsWithMapping(rawDigits: String): IndianFormattedMapping {
+        if (rawDigits.length <= 3) {
+            val identity = IntArray(rawDigits.length + 1) { it }
+            return IndianFormattedMapping(rawDigits, identity, identity)
+        }
+
+        val sb = StringBuilder(rawDigits.length + rawDigits.length / 2)
+        val origToTrans = IntArray(rawDigits.length + 1)
+        val transToOrig = mutableListOf<Int>()
+
+        for (i in rawDigits.indices) {
+            origToTrans[i] = sb.length
+            transToOrig.add(i)
+            sb.append(rawDigits[i])
+
+            val remRight = rawDigits.length - 1 - i
+            if (remRight >= 3 && (remRight == 3 || (remRight - 3) % 2 == 0)) {
+                transToOrig.add(i + 1)
+                sb.append(',')
+            }
+        }
+        origToTrans[rawDigits.length] = sb.length
+        transToOrig.add(rawDigits.length)
+
+        return IndianFormattedMapping(
+            formattedText = sb.toString(),
+            originalToTransformed = origToTrans,
+            transformedToOriginal = transToOrig.toIntArray()
+        )
+    }
+
+    /**
+     * Formats raw ASCII digits with an optional single decimal portion (e.g. "142500.50")
+     * using Indian 3-2-2 grouping on the integer part and exact bidirectional offset tables.
+     */
+    fun formatIndianDecimalInputWithMapping(rawInput: String): IndianFormattedMapping {
+        val dotIndex = rawInput.indexOf('.')
+        if (dotIndex < 0) {
+            return formatIndianDigitsWithMapping(rawInput)
+        }
+        val intPart = rawInput.substring(0, dotIndex)
+        val tailPart = rawInput.substring(dotIndex) // includes '.' and fractional digits
+        val intMapping = formatIndianDigitsWithMapping(intPart)
+
+        val formattedText = intMapping.formattedText + tailPart
+        val origToTrans = IntArray(rawInput.length + 1)
+        for (i in 0..intPart.length) {
+            origToTrans[i] = intMapping.originalToTransformed[i]
+        }
+        val intFmtLen = intMapping.formattedText.length
+        for (i in 1..tailPart.length) {
+            origToTrans[intPart.length + i] = intFmtLen + i
+        }
+
+        val transToOrig = IntArray(formattedText.length + 1)
+        for (i in 0..intFmtLen) {
+            transToOrig[i] = intMapping.transformedToOriginal[i]
+        }
+        for (i in 1..tailPart.length) {
+            transToOrig[intFmtLen + i] = intPart.length + i
+        }
+
+        return IndianFormattedMapping(
+            formattedText = formattedText,
+            originalToTransformed = origToTrans,
+            transformedToOriginal = transToOrig
+        )
+    }
 }
+
+data class IndianFormattedMapping(
+    val formattedText: String,
+    val originalToTransformed: IntArray,
+    val transformedToOriginal: IntArray
+)

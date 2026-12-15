@@ -10,6 +10,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
@@ -28,12 +30,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.theme.DarkSurface
 import com.goldsilver.livecalc.ui.theme.GoldPrimary
-import com.goldsilver.livecalc.util.LocalAppStrings
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.WindowInsetsSides
 import com.goldsilver.livecalc.ui.theme.isSystemDarkThemeGlobal
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -51,7 +55,8 @@ val LocalTabReselectFlow = staticCompositionLocalOf<MutableSharedFlow<String>> {
 data class NavItem(
     val route: String,
     val title: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val unselectedIcon: ImageVector = icon
 )
 
 @Composable
@@ -117,13 +122,11 @@ private fun CustomBottomNavigationContent(
     modifier: Modifier = Modifier,
     backgroundAlpha: Float = 1f
 ) {
-    val strings = LocalAppStrings.current
-
     val items = listOf(
-        NavItem("dashboard", strings.tabRates, Icons.Default.Home),
-        NavItem("charts", strings.tabTrends, Icons.AutoMirrored.Filled.TrendingUp),
-        NavItem("hallmark", strings.tabHallmark, Icons.Default.CheckCircle),
-        NavItem("settings", strings.tabSettings, Icons.Default.Settings)
+        NavItem("dashboard", stringResource(R.string.tab_rates), Icons.Default.Home),
+        NavItem("charts", stringResource(R.string.tab_trends), Icons.AutoMirrored.Filled.TrendingUp),
+        NavItem("tools", stringResource(R.string.tools_tab_title), Icons.Rounded.Apps, Icons.Outlined.Apps),
+        NavItem("settings", stringResource(R.string.tab_settings), Icons.Default.Settings)
     )
 
     // Solid opaque surface so scrolling content never shows through behind the bottom bar
@@ -181,7 +184,7 @@ private fun CustomBottomNavigationContent(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            imageVector = item.icon,
+                            imageVector = if (isSelected) item.icon else item.unselectedIcon,
                             contentDescription = item.title,
                             tint = tintColor,
                             modifier = Modifier
@@ -194,7 +197,9 @@ private fun CustomBottomNavigationContent(
                             color = tintColor,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

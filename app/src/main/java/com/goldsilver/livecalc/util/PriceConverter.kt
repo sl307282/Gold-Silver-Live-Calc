@@ -1,80 +1,103 @@
 package com.goldsilver.livecalc.util
 
 import com.goldsilver.livecalc.data.local.entities.RateEntity
-import java.util.Locale
+import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 
 object PriceConverter {
 
+    private val MC = MathContext.DECIMAL128
+
     /**
-     * Formats an amount with currency symbol/code and optional "/ g" suffix.
-     * e.g. "₹13,777.65 / g" for INR, "$165.60 / g" for USD, "AED 608.20 / g" for AED.
+     * Formats an amount with currency symbol/code and optional "/ g" suffix using [LocaleFormatters].
      */
+    fun format(
+        amount: BigDecimal,
+        formatters: LocaleFormatters,
+        perGram: Boolean = true,
+        perGramSuffix: String = "/g"
+    ): String {
+        val formattedCurrency = formatters.formatCurrency(amount, decimals = 2, isolateRtl = false)
+        return if (perGram) formatters.isolateLtrIfRtl("$formattedCurrency $perGramSuffix") else formatters.isolateLtrIfRtl(formattedCurrency)
+    }
+
     fun format(amount: Double, currency: String, perGram: Boolean = true): String {
-        val formattedCurrency = CurrencyFormatter.formatCurrency(amount, currency)
-        return if (perGram) "$formattedCurrency / g" else formattedCurrency
+        val fmt = LocaleFormatters.forTagAndCurrency("en", currency)
+        return format(BigDecimal.valueOf(amount), fmt, perGram, "/ g")
     }
 
-    /**
-     * Formats an amount with currency symbol and localized digit grouping.
-     * e.g. "₹423.10", "$5.20", "AED 18.50"
-     */
     fun formatAmount(amount: Double, currency: String): String {
-        return CurrencyFormatter.formatCurrency(amount, currency)
+        return LocaleFormatters.forTagAndCurrency("en", currency).formatCurrency(amount, 2)
     }
 
-    /**
-     * Formats the absolute value of an amount with currency symbol.
-     * e.g. formatAbsolute(-423.10, "INR") -> "₹423.10"
-     */
     fun formatAbsolute(amount: Double, currency: String): String {
-        return CurrencyFormatter.formatCurrency(kotlin.math.abs(amount), currency)
+        return LocaleFormatters.forTagAndCurrency("en", currency).formatCurrency(kotlin.math.abs(amount), 2)
     }
 
     /**
-     * Converts a USD rate entity to targetCurrency at today's FX rate.
-     * FX Ratio = todayTargetRate / todayUsdRate
+     * Converts a historical rate entity (typically USD) to targetCurrency at today's FX ratio
+     * using pure BigDecimal ratio math rounded HALF_UP to 2 decimals.
      */
     fun convertRateEntityAtTodayFx(
         rate: RateEntity,
         fromCurrency: String = "USD",
         toCurrency: String
     ): RateEntity {
-        val from = fromCurrency.trim().uppercase(Locale.US)
-        val to = toCurrency.trim().uppercase(Locale.US)
+        val from = CurrencyFormatter.normalizeDisplayCurrency(fromCurrency)
+        val to = CurrencyFormatter.normalizeDisplayCurrency(toCurrency)
         if (from == to) return rate
 
-        val goldRatio = CurrencyConverter.getGoldRate(to) / CurrencyConverter.getGoldRate(from)
-        val silverRatio = CurrencyConverter.getSilverRate(to) / CurrencyConverter.getSilverRate(from)
+        val goldRatio = CurrencyConverter.getGoldRateDecimal(to)
+            .divide(CurrencyConverter.getGoldRateDecimal(from), MC)
+        val silverRatio = CurrencyConverter.getSilverRateDecimal(to)
+            .divide(CurrencyConverter.getSilverRateDecimal(from), MC)
+
+        fun scaleGold(v: Double): Double =
+            BigDecimal.valueOf(v).multiply(goldRatio, MC).setScale(2, RoundingMode.HALF_UP).toDouble()
+
+        fun scaleSilver(v: Double): Double =
+            BigDecimal.valueOf(v).multiply(silverRatio, MC).setScale(2, RoundingMode.HALF_UP).toDouble()
 
         return rate.copy(
             currency = to,
-            goldPrice24k = rate.goldPrice24k * goldRatio,
-            goldPrice22k = rate.goldPrice22k * goldRatio,
-            goldPrice18k = rate.goldPrice18k * goldRatio,
-            goldPrice14k = rate.goldPrice14k * goldRatio,
-            silverPrice = rate.silverPrice * silverRatio,
-            prevTradingDayGoldPrice = rate.prevTradingDayGoldPrice?.times(goldRatio),
-            prevTradingDaySilverPrice = rate.prevTradingDaySilverPrice?.times(silverRatio)
+            goldPrice24k = scaleGold(rate.goldPrice24k),
+            goldPrice22k = scaleGold(rate.goldPrice22k),
+            goldPrice18k = scaleGold(rate.goldPrice18k),
+            goldPrice14k = scaleGold(rate.goldPrice14k),
+            silverPrice = scaleSilver(rate.silverPrice),
+            prevTradingDayGoldPrice = rate.prevTradingDayGoldPrice?.let(::scaleGold),
+            prevTradingDaySilverPrice = rate.prevTradingDaySilverPrice?.let(::scaleSilver)
         )
     }
 
     /**
-     * Converts a single price amount between currencies at today's rate.
+     * Converts a single price amount between currencies at today's FX rate in BigDecimal.
      */
+    fun convertAmountAtTodayFx(
+        amount: BigDecimal,
+        fromCurrency: String = "USD",
+        toCurrency: String,
+        isGold: Boolean = true
+    ): BigDecimal {
+        val from = CurrencyFormatter.normalizeDisplayCurrency(fromCurrency)
+        val to = CurrencyFormatter.normalizeDisplayCurrency(toCurrency)
+        if (from == to || amount <= BigDecimal.ZERO) return amount.setScale(2, RoundingMode.HALF_UP)
+        val ratio = if (isGold) {
+            CurrencyConverter.getGoldRateDecimal(to).divide(CurrencyConverter.getGoldRateDecimal(from), MC)
+        } else {
+            CurrencyConverter.getSilverRateDecimal(to).divide(CurrencyConverter.getSilverRateDecimal(from), MC)
+        }
+        return amount.multiply(ratio, MC).setScale(2, RoundingMode.HALF_UP)
+    }
+
     fun convertAmountAtTodayFx(
         amount: Double,
         fromCurrency: String = "USD",
         toCurrency: String,
         isGold: Boolean = true
     ): Double {
-        val from = fromCurrency.trim().uppercase(Locale.US)
-        val to = toCurrency.trim().uppercase(Locale.US)
-        if (from == to || amount <= 0.0) return amount
-        val ratio = if (isGold) {
-            CurrencyConverter.getGoldRate(to) / CurrencyConverter.getGoldRate(from)
-        } else {
-            CurrencyConverter.getSilverRate(to) / CurrencyConverter.getSilverRate(from)
-        }
-        return amount * ratio
+        if (!amount.isFinite() || amount <= 0.0) return amount
+        return convertAmountAtTodayFx(BigDecimal.valueOf(amount), fromCurrency, toCurrency, isGold).toDouble()
     }
 }

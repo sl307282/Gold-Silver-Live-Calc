@@ -1,0 +1,67 @@
+package com.goldsilver.livecalc
+
+import com.goldsilver.livecalc.util.LocaleFormatters
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.math.BigDecimal
+import java.time.ZoneId
+import java.util.Calendar
+import java.util.Locale
+
+class LocaleFormattersTest {
+
+    private fun sampleTimestamp(): Long = Calendar.getInstance().apply {
+        set(2026, Calendar.DECEMBER, 12, 16, 15, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    @Test
+    fun formatCurrency_enforcesLatinDigitsAndCorrectGroupingForAllCurrenciesAndLocales() {
+        val tags = listOf("en", "hi", "gu", "mr", "bn", "pa", "ar")
+        for (tag in tags) {
+            val inrFmt = LocaleFormatters.forTagAndCurrency(tag, "INR")
+            val inrVal = inrFmt.formatCurrency(BigDecimal("129108.70"), decimals = 2, isolateRtl = false)
+            assertEquals("Expected Indian grouping for $tag", "₹1,29,108.70", inrVal)
+
+            val aedFmt = LocaleFormatters.forTagAndCurrency(tag, "AED")
+            val aedVal = aedFmt.formatCurrency(BigDecimal("4576.10"), decimals = 2, isolateRtl = false)
+            assertTrue("Expected AED prefix and 3-digit grouping in $aedVal", aedVal.startsWith("AED ") && aedVal.contains("4,576.10"))
+
+            val usdFmt = LocaleFormatters.forTagAndCurrency(tag, "USD")
+            val usdVal = usdFmt.formatCurrency(BigDecimal("1246.10"), decimals = 2, isolateRtl = false)
+            assertTrue("Expected Latin digits in USD output $usdVal for $tag", usdVal.contains("1,246.10") && usdVal.contains("$"))
+        }
+    }
+
+    @Test
+    fun formatCurrency_isolatesRtlWithLriPdiForArabicOnly() {
+        val arFmt = LocaleFormatters.forTagAndCurrency("ar", "AED")
+        val isolated = arFmt.formatCurrency(BigDecimal("457.61"))
+        assertTrue(arFmt.isRtl)
+        assertTrue(isolated.startsWith("\u2066"))
+        assertTrue(isolated.endsWith("\u2069"))
+
+        val enFmt = LocaleFormatters.forTagAndCurrency("en", "INR")
+        val nonIsolated = enFmt.formatCurrency(BigDecimal("12910.87"))
+        assertFalse(enFmt.isRtl)
+        assertEquals("₹12,910.87", nonIsolated)
+    }
+
+    @Test
+    fun formatDatesAndPercent_produceNonEmptyLocalizedStringsAndReuseCache() {
+        val ts = sampleTimestamp()
+        val f1 = LocaleFormatters.forTagAndCurrency("hi", "INR")
+        val f2 = LocaleFormatters.forTagAndCurrency("hi", "INR")
+        assertTrue(f1 === f2)
+
+        val dateTime = f1.formatDateTimeMedium(ts, ZoneId.of("Asia/Kolkata"))
+        val shortDate = f1.formatShortMonthDay(ts, ZoneId.of("Asia/Kolkata"))
+        val pct = f1.formatPercent(BigDecimal("2.35"), decimals = 2, signed = true, isolateRtl = false)
+
+        assertTrue(dateTime.contains("2026"))
+        assertTrue(shortDate.contains("12"))
+        assertTrue(pct.startsWith("+") && pct.contains("2.35") && pct.contains("%"))
+    }
+}

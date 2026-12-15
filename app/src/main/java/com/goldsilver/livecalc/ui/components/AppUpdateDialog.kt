@@ -19,13 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.theme.*
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
 
 const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.goldsilver.livecalc"
 const val PLAY_STORE_MARKET_URI = "market://details?id=com.goldsilver.livecalc"
@@ -102,7 +105,10 @@ fun AppUpdateDialog(
     onUpdate: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val strings = com.goldsilver.livecalc.util.LocalAppStrings.current
+    val baseLocale = LocalLocaleFormatters.current.baseLocale
+    val updateAvailableText = stringResource(R.string.update_available)
+    val updateNowText = stringResource(R.string.update_now)
+    val laterText = stringResource(R.string.later)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -152,7 +158,7 @@ fun AppUpdateDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.SystemUpdate,
-                            contentDescription = strings.updateAvailable,
+                            contentDescription = updateAvailableText,
                             tint = GoldPrimary,
                             modifier = Modifier.size(30.dp)
                         )
@@ -160,7 +166,7 @@ fun AppUpdateDialog(
 
                     // Title
                     Text(
-                        text = strings.updateAvailable,
+                        text = updateAvailableText,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -170,7 +176,7 @@ fun AppUpdateDialog(
                     // Message
                     Text(
                         text = updateMessage.ifBlank {
-                            strings.newVersionReady
+                            stringResource(R.string.new_version_ready)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFFB0B3C7),
@@ -216,7 +222,7 @@ fun AppUpdateDialog(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = strings.updateNow.uppercase(),
+                                    text = updateNowText.uppercase(baseLocale),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 14.sp,
                                     color = Color(0xFF0D0E15),
@@ -244,7 +250,7 @@ fun AppUpdateDialog(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                         ) {
                             Text(
-                                text = strings.later.uppercase(),
+                                text = laterText.uppercase(baseLocale),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 color = Color(0xFFB0B3C7),

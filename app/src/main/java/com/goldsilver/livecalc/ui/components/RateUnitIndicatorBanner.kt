@@ -42,10 +42,12 @@ fun RateUnitIndicatorBanner(
     val bannerShape = remember { RoundedCornerShape(10.dp) }
     val bannerBorder = remember(goldAccent) { BorderStroke(1.dp, goldAccent.copy(alpha = 0.16f)) }
 
+    val goldUnitText = shareHearGoldShortLabel(goldUnit)
+    val silverUnitText = shareHearSilverLabel(silverUnit)
     val prefixText = stringResource(
         R.string.rate_units_info_prefix_fmt,
-        goldUnit.shortLabel,
-        silverUnit.shortLabel
+        goldUnitText,
+        silverUnitText
     )
     val settingsLabel = stringResource(R.string.rate_units_info_settings)
 

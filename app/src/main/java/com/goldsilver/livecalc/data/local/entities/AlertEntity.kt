@@ -6,9 +6,10 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "price_alerts")
 data class AlertEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val metal: String,        // "GOLD" or "SILVER"
-    val targetPrice: Double,   // Price per gram in selected currency
-    val condition: String,     // "ABOVE" or "BELOW"
+    val metal: String,              // "GOLD" or "SILVER"
+    val targetPrice: Double,        // Price per gram in [currencyCode]
+    val condition: String,          // "ABOVE" or "BELOW"
+    val currencyCode: String = "INR",
     val isActive: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
     val triggeredAt: Long? = null

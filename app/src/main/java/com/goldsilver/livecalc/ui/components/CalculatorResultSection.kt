@@ -1,10 +1,6 @@
 package com.goldsilver.livecalc.ui.components
 
-import android.content.ActivityNotFoundException
-import android.content.ClipData
 import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -105,10 +101,13 @@ import com.goldsilver.livecalc.ui.theme.TextPrimary
 import com.goldsilver.livecalc.ui.theme.TextSecondary
 import com.goldsilver.livecalc.ui.theme.isSystemDarkThemeGlobal
 import com.goldsilver.livecalc.util.CalculationResult
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
 import com.goldsilver.livecalc.util.ShareFormatter
 import com.goldsilver.livecalc.util.ShareReceiptRenderer
+import com.goldsilver.livecalc.util.ShareUtils
+import com.goldsilver.livecalc.util.TaxConfig
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -296,7 +295,12 @@ fun CalculatorMakingChargeSection(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val localeFormatters = LocalLocaleFormatters.current
     val selectedUnit = remember(selectedUnitKey) { WeightUnit.fromKey(selectedUnitKey) }
+    val localizedUnitShort = weightUnitShortLabel(selectedUnit)
+    val zeroNumberText = remember(localeFormatters) {
+        localeFormatters.formatNumber(BigDecimal.ZERO, minDecimals = 0, maxDecimals = 0)
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -323,7 +327,7 @@ fun CalculatorMakingChargeSection(
                             stringResource(
                                 R.string.making_charge_per_unit,
                                 currencySymbol,
-                                selectedUnit.shortLabel
+                                localizedUnitShort
                             )
                         },
                         fontSize = 11.sp,
@@ -332,7 +336,7 @@ fun CalculatorMakingChargeSection(
                 },
                 placeholder = {
                     Text(
-                        text = if (isPercentageCharge) "0" else stringResource(R.string.making_charge_placeholder_rupees),
+                        text = if (isPercentageCharge) zeroNumberText else stringResource(R.string.making_charge_placeholder_rupees),
                         color = TextSecondary.copy(alpha = 0.4f),
                         lineHeight = 20.sp
                     )
@@ -436,7 +440,7 @@ fun CalculatorMakingChargeSection(
                     R.string.making_charge_helper_formula,
                     makingPreviewRate,
                     makingPreviewWeight,
-                    selectedUnit.shortLabel,
+                    localizedUnitShort,
                     makingPreviewTotal
                 ),
                 color = accentColor.copy(alpha = 0.90f),
@@ -469,13 +473,15 @@ fun CalculatorBreakdownCard(
     val cleanMakingPercent = result.cleanMakingInputText
     val cleanPerUnitRate = result.formattedMakingPerUnitRate
     val cleanGst = result.cleanGstPercentText
+    val localizedUnitShort = weightUnitShortLabel(result.unit)
+    val taxConfig = remember(result.currency) { TaxConfig.forCurrency(result.currency) }
 
     val makingLabel = if (result.isMakingPercentage) {
         stringResource(R.string.making_charges_percent_label, cleanMakingPercent)
     } else {
-        stringResource(R.string.making_charges_per_unit_label, cleanPerUnitRate, result.unit.shortLabel)
+        stringResource(R.string.making_charges_per_unit_label, cleanPerUnitRate, localizedUnitShort)
     }
-    val gstLabel = stringResource(R.string.gst_percent_breakdown, cleanGst)
+    val gstLabel = taxBreakdownLabel(taxConfig, cleanGst)
 
     Card(
         modifier = modifier
@@ -607,7 +613,10 @@ fun CalculatorTotalCard(
         animationSpec = tween(200),
         label = "totalCardAlpha"
     )
-    val moneyFormatter = remember(currency) { MetalCalculator.createMoneyFormatter(currency) }
+    val localeFormatters = LocalLocaleFormatters.current
+    val moneyFormatter = remember(currency, localeFormatters) {
+        { value: BigDecimal -> localeFormatters.formatCurrency(value, decimals = 2, isolateRtl = true) }
+    }
 
     var displayedTotal by remember { mutableStateOf(formattedTotal) }
     var previousNumericTotal by remember { mutableStateOf(totalPayable) }
@@ -686,13 +695,21 @@ fun CalculatorTotalCard(
                     }
                 }
 
-                Text(
-                    text = displayedTotal,
-                    color = totalValueColor,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 32.sp,
-                    textAlign = TextAlign.Center
-                )
+                AnimatedContent(
+                    targetState = displayedTotal,
+                    transitionSpec = {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                    },
+                    label = "totalPayableTransition"
+                ) { animatedTotalText ->
+                    Text(
+                        text = animatedTotalText,
+                        color = totalValueColor,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 32.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
                 Text(
                     text = totalPayableLabel,
@@ -843,8 +860,32 @@ fun CalculatorRateUsSection(
     onRateClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AnimatedVisibility(
+    RateAppPromptCard(
         visible = visible && !hasClickedRate,
+        onRateClick = onRateClick,
+        topSpacing = 16.dp,
+        modifier = modifier
+    )
+}
+
+/**
+ * Shared in-app rating prompt card backed by a single persistent preference state across screens.
+ */
+@Composable
+fun RateAppPromptCard(
+    visible: Boolean,
+    onRateClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    topSpacing: Dp = 0.dp,
+    bottomSpacing: Dp = 0.dp,
+    containerColor: Color = DarkSurface,
+    accentColor: Color = GoldPrimary,
+    borderColor: Color = accentColor.copy(alpha = 0.30f),
+    titleColor: Color = TextPrimary,
+    subtitleColor: Color = TextSecondary
+) {
+    AnimatedVisibility(
+        visible = visible,
         enter = fadeIn(tween(250, easing = FastOutSlowInEasing)) +
             expandVertically(tween(250, easing = FastOutSlowInEasing)),
         exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
@@ -852,19 +893,21 @@ fun CalculatorRateUsSection(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Spacer(modifier = Modifier.height(16.dp))
+            if (topSpacing > 0.dp) {
+                Spacer(modifier = Modifier.height(topSpacing))
+            }
 
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .border(
                         width = 1.dp,
-                        color = GoldPrimary.copy(alpha = 0.30f),
+                        color = borderColor,
                         shape = RoundedCornerShape(14.dp)
                     )
                     .clip(RoundedCornerShape(14.dp))
                     .clickable(onClick = onRateClick),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                colors = CardDefaults.cardColors(containerColor = containerColor),
                 shape = RoundedCornerShape(14.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
@@ -879,13 +922,13 @@ fun CalculatorRateUsSection(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(GoldPrimary.copy(alpha = 0.14f)),
+                            .background(accentColor.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
-                            tint = GoldPrimary,
+                            tint = accentColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -896,7 +939,7 @@ fun CalculatorRateUsSection(
                     ) {
                         Text(
                             text = stringResource(R.string.rate_us_card_title),
-                            color = TextPrimary,
+                            color = titleColor,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -908,25 +951,29 @@ fun CalculatorRateUsSection(
                                 Icon(
                                     imageVector = Icons.Default.Star,
                                     contentDescription = null,
-                                    tint = GoldPrimary,
+                                    tint = accentColor,
                                     modifier = Modifier.size(12.dp)
                                 )
                             }
                         }
                         Text(
                             text = stringResource(R.string.rate_us_card_subtitle),
-                            color = TextSecondary,
+                            color = subtitleColor,
                             fontSize = 12.sp
                         )
                     }
 
                     Text(
                         text = stringResource(R.string.rate_us_action),
-                        color = GoldPrimary,
+                        color = accentColor,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
+
+            if (bottomSpacing > 0.dp) {
+                Spacer(modifier = Modifier.height(bottomSpacing))
             }
         }
     }
@@ -1025,35 +1072,17 @@ fun StickyCalculatorRateBar(
  * Builds the formatted share message and branded receipt PNG from [result], then opens the
  * Android share sheet with both the image stream (via FileProvider) and formatted copyable text.
  */
-suspend fun launchShareCalculation(context: Context, result: CalculationResult) {
-    val shareText = ShareFormatter.buildShareText(result, result.metal)
-    val receiptUri = ShareReceiptRenderer.createShareReceiptUri(context, result)
-    val intent = if (receiptUri != null) {
-        Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, receiptUri)
-            putExtra(Intent.EXTRA_TEXT, shareText)
-            clipData = ClipData.newRawUri("", receiptUri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    } else {
-        Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, shareText)
-        }
-    }
-    val chooser = Intent.createChooser(intent, context.getString(R.string.share_calculation_via)).apply {
-        if (receiptUri != null) {
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    }
-    try {
-        context.startActivity(chooser)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(
-            context,
-            context.getString(R.string.no_app_available_to_share),
-            Toast.LENGTH_SHORT
-        ).show()
-    }
+suspend fun launchShareCalculation(
+    context: Context,
+    result: CalculationResult,
+    formatters: com.goldsilver.livecalc.util.LocaleFormatters
+) {
+    val shareText = ShareFormatter.buildShareText(context, result, formatters)
+    val receiptUri = ShareReceiptRenderer.createShareReceiptUri(context, result, formatters)
+    ShareUtils.shareImage(
+        context = context,
+        imageUri = receiptUri,
+        text = shareText,
+        title = context.getString(R.string.share_calculation_via)
+    )
 }

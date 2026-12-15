@@ -11,7 +11,6 @@ import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.components.PurityChipOption
 import com.goldsilver.livecalc.ui.theme.GoldPrimary
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
-import com.goldsilver.livecalc.util.LocalAppStrings
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
 
@@ -22,7 +21,6 @@ fun GoldCalculatorScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val strings = LocalAppStrings.current
     val purityOptions = remember {
         listOf(
             PurityChipOption("24K", "24K"),
@@ -37,7 +35,7 @@ fun GoldCalculatorScreen(
     MetalCalculatorScreenContent(
         viewModel = viewModel,
         metal = MetalType.GOLD,
-        title = strings.goldCalculator,
+        title = stringResource(R.string.gold_calculator),
         accentColor = GoldPrimary,
         puritySectionTitle = stringResource(R.string.purity_karat),
         purityOptions = purityOptions,
@@ -45,7 +43,6 @@ fun GoldCalculatorScreen(
         purityFontSize = 13.sp,
         purityLineHeight = 18.sp,
         purityMaxLines = 1,
-        gstInfoMessage = stringResource(R.string.gst_info_message),
         totalBorderGradientColors = borderColors,
         totalBackgroundGradientColors = bgColors,
         totalBadgeTextColor = Color(0xFF7C5200),

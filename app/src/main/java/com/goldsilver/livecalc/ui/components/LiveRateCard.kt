@@ -2,10 +2,17 @@
 
 package com.goldsilver.livecalc.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -114,6 +121,8 @@ fun FittedBox(
             AlignmentLine.Unspecified
         }
 
+        val isRtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val originX = if (isRtl) 1f else 0f
         layout(
             width = targetWidth,
             height = targetHeight,
@@ -126,7 +135,7 @@ fun FittedBox(
             placeable.placeRelativeWithLayer(0, 0) {
                 scaleX = scale
                 scaleY = scale
-                transformOrigin = TransformOrigin(0f, 0f)
+                transformOrigin = TransformOrigin(originX, 0f)
             }
         }
     }
@@ -208,7 +217,7 @@ fun LiveRateCard(
                 IconButton(onClick = { onConfirmEdit?.invoke() }) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = "Confirm",
+                        contentDescription = stringResource(R.string.cd_confirm_rate),
                         tint = accentColor
                     )
                 }
@@ -223,12 +232,21 @@ fun LiveRateCard(
                 if (isCompact) 1f else 0f
             }
 
-            val resolvedSymbol = remember(currencySymbol, currency) {
+            val localeFormatters = LocalLocaleFormatters.current
+            val resolvedSymbol = remember(currencySymbol, currency, localeFormatters) {
                 when {
                     currencySymbol.isNotBlank() -> currencySymbol
                     currency.isNotBlank() -> CurrencyFormatter.getCurrencySymbol(currency).trim()
-                    else -> ""
+                    else -> localeFormatters.currencySymbol.trim()
                 }
+            }
+            val compactDisplayPrice = remember(resolvedSymbol, price, currency, localeFormatters) {
+                val joined = if (currency.equals("AED", ignoreCase = true)) {
+                    "$resolvedSymbol $price"
+                } else {
+                    "$resolvedSymbol$price"
+                }
+                localeFormatters.isolateLtrIfRtl(joined)
             }
 
             SubcomposeLayout(
@@ -252,7 +270,7 @@ fun LiveRateCard(
                 val compactPlaceable = subcompose("compact_rate") {
                     CompactLiveRateContent(
                         label = label,
-                        compactPriceText = "$resolvedSymbol$price",
+                        compactPriceText = compactDisplayPrice,
                         compactUnitText = compactUnit.ifBlank { unit },
                         accentColor = accentColor,
                         onEditClick = onEditClick
@@ -349,7 +367,7 @@ private fun CompactLiveRateContent(
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Edit Rate",
+                    contentDescription = stringResource(R.string.cd_edit_rate),
                     tint = accentColor,
                     modifier = Modifier.size(18.dp)
                 )
@@ -443,14 +461,22 @@ private fun FullLiveRateContent(
                                 .weight(1f, fill = false)
                                 .alignByBaseline()
                         ) {
-                            Text(
-                                text = price,
-                                color = accentColor,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 26.sp,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            AnimatedContent(
+                                targetState = price,
+                                transitionSpec = {
+                                    fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                                },
+                                label = "liveRatePriceSwap"
+                            ) { animatedPrice ->
+                                Text(
+                                    text = animatedPrice,
+                                    color = accentColor,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 26.sp,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
@@ -468,14 +494,22 @@ private fun FullLiveRateContent(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         FittedBox(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = price,
-                                color = accentColor,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 26.sp,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            AnimatedContent(
+                                targetState = price,
+                                transitionSpec = {
+                                    fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                                },
+                                label = "liveRatePriceWrapSwap"
+                            ) { animatedPrice ->
+                                Text(
+                                    text = animatedPrice,
+                                    color = accentColor,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 26.sp,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                         Text(
                             text = unit,
@@ -497,7 +531,7 @@ private fun FullLiveRateContent(
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Edit Rate",
+                    contentDescription = stringResource(R.string.cd_edit_rate),
                     tint = accentColor,
                     modifier = Modifier.size(22.dp)
                 )

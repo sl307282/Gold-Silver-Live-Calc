@@ -11,7 +11,6 @@ import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.components.PurityChipOption
 import com.goldsilver.livecalc.ui.theme.SilverPrimary
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
-import com.goldsilver.livecalc.util.LocalAppStrings
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
 
@@ -22,7 +21,6 @@ fun SilverCalculatorScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val strings = LocalAppStrings.current
     val fineLabel = stringResource(R.string.purity_fine)
     val sterlingLabel = stringResource(R.string.purity_sterling)
     val coinLabel = stringResource(R.string.purity_coin)
@@ -39,7 +37,7 @@ fun SilverCalculatorScreen(
     MetalCalculatorScreenContent(
         viewModel = viewModel,
         metal = MetalType.SILVER,
-        title = strings.silverCalculator,
+        title = stringResource(R.string.silver_calculator),
         accentColor = SilverPrimary,
         puritySectionTitle = stringResource(R.string.purity_silver),
         purityOptions = purityOptions,
@@ -47,7 +45,6 @@ fun SilverCalculatorScreen(
         purityFontSize = 11.sp,
         purityLineHeight = 15.sp,
         purityMaxLines = 2,
-        gstInfoMessage = stringResource(R.string.gst_info_message_silver),
         totalBorderGradientColors = borderColors,
         totalBackgroundGradientColors = bgColors,
         totalBadgeTextColor = Color(0xFF334155),

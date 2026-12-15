@@ -93,8 +93,9 @@ class PriceCalculatorTest {
             result.metalValue.add(result.makingCharges).add(result.gstAmount)
         )
 
-        val shareText = ShareFormatter.buildShareText(result, MetalType.GOLD)
-        assertTrue(shareText.contains("• Making Charges (₹500/tola): ₹500.00"))
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val shareText = ShareFormatter.buildShareText(result, fmt, testShareTemplates())
+        assertTrue(shareText.contains("• Making Charges (₹500.00 / tola): ₹500.00"))
     }
 
     @Test
@@ -122,8 +123,9 @@ class PriceCalculatorTest {
             result.metalValue.add(result.makingCharges).add(result.gstAmount)
         )
 
-        val shareText = ShareFormatter.buildShareText(result, MetalType.GOLD)
-        assertTrue(shareText.contains("• Making Charges (₹50,000/kg): ₹500.00"))
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val shareText = ShareFormatter.buildShareText(result, fmt, testShareTemplates())
+        assertTrue(shareText.contains("• Making Charges (₹50,000.00 / kg): ₹500.00"))
     }
 
     @Test

@@ -13,14 +13,17 @@ import androidx.compose.ui.unit.sp
 import com.goldsilver.livecalc.ui.theme.AccentGreen
 import com.goldsilver.livecalc.ui.theme.AccentRed
 import com.goldsilver.livecalc.ui.theme.TextMuted
-import java.util.Locale
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 @Composable
 fun PriceChangeIndicator(
     changePercent: Double?,
     modifier: Modifier = Modifier
 ) {
-    if (changePercent == null || changePercent.isNaN() || changePercent.isInfinite()) {
+    val formatters = LocalLocaleFormatters.current
+    if (changePercent == null || !changePercent.isFinite()) {
         Text(
             text = "—",
             color = TextMuted,
@@ -31,19 +34,19 @@ fun PriceChangeIndicator(
         return
     }
 
-    // Format raw percentage to 2 decimals
-    val formattedPercent = String.format(Locale.US, "%.2f", Math.abs(changePercent))
-    val isZero = formattedPercent == "0.00"
+    val absScaled = BigDecimal.valueOf(kotlin.math.abs(changePercent))
+        .setScale(2, RoundingMode.HALF_UP)
+    val isZero = absScaled.compareTo(BigDecimal.ZERO) == 0
 
     if (isZero) {
         Text(
-            text = "0.00%",
+            text = formatters.formatPercent(BigDecimal.ZERO, decimals = 2, signed = false, isolateRtl = true),
             color = TextMuted,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             modifier = modifier
         )
-    } else if (changePercent > 0) {
+    } else if (changePercent > 0.0) {
         Row(
             modifier = modifier,
             verticalAlignment = Alignment.CenterVertically
@@ -56,7 +59,7 @@ fun PriceChangeIndicator(
             )
             Spacer(modifier = Modifier.width(3.dp))
             Text(
-                text = "+$formattedPercent%",
+                text = formatters.formatPercent(absScaled, decimals = 2, signed = true, isolateRtl = true),
                 color = AccentGreen,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -75,7 +78,7 @@ fun PriceChangeIndicator(
             )
             Spacer(modifier = Modifier.width(3.dp))
             Text(
-                text = "$formattedPercent%",
+                text = formatters.formatPercent(absScaled, decimals = 2, signed = false, isolateRtl = true),
                 color = AccentRed,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -83,4 +86,3 @@ fun PriceChangeIndicator(
         }
     }
 }
-

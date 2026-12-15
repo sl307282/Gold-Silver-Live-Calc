@@ -7,6 +7,7 @@ import com.goldsilver.livecalc.data.local.daos.VerificationDao
 import com.goldsilver.livecalc.data.local.entities.AlertEntity
 import com.goldsilver.livecalc.data.local.entities.RateEntity
 import com.goldsilver.livecalc.data.local.entities.VerificationEntity
+import com.goldsilver.livecalc.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -19,7 +20,8 @@ class MetalRepository(
     private val context: Context,
     private val rateDao: RateDao,
     private val alertDao: AlertDao,
-    private val verificationDao: VerificationDao
+    private val verificationDao: VerificationDao,
+    private val userPrefsRepository: UserPreferencesRepository
 ) {
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
     private val okHttpClient = okhttp3.OkHttpClient.Builder()
@@ -29,6 +31,36 @@ class MetalRepository(
 
     var firebaseDatabaseUrl: String = ""
     val apiError = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val priceRepository = PriceRepository(rateDao)
+
+    fun displayPricesFlow(currencyFlow: Flow<String>): Flow<DisplayPrices> =
+        priceRepository.displayPricesFlow(currencyFlow)
+
+    suspend fun countAlertsNotInCurrency(targetCurrency: String): Int = withContext(Dispatchers.IO) {
+        val clean = com.goldsilver.livecalc.util.CurrencyFormatter.normalizeDisplayCurrency(targetCurrency)
+        alertDao.countAlertsNotInCurrency(clean)
+    }
+
+    suspend fun convertAllAlertsToCurrency(targetCurrency: String) = withContext(Dispatchers.IO) {
+        val clean = com.goldsilver.livecalc.util.CurrencyFormatter.normalizeDisplayCurrency(targetCurrency)
+        val toConvert = alertDao.getAlertsNotInCurrency(clean)
+        if (toConvert.isEmpty()) return@withContext
+        val updated = toConvert.map { alert ->
+            val fromCurr = com.goldsilver.livecalc.util.CurrencyFormatter.normalizeDisplayCurrency(alert.currencyCode)
+            val convertedTarget = if (alert.metal == "GOLD") {
+                com.goldsilver.livecalc.util.CurrencyConverter.convertGoldAmount(alert.targetPrice, fromCurr, clean)
+            } else {
+                com.goldsilver.livecalc.util.CurrencyConverter.convertSilverAmount(alert.targetPrice, fromCurr, clean)
+            }
+            alert.copy(
+                targetPrice = java.math.BigDecimal.valueOf(convertedTarget)
+                    .setScale(2, java.math.RoundingMode.HALF_UP)
+                    .toDouble(),
+                currencyCode = clean
+            )
+        }
+        alertDao.updateAlerts(updated)
+    }
 
     fun getLatestRateFlow(): Flow<RateEntity?> = rateDao.getLatestRateFlow()
 
@@ -101,40 +133,38 @@ class MetalRepository(
     suspend fun deleteAlert(alert: AlertEntity) = alertDao.deleteAlert(alert)
     suspend fun deleteAlertById(id: Int) = alertDao.deleteAlertById(id)
 
-    private fun getCurrencySymbol(currencyCode: String): String {
-        return when (currencyCode) {
-            "INR" -> "₹"
-            "USD" -> "$"
-            "EUR" -> "€"
-            "AED" -> "د.إ"
-            "GBP" -> "£"
-            else -> currencyCode
-        }
-    }
-
-    // Check and trigger price alerts
+    // Check and trigger price alerts (each alert evaluated in its own saved currencyCode and notified in user's active locale)
     suspend fun checkAndTriggerAlerts(rate: RateEntity) = withContext(Dispatchers.IO) {
         val activeAlerts = alertDao.getActiveAlerts()
-        val sharedPrefs = context.getSharedPreferences("gold_silver_prefs", Context.MODE_PRIVATE)
-        val isNotificationsEnabled = sharedPrefs.getBoolean("notifications_enabled", true)
-        val currentAppCurrency = sharedPrefs.getString("currency", "INR") ?: "INR"
-        val notificationHelper = com.goldsilver.livecalc.background.NotificationHelper(context)
+        if (activeAlerts.isEmpty()) return@withContext
 
-        val rateInCurrentCurrency = if (rate.currency.equals(currentAppCurrency, ignoreCase = true)) {
-            rate
-        } else {
-            com.goldsilver.livecalc.util.CurrencyConverter.convertRateEntity(rate, currentAppCurrency)
-        }
+        val prefs = userPrefsRepository.userPrefs.value
+        val isNotificationsEnabled = prefs.alertsEnabled
+        val localizedContext = com.goldsilver.livecalc.util.LocalizedContextProvider.createLocalizedContext(
+            context,
+            prefs.languageTag
+        )
+        val notificationHelper = com.goldsilver.livecalc.background.NotificationHelper(localizedContext)
+        val rateCurrency = com.goldsilver.livecalc.util.CurrencyFormatter.normalizeDisplayCurrency(rate.currency)
+        com.goldsilver.livecalc.util.CurrencyConverter.registerRate(rate)
+        val convertedRatesCache = mutableMapOf(rateCurrency to rate)
 
         for (alert in activeAlerts) {
-            val currentPrice = if (alert.metal == "GOLD") rateInCurrentCurrency.goldPrice24k else rateInCurrentCurrency.silverPrice
-            val metalName = if (alert.metal == "GOLD") "${context.getString(R.string.metal_gold)} (24K)" else context.getString(R.string.metal_silver)
-            
-            var isConditionMet = false
-            if (alert.condition == "ABOVE" && currentPrice >= alert.targetPrice) {
-                isConditionMet = true
-            } else if (alert.condition == "BELOW" && currentPrice <= alert.targetPrice) {
-                isConditionMet = true
+            val alertCurrency = com.goldsilver.livecalc.util.CurrencyFormatter.normalizeDisplayCurrency(alert.currencyCode)
+            val effectiveRate = convertedRatesCache.getOrPut(alertCurrency) {
+                com.goldsilver.livecalc.util.CurrencyConverter.convertRateEntity(rate, alertCurrency)
+            }
+            val currentPrice = if (alert.metal == "GOLD") effectiveRate.goldPrice24k else effectiveRate.silverPrice
+            val metalName = if (alert.metal == "GOLD") {
+                localizedContext.getString(R.string.metal_gold_24k_short)
+            } else {
+                localizedContext.getString(R.string.metal_silver)
+            }
+
+            val isConditionMet = when (alert.condition) {
+                "ABOVE" -> currentPrice >= alert.targetPrice
+                "BELOW" -> currentPrice <= alert.targetPrice
+                else -> false
             }
 
             if (isConditionMet) {
@@ -143,30 +173,42 @@ class MetalRepository(
                     val triggeredCal = java.util.Calendar.getInstance().apply { timeInMillis = triggeredTime }
                     val currentCal = java.util.Calendar.getInstance()
                     triggeredCal.get(java.util.Calendar.YEAR) == currentCal.get(java.util.Calendar.YEAR) &&
-                    triggeredCal.get(java.util.Calendar.DAY_OF_YEAR) == currentCal.get(java.util.Calendar.DAY_OF_YEAR)
+                        triggeredCal.get(java.util.Calendar.DAY_OF_YEAR) == currentCal.get(java.util.Calendar.DAY_OF_YEAR)
                 } else {
                     false
                 }
 
                 if (!isAlreadyTriggeredToday) {
-                    // Trigger notification if enabled
                     if (isNotificationsEnabled) {
-                        val formattedPrice = com.goldsilver.livecalc.util.CurrencyFormatter.formatCurrency(currentPrice, currentAppCurrency)
-                        val formattedTarget = com.goldsilver.livecalc.util.CurrencyFormatter.formatCurrency(alert.targetPrice, currentAppCurrency)
+                        val formatters = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency(
+                            prefs.languageTag,
+                            alertCurrency
+                        )
+                        val formattedPrice = formatters.formatCurrency(currentPrice, decimals = 2, isolateRtl = true)
+                        val formattedTarget = formatters.formatCurrency(alert.targetPrice, decimals = 2, isolateRtl = true)
                         val title = if (alert.metal == "GOLD") {
-                            context.getString(R.string.notification_gold_alert_title)
+                            localizedContext.getString(R.string.notification_gold_alert_title)
                         } else {
-                            context.getString(R.string.notification_silver_alert_title)
+                            localizedContext.getString(R.string.notification_silver_alert_title)
                         }
                         val message = if (alert.condition == "ABOVE") {
-                            context.getString(R.string.notification_alert_above_msg, metalName, formattedPrice, formattedTarget)
+                            localizedContext.getString(
+                                R.string.notification_alert_above_msg,
+                                metalName,
+                                formattedPrice,
+                                formattedTarget
+                            )
                         } else {
-                            context.getString(R.string.notification_alert_below_msg, metalName, formattedTarget, formattedPrice)
+                            localizedContext.getString(
+                                R.string.notification_alert_below_msg,
+                                metalName,
+                                formattedTarget,
+                                formattedPrice
+                            )
                         }
                         notificationHelper.showPriceAlertNotification(title, message)
                     }
 
-                    // Mark alert as triggered today, keeping it active for subsequent days
                     alertDao.updateAlert(
                         alert.copy(
                             isActive = true,
@@ -367,7 +409,7 @@ class MetalRepository(
             apiError.value = null
 
             val dbUrl = firebaseDatabaseUrl.trim()
-            val targetCurrency = currency.trim().uppercase(java.util.Locale.US)
+            val targetCurrency = com.goldsilver.livecalc.util.CurrencyFormatter.normalizeDisplayCurrency(currency)
 
             if (dbUrl.isBlank()) {
                 val latestCachedRate = rateDao.getRatesByCurrency(targetCurrency).firstOrNull() ?: rateDao.getLatestRate()
@@ -394,7 +436,7 @@ class MetalRepository(
                             val body = response.body?.string()
                             if (!body.isNullOrBlank() && body != "null") {
                                 val rootObj = JSONObject(body)
-                                val currencies = listOf("INR", "USD", "EUR", "AED", "GBP")
+                                val currencies = com.goldsilver.livecalc.util.CurrencyFormatter.DISPLAY_CURRENCIES
                                 for (c in currencies) {
                                     val currObj = rootObj.optJSONObject(c)
                                     if (currObj != null) {
@@ -475,9 +517,13 @@ class MetalRepository(
             Result.success(finalRate)
         } catch (e: Exception) {
             e.printStackTrace()
-            val errorMsg = e.localizedMessage ?: e.toString()
-            apiError.value = errorMsg
-            val targetCurrency = currency.trim().uppercase(java.util.Locale.US)
+            val prefs = userPrefsRepository.userPrefs.value
+            val localizedContext = com.goldsilver.livecalc.util.LocalizedContextProvider.createLocalizedContext(
+                context,
+                prefs.languageTag
+            )
+            apiError.value = localizedContext.getString(R.string.error_network_fetch_rates)
+            val targetCurrency = com.goldsilver.livecalc.util.CurrencyFormatter.normalizeDisplayCurrency(currency)
             val fallback = rateDao.getRatesByCurrency(targetCurrency).firstOrNull()
                 ?: rateDao.getLatestRate()?.let { com.goldsilver.livecalc.util.CurrencyConverter.convertRateEntity(it, targetCurrency) }
                 ?: com.goldsilver.livecalc.util.CurrencyConverter.getDefaultRateEntity(targetCurrency)
@@ -507,7 +553,7 @@ class MetalRepository(
                 "latest_version_code" to currentCode,
                 "app_version_code" to currentCode,
                 "version_code" to currentCode,
-                "update_message" to "A new version is ready with the latest rates and improvements.",
+                "update_message" to "",
                 "apk_download_url" to ""
             )
             remoteConfig.setDefaultsAsync(defaults)
@@ -611,7 +657,7 @@ class MetalRepository(
             mapOf(
                 "latest_version" to com.goldsilver.livecalc.BuildConfig.VERSION_NAME,
                 "latest_version_code" to com.goldsilver.livecalc.BuildConfig.VERSION_CODE,
-                "update_message" to "A new version is ready with the latest rates and improvements.",
+                "update_message" to "",
                 "apk_download_url" to ""
             )
         }

@@ -53,10 +53,13 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import com.goldsilver.livecalc.data.local.entities.AlertEntity
+import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.util.CurrencyFormatter
-import java.text.SimpleDateFormat
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import com.goldsilver.livecalc.util.LocaleFormatters
+import java.math.BigDecimal
 import java.util.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
@@ -74,7 +77,8 @@ fun PriceAlertsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val strings = com.goldsilver.livecalc.util.LocalAppStrings.current
+    val formatters = LocalLocaleFormatters.current
+    val unitG = stringResource(R.string.unit_short_g)
     val alerts by viewModel.alerts.collectAsStateWithLifecycle()
     val currency by viewModel.currency.collectAsStateWithLifecycle()
     val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
@@ -95,10 +99,9 @@ fun PriceAlertsScreen(
     val effectiveGoldChange = goldChange ?: if (goldDiffAmount != null && prevGoldPrice != null && prevGoldPrice > 0) (goldDiffAmount / prevGoldPrice) * 100.0 else null
     val effectiveSilverChange = silverChange ?: if (silverDiffAmount != null && prevSilverPrice != null && prevSilverPrice > 0) (silverDiffAmount / prevSilverPrice) * 100.0 else null
 
-    val lastUpdatedText = remember(latestRate?.timestamp) {
+    val lastUpdatedText = remember(latestRate?.timestamp, formatters) {
         latestRate?.timestamp?.let { ts ->
-            val sdf = SimpleDateFormat("dd MMM, h:mm a", Locale.getDefault())
-            sdf.format(Date(ts))
+            formatters.isolateLtrIfRtl("${formatters.formatShortMonthDay(ts)}, ${formatters.formatTimeShort(ts)}")
         } ?: "—"
     }
 
@@ -229,7 +232,7 @@ fun PriceAlertsScreen(
             val metalLabel = if (isGold) context.getString(R.string.metal_gold) else context.getString(R.string.metal_silver)
             val selectedCondition = if (isAboveCondition) "ABOVE" else "BELOW"
             val conditionLabel = if (isAboveCondition) context.getString(R.string.rises_above) else context.getString(R.string.falls_below)
-            val formattedPrice = com.goldsilver.livecalc.util.CurrencyFormatter.formatCurrency(price, currency)
+            val formattedPrice = formatters.formatCurrency(price, decimals = 2)
 
             // Check if duplicate alert exists for same metal, target price, and condition
             val isDuplicate = activeAlerts.any { alert ->
@@ -311,7 +314,7 @@ fun PriceAlertsScreen(
                         }
 
                         Text(
-                            text = strings.priceAlertsTitle,
+                            text = stringResource(R.string.price_alerts_title),
                             color = AlertsPrimary,
                             style = MaterialTheme.typography.titleLarge.copy(fontSize = titleFontSize),
                             fontWeight = FontWeight.Bold,
@@ -412,14 +415,16 @@ fun PriceAlertsScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = strings.gold24k,
+                                    text = stringResource(R.string.alerts_gold_24k_label),
                                     color = TextSecondary,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "${currentGoldPrice?.let { CurrencyFormatter.formatCurrency(it, currency) } ?: "—"} / g",
+                                    text = currentGoldPrice?.let {
+                                        formatters.formatRatePerUnit(BigDecimal.valueOf(it), unitG)
+                                    } ?: "—",
                                     color = GoldPrimary,
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontSize = 20.sp,
@@ -431,7 +436,7 @@ fun PriceAlertsScreen(
                                 MetalPriceChangeText(
                                     diffAmount = goldDiffAmount,
                                     changePercent = effectiveGoldChange,
-                                    currency = currency
+                                    formatters = formatters
                                 )
                             }
 
@@ -456,14 +461,16 @@ fun PriceAlertsScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = strings.metalSilver,
+                                    text = stringResource(R.string.metal_silver),
                                     color = TextSecondary,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "${currentSilverPrice?.let { CurrencyFormatter.formatCurrency(it, currency) } ?: "—"} / g",
+                                    text = currentSilverPrice?.let {
+                                        formatters.formatRatePerUnit(BigDecimal.valueOf(it), unitG)
+                                    } ?: "—",
                                     color = if (isSystemDarkThemeGlobal) Color.White else TextPrimary,
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontSize = 20.sp,
@@ -475,7 +482,7 @@ fun PriceAlertsScreen(
                                 MetalPriceChangeText(
                                     diffAmount = silverDiffAmount,
                                     changePercent = effectiveSilverChange,
-                                    currency = currency
+                                    formatters = formatters
                                 )
                             }
                         }
@@ -487,7 +494,7 @@ fun PriceAlertsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "${strings.lastUpdated} • $lastUpdatedText",
+                            text = stringResource(R.string.home_last_updated_fmt, lastUpdatedText),
                             style = MaterialTheme.typography.labelSmall,
                             color = TextMuted
                         )
@@ -525,7 +532,7 @@ fun PriceAlertsScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (isGold) GoldPrimary 
@@ -537,7 +544,8 @@ fun PriceAlertsScreen(
                                                 else (if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.15f)),
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .clickable { isGold = true },
+                                    .clickable { isGold = true }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -561,7 +569,7 @@ fun PriceAlertsScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (!isGold) SilverPrimary 
@@ -573,7 +581,8 @@ fun PriceAlertsScreen(
                                                 else (if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.15f)),
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .clickable { isGold = false },
+                                    .clickable { isGold = false }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -605,7 +614,7 @@ fun PriceAlertsScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (!isAboveCondition) AlertsPrimary 
@@ -617,7 +626,8 @@ fun PriceAlertsScreen(
                                                 else (if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.15f)),
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .clickable { isAboveCondition = false },
+                                    .clickable { isAboveCondition = false }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -641,7 +651,7 @@ fun PriceAlertsScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (isAboveCondition) AlertsPrimary 
@@ -653,7 +663,8 @@ fun PriceAlertsScreen(
                                                 else (if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.15f)),
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .clickable { isAboveCondition = true },
+                                    .clickable { isAboveCondition = true }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -676,9 +687,11 @@ fun PriceAlertsScreen(
                         }
 
                         // Target Price Input
+                        val priceVisualTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
                         OutlinedTextField(
                             value = targetPriceInput,
                             onValueChange = { targetPriceInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatInput(it, currency) },
+                            visualTransformation = priceVisualTransformation,
                             label = { Text(stringResource(R.string.target_price_format, currency)) },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Decimal,
@@ -735,7 +748,7 @@ fun PriceAlertsScreen(
                 items(activeAlerts) { alert ->
                     AlertItem(
                         alert = alert,
-                        currency = currency,
+                        formatters = formatters,
                         onDelete = { viewModel.removeAlert(alert) }
                     )
                 }
@@ -753,7 +766,7 @@ fun PriceAlertsScreen(
             onDismissRequest = { showLimitDialog = false },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Lock, contentDescription = "Lock", tint = AlertsPrimary)
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = AlertsPrimary)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.limit_dialog_title))
                 }
@@ -832,13 +845,16 @@ private data class AlertDialogData(
 @Composable
 fun AlertItem(
     alert: AlertEntity,
-    currency: String,
+    formatters: LocaleFormatters,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val metalName = if (alert.metal == "GOLD") "${stringResource(R.string.metal_gold)} 24K" else stringResource(R.string.metal_silver)
+    val metalName = if (alert.metal == "GOLD") stringResource(R.string.alerts_gold_24k_label) else stringResource(R.string.metal_silver)
     val metalColor = if (alert.metal == "GOLD") GoldPrimary else SilverPrimary
     val conditionSymbol = if (alert.condition == "ABOVE") "≥" else "≤"
+    val alertFormatters = remember(formatters.baseLocale, alert.currencyCode) {
+        LocaleFormatters.forTagAndCurrency(formatters.baseLocale.toLanguageTag(), alert.currencyCode)
+    }
 
     Card(
         modifier = modifier
@@ -872,19 +888,27 @@ fun AlertItem(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "$metalName $conditionSymbol ${com.goldsilver.livecalc.util.CurrencyFormatter.formatCurrency(alert.targetPrice, currency)}",
+                        text = stringResource(
+                            R.string.alerts_target_fmt,
+                            metalName,
+                            conditionSymbol,
+                            alertFormatters.formatCurrency(alert.targetPrice, decimals = 2)
+                        ),
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
-                    
-                    val sdf = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
-                    val createdDate = Date(alert.createdAt)
+
+                    val createdText = formatters.isolateLtrIfRtl(
+                        "${formatters.formatShortMonthDay(alert.createdAt)}, ${formatters.formatTimeShort(alert.createdAt)}"
+                    )
                     val statusText = if (alert.triggeredAt != null) {
-                        val triggeredDate = Date(alert.triggeredAt)
-                        stringResource(R.string.alert_created_and_hit, sdf.format(createdDate), sdf.format(triggeredDate))
+                        val triggeredText = formatters.isolateLtrIfRtl(
+                            "${formatters.formatShortMonthDay(alert.triggeredAt)}, ${formatters.formatTimeShort(alert.triggeredAt)}"
+                        )
+                        stringResource(R.string.alert_created_and_hit, createdText, triggeredText)
                     } else {
-                        stringResource(R.string.alert_created_at, sdf.format(createdDate))
+                        stringResource(R.string.alert_created_at, createdText)
                     }
 
                     Text(
@@ -917,7 +941,7 @@ fun AlertItem(
 private fun MetalPriceChangeText(
     diffAmount: Double?,
     changePercent: Double?,
-    currency: String,
+    formatters: LocaleFormatters,
     modifier: Modifier = Modifier
 ) {
     if (diffAmount != null && changePercent != null) {
@@ -925,11 +949,12 @@ private fun MetalPriceChangeText(
         val isDown = diffAmount < -0.001
         val arrow = if (isUp) "▲" else if (isDown) "▼" else "—"
         val color = if (isUp) Color(0xFF4ADE80) else if (isDown) Color(0xFFFF6B6B) else TextMuted
-        val absDiff = CurrencyFormatter.formatCurrency(Math.abs(diffAmount), currency)
-        val pctStr = String.format(Locale.US, "%.2f", Math.abs(changePercent))
+        val absDiff = formatters.formatCurrency(kotlin.math.abs(diffAmount), decimals = 2, isolateRtl = false)
+        val pctStr = formatters.formatPercent(kotlin.math.abs(changePercent), decimals = 2, isolateRtl = false)
+        val display = stringResource(R.string.alerts_diff_pct_fmt, arrow, absDiff, pctStr)
 
         Text(
-            text = "$arrow $absDiff · $pctStr%",
+            text = formatters.isolateLtrIfRtl(display),
             color = color,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,

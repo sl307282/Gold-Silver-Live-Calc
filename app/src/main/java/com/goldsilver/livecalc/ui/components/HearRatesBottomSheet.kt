@@ -1,13 +1,8 @@
 package com.goldsilver.livecalc.ui.components
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
@@ -42,105 +37,40 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goldsilver.livecalc.GoldSilverApplication
 import com.goldsilver.livecalc.R
+import com.goldsilver.livecalc.audio.RateSpeaker
 import com.goldsilver.livecalc.ui.theme.*
+import com.goldsilver.livecalc.util.LocalizedContextProvider
 import com.goldsilver.livecalc.util.RateSpeechFormatter
 import com.goldsilver.livecalc.util.ShareHearGoldUnit
 import com.goldsilver.livecalc.util.ShareHearSilverUnit
+import com.goldsilver.livecalc.util.ShareUtils
 import com.goldsilver.livecalc.util.SpeechSpeed
-import com.goldsilver.livecalc.util.SpokenRateLine
 import kotlinx.coroutines.delay
-import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
 @Stable
-class PrewarmedTtsHolder {
-    var tts: TextToSpeech? = null
-    var isInitialized: Boolean = false
-    var isFailed: Boolean = false
-    var disposed: Boolean = false
-    private val readyCallbacks = mutableListOf<() -> Unit>()
-
-    fun notifyReady() {
-        val snapshot = readyCallbacks.toList()
-        readyCallbacks.clear()
-        snapshot.forEach { it() }
-    }
-
-    fun whenReady(callback: () -> Unit) {
-        if (isInitialized || isFailed) {
-            callback()
-        } else {
-            readyCallbacks.add(callback)
-        }
-    }
-
-    fun clearCallbacks() {
-        readyCallbacks.clear()
-    }
-}
+class PrewarmedTtsHolder(val rateSpeaker: RateSpeaker?)
 
 /**
- * Lazily pre-warms [TextToSpeech] on the Home screen after its first frame
+ * Lazily pre-warms the application-scoped [RateSpeaker] after the first frame
  * so opening "Hear Rates" never stalls on engine construction/binding.
  */
 @Composable
 fun rememberPrewarmedTtsHolder(): PrewarmedTtsHolder {
     val context = LocalContext.current
-    val holder = remember(context) { PrewarmedTtsHolder() }
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
-
-    DisposableEffect(holder, context) {
-        holder.disposed = false
-        val initRunnable = Runnable {
-            if (holder.disposed || holder.tts != null) return@Runnable
-            val engine = TextToSpeech(context.applicationContext) { status ->
-                mainHandler.post {
-                    if (holder.disposed) return@post
-                    if (status == TextToSpeech.SUCCESS) {
-                        holder.isInitialized = true
-                        holder.isFailed = false
-                    } else {
-                        holder.isInitialized = false
-                        holder.isFailed = true
-                    }
-                    holder.notifyReady()
-                }
-            }
-            if (holder.disposed) {
-                engine.stop()
-                engine.shutdown()
-            } else {
-                holder.tts = engine
-            }
-        }
-        mainHandler.post(initRunnable)
-
-        onDispose {
-            mainHandler.removeCallbacks(initRunnable)
-            holder.disposed = true
-            holder.clearCallbacks()
-            holder.tts?.setOnUtteranceProgressListener(null)
-            holder.tts?.stop()
-            holder.tts?.shutdown()
-            holder.tts = null
-            holder.isInitialized = false
-            holder.isFailed = false
-        }
+    val speaker = remember(context) {
+        (context.applicationContext as? GoldSilverApplication)?.rateSpeaker
     }
-
-    return holder
+    LaunchedEffect(speaker) {
+        speaker?.prewarm()
+    }
+    return remember(speaker) { PrewarmedTtsHolder(speaker) }
 }
-
-private class TtsControllerState(
-    var tts: TextToSpeech? = null,
-    var ownsEngine: Boolean = false,
-    val disposed: AtomicBoolean = AtomicBoolean(false),
-    var sessionId: Int = 0
-)
 
 @Composable
 fun HearRatesBottomSheet(
@@ -156,8 +86,13 @@ fun HearRatesBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val isSheetVisible = LocalRootBottomSheetVisible.current
+
+    val speaker = remember(context, prewarmedTts) {
+        prewarmedTts?.rateSpeaker
+            ?: (context.applicationContext as? GoldSilverApplication)?.rateSpeaker
+            ?: RateSpeaker(context.applicationContext)
+    }
 
     val script = remember(
         gold24kPrice,
@@ -182,180 +117,34 @@ fun HearRatesBottomSheet(
     }
 
     var selectedSpeed by rememberSaveable { mutableStateOf(SpeechSpeed.NORMAL) }
-    var isSpeaking by remember { mutableStateOf(false) }
-    var isTtsReady by remember { mutableStateOf(false) }
-    var isTtsUnavailable by remember { mutableStateOf(false) }
-    var didFallbackToEnglish by remember { mutableStateOf(false) }
-    var activeLineIndex by remember { mutableIntStateOf(-1) }
+    val isSpeaking by speaker.isSpeaking.collectAsStateWithLifecycle()
+    val isTtsReady by speaker.isTtsReady.collectAsStateWithLifecycle()
+    val isTtsUnavailable by speaker.isTtsUnavailable.collectAsStateWithLifecycle()
+    val activeLineIndex by speaker.activeLineIndex.collectAsStateWithLifecycle()
+    val missingVoiceLanguageTag by speaker.missingVoiceLanguageTag.collectAsStateWithLifecycle()
+    val didFallbackToEnglish by speaker.didFallbackToEnglish.collectAsStateWithLifecycle()
     var helpExpanded by rememberSaveable { mutableStateOf(false) }
-
-    val controller = remember { TtsControllerState() }
-    val currentScript by rememberUpdatedState(script)
-    val currentDidFallback by rememberUpdatedState(didFallbackToEnglish)
-    val currentSpeed by rememberUpdatedState(selectedSpeed)
-
-    fun speakFrom(startIndex: Int, speed: SpeechSpeed) {
-        val tts = controller.tts ?: return
-        if (controller.disposed.get() || !isTtsReady) return
-
-        val spokenLines: List<SpokenRateLine> = if (currentDidFallback) {
-            currentScript.englishFallbackLines
-        } else {
-            currentScript.lines
-        }
-        val clampedStart = startIndex.coerceIn(0, (spokenLines.size - 1).coerceAtLeast(0))
-
-        controller.sessionId += 1
-        val session = controller.sessionId
-
-        tts.setSpeechRate(speed.rate)
-        isSpeaking = true
-        activeLineIndex = clampedStart
-
-        for (idx in clampedStart until spokenLines.size) {
-            val queueMode = if (idx == clampedStart) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            if (idx == 4 && idx > clampedStart) {
-                tts.playSilentUtterance(250L, TextToSpeech.QUEUE_ADD, "rate_${session}_pause_$idx")
-            }
-            val utteranceId = "rate_${session}_line_$idx"
-            tts.speak(spokenLines[idx].text, queueMode, null, utteranceId)
-        }
-    }
-
-    fun stopSpeaking() {
-        controller.sessionId += 1
-        controller.tts?.stop()
-        isSpeaking = false
-        activeLineIndex = -1
-    }
 
     LaunchedEffect(isSheetVisible) {
         if (!isSheetVisible) {
-            stopSpeaking()
+            speaker.stop()
         }
     }
 
-    DisposableEffect(context, script.languageTag, prewarmedTts) {
-        controller.disposed.set(false)
-        controller.ownsEngine = false
-        isTtsReady = false
-        isTtsUnavailable = false
-        didFallbackToEnglish = false
-        activeLineIndex = -1
-        isSpeaking = false
-
+    DisposableEffect(speaker) {
         onDispose {
-            controller.disposed.set(true)
-            controller.sessionId += 1
-            controller.tts?.setOnUtteranceProgressListener(null)
-            controller.tts?.stop()
-            if (controller.ownsEngine) {
-                controller.tts?.shutdown()
-            }
-            controller.tts = null
-            controller.ownsEngine = false
+            speaker.stop()
         }
     }
 
     // Defer tts.speak(...) briefly so the sheet slide-up completes its opening frames uninterrupted.
-    LaunchedEffect(context, script.languageTag, prewarmedTts) {
+    LaunchedEffect(speaker, script) {
         delay(180L)
-        if (controller.disposed.get()) return@LaunchedEffect
+        speaker.startSession(script = script, speed = selectedSpeed, autoPlayIfAvailable = true)
+    }
 
-        fun attachAndStart(engine: TextToSpeech) {
-            if (controller.disposed.get()) return
-            val localeResult = resolveAndApplyTtsLocale(engine, currentScript.targetTtsLocale)
-            didFallbackToEnglish = localeResult.fellBackToEnglish && currentScript.languageTag != "en"
-            if (didFallbackToEnglish) {
-                helpExpanded = true
-            }
-
-            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) {
-                    val parsed = parseUtteranceId(utteranceId) ?: return
-                    val (session, lineIdx) = parsed
-                    mainHandler.post {
-                        if (controller.disposed.get() || session != controller.sessionId) return@post
-                        activeLineIndex = lineIdx
-                        isSpeaking = true
-                    }
-                }
-
-                override fun onDone(utteranceId: String?) {
-                    val parsed = parseUtteranceId(utteranceId) ?: return
-                    val (session, lineIdx) = parsed
-                    val lastIdx = currentScript.lines.lastIndex
-                    mainHandler.post {
-                        if (controller.disposed.get() || session != controller.sessionId) return@post
-                        if (lineIdx >= lastIdx) {
-                            isSpeaking = false
-                            activeLineIndex = -1
-                        }
-                    }
-                }
-
-                @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) {
-                    val parsed = parseUtteranceId(utteranceId) ?: return
-                    val (session, _) = parsed
-                    mainHandler.post {
-                        if (controller.disposed.get() || session != controller.sessionId) return@post
-                        isSpeaking = false
-                        activeLineIndex = -1
-                    }
-                }
-
-                override fun onError(utteranceId: String?, errorCode: Int) {
-                    val parsed = parseUtteranceId(utteranceId) ?: return
-                    val (session, _) = parsed
-                    mainHandler.post {
-                        if (controller.disposed.get() || session != controller.sessionId) return@post
-                        isSpeaking = false
-                        activeLineIndex = -1
-                    }
-                }
-            })
-
-            isTtsReady = true
-            speakFrom(startIndex = 0, speed = currentSpeed)
-        }
-
-        if (prewarmedTts != null) {
-            prewarmedTts.whenReady {
-                if (controller.disposed.get()) return@whenReady
-                val engine = prewarmedTts.tts
-                if (prewarmedTts.isFailed || engine == null) {
-                    isTtsUnavailable = true
-                    isSpeaking = false
-                    helpExpanded = true
-                    return@whenReady
-                }
-                controller.tts = engine
-                controller.ownsEngine = false
-                attachAndStart(engine)
-            }
-        } else {
-            val tts = TextToSpeech(context.applicationContext) { status ->
-                mainHandler.post {
-                    if (controller.disposed.get()) return@post
-                    val engine = controller.tts ?: return@post
-                    if (status != TextToSpeech.SUCCESS) {
-                        isTtsUnavailable = true
-                        isSpeaking = false
-                        helpExpanded = true
-                        return@post
-                    }
-                    attachAndStart(engine)
-                }
-            }
-            if (controller.disposed.get()) {
-                tts.stop()
-                tts.shutdown()
-            } else {
-                controller.tts = tts
-                controller.ownsEngine = true
-            }
-        }
+    val displayedLines = remember(script, didFallbackToEnglish) {
+        if (didFallbackToEnglish) script.englishFallbackLines else script.lines
     }
 
     val cardSurfaceColor = if (isSystemDarkThemeGlobal) Color(0xFF1C1B20) else DarkSurface
@@ -386,7 +175,7 @@ fun HearRatesBottomSheet(
 
     GoldElevatedModalBottomSheet(
         onDismiss = {
-            stopSpeaking()
+            speaker.stop()
             onDismiss()
         },
         contentSpacing = 14.dp,
@@ -405,7 +194,6 @@ fun HearRatesBottomSheet(
                     modifier = Modifier.weight(1f, fill = false)
                 )
 
-                // "Speaking..." / "Paused" status pill
                 Row(
                     modifier = Modifier
                         .clip(pillShape)
@@ -442,276 +230,352 @@ fun HearRatesBottomSheet(
             }
         }
     ) {
-        // 2. Original Gold Frequency Wave Visualizer
-            Box(
+        // 1. Gold Frequency Wave Visualizer
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(waveShape)
+                .border(waveBorder, waveShape)
+                .background(cardSurfaceColor)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            GoldEqualizerWave(
+                isSpeaking = isSpeaking,
+                barColor = goldAccent,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+            )
+        }
+
+        // 2. Missing Voice Pack Prompt (Install Voice vs Use English) or Active English Fallback Pill
+        val missingTag = missingVoiceLanguageTag
+        if (missingTag != null) {
+            val langEndonym = LocalizedContextProvider.optionForTag(missingTag).endonym
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(waveShape)
-                    .border(waveBorder, waveShape)
-                    .background(cardSurfaceColor)
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .border(helpCardBorder, waveShape)
+                    .background(goldAccent.copy(alpha = 0.08f))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                GoldEqualizerWave(
-                    isSpeaking = isSpeaking,
-                    barColor = goldAccent,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(34.dp)
+                Text(
+                    text = stringResource(R.string.hear_missing_voice_fmt, langEndonym),
+                    color = goldAccent,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 18.sp
                 )
-            }
-
-            // 2. Read-Only Active Unit Info Note
-            RateUnitIndicatorBanner(
-                goldUnit = goldUnit,
-                silverUnit = silverUnit
-            )
-
-            // 3. Compact Speech Speed Selector (0.85x Slow • 1.0x Normal • 1.15x Fast)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(speedContainerShape)
-                    .border(subtleBorder, speedContainerShape)
-                    .background(recessedSurfaceColor)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                SpeechSpeed.entries.forEach { speed ->
-                    val isSelected = selectedSpeed == speed
-                    val labelRes = when (speed) {
-                        SpeechSpeed.SLOW -> R.string.hear_speed_slow
-                        SpeechSpeed.NORMAL -> R.string.hear_speed_normal
-                        SpeechSpeed.FAST -> R.string.hear_speed_fast
-                    }
-                    Box(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            if (!ShareUtils.startActivitySafe(context, speaker.buildInstallVoiceIntent())) {
+                                openVoiceSettings(context)
+                            }
+                        },
                         modifier = Modifier
                             .weight(1f)
-                            .clip(speedChipShape)
-                            .background(if (isSelected) goldAccent.copy(alpha = 0.18f) else Color.Transparent)
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(
-                                        width = 0.75.dp,
-                                        color = goldAccent.copy(alpha = 0.45f),
-                                        shape = speedChipShape
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .clickable {
-                                if (selectedSpeed != speed) {
-                                    selectedSpeed = speed
-                                    controller.tts?.setSpeechRate(speed.rate)
-                                    if (isSpeaking && isTtsReady) {
-                                        val restartIdx = activeLineIndex.coerceAtLeast(0)
-                                        speakFrom(startIndex = restartIdx, speed = speed)
-                                    }
-                                }
-                            }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
+                            .heightIn(min = 40.dp),
+                        shape = speedContainerShape,
+                        border = helpButtonBorder,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = goldAccent),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = stringResource(labelRes),
-                            color = if (isSelected) goldAccent else secondaryTextColor,
-                            fontSize = 11.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            text = stringResource(R.string.hear_action_install_voice),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Button(
+                        onClick = { speaker.useEnglishFallback() },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 40.dp),
+                        shape = speedContainerShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = goldAccent,
+                            contentColor = Color(0xFF131316)
+                        ),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.hear_action_use_english),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
+        } else if (didFallbackToEnglish) {
+            Text(
+                text = stringResource(R.string.hear_using_english_active),
+                color = goldAccent,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
 
-            // 4. Synchronized Recessed Dark Transcript Container
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(transcriptShape)
-                    .border(subtleBorder, transcriptShape)
-                    .background(recessedSurfaceColor)
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                script.lines.forEach { line ->
-                    val isActive = isSpeaking && activeLineIndex == line.index
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(speedChipShape)
-                            .background(
-                                if (isActive) goldAccent.copy(alpha = 0.14f) else Color.Transparent
-                            )
-                            .clickable(enabled = isTtsReady && !isTtsUnavailable) {
-                                speakFrom(startIndex = line.index, speed = selectedSpeed)
+        // 3. Read-Only Active Unit Info Note
+        RateUnitIndicatorBanner(
+            goldUnit = goldUnit,
+            silverUnit = silverUnit
+        )
+
+        // 4. Compact Speech Speed Selector (0.85x Slow • 1.0x Normal • 1.15x Fast)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(speedContainerShape)
+                .border(subtleBorder, speedContainerShape)
+                .background(recessedSurfaceColor)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            SpeechSpeed.entries.forEach { speed ->
+                val isSelected = selectedSpeed == speed
+                val labelRes = when (speed) {
+                    SpeechSpeed.SLOW -> R.string.hear_speed_slow
+                    SpeechSpeed.NORMAL -> R.string.hear_speed_normal
+                    SpeechSpeed.FAST -> R.string.hear_speed_fast
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(speedChipShape)
+                        .background(if (isSelected) goldAccent.copy(alpha = 0.18f) else Color.Transparent)
+                        .then(
+                            if (isSelected) {
+                                Modifier.border(
+                                    width = 0.75.dp,
+                                    color = goldAccent.copy(alpha = 0.45f),
+                                    shape = speedChipShape
+                                )
+                            } else {
+                                Modifier
                             }
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(3.dp)
-                                .height(16.dp)
-                                .clip(lineIndicatorShape)
-                                .background(if (isActive) goldAccent else Color.Transparent)
                         )
-                        Text(
-                            text = line.text,
-                            color = if (isActive) primaryTextColor else mutedTextColor,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp,
-                            fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                        .clickable {
+                            if (selectedSpeed != speed) {
+                                selectedSpeed = speed
+                                speaker.setSpeed(speed)
+                            }
+                        }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        color = if (isSelected) goldAccent else secondaryTextColor,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
+        }
 
-            // 5. Expandable Audio Help ("Not hearing clearly?")
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+        // 5. Synchronized Recessed Dark Transcript Container
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(transcriptShape)
+                .border(subtleBorder, transcriptShape)
+                .background(recessedSurfaceColor)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            displayedLines.forEach { line ->
+                val isActive = isSpeaking && activeLineIndex == line.index
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { helpExpanded = !helpExpanded }
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(speedChipShape)
+                        .background(
+                            if (isActive) goldAccent.copy(alpha = 0.14f) else Color.Transparent
+                        )
+                        .clickable(enabled = isTtsReady && !isTtsUnavailable && missingVoiceLanguageTag == null) {
+                            speaker.speakFrom(startIndex = line.index, speed = selectedSpeed)
+                        }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(16.dp)
+                            .clip(lineIndicatorShape)
+                            .background(if (isActive) goldAccent else Color.Transparent)
+                    )
+                    Text(
+                        text = line.text,
+                        color = if (isActive) primaryTextColor else mutedTextColor,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // 6. Expandable Audio Help ("Not hearing clearly?")
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { helpExpanded = !helpExpanded }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = null,
+                        tint = goldAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.hear_help_toggle),
+                        color = secondaryTextColor,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = mutedTextColor,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .rotate(chevronRotation)
+                )
+            }
+
+            AnimatedVisibility(visible = helpExpanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(waveShape)
+                        .border(border = helpCardBorder, shape = waveShape)
+                        .background(cardSurfaceColor)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (isTtsUnavailable) {
+                        Text(
+                            text = stringResource(R.string.hear_tts_unavailable),
+                            color = goldAccent,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    } else if (didFallbackToEnglish) {
+                        Text(
+                            text = stringResource(R.string.hear_help_fallback_note),
+                            color = goldAccent,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    Text(
+                        text = stringResource(R.string.hear_help_body),
+                        color = secondaryTextColor,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+
+                    OutlinedButton(
+                        onClick = { openVoiceSettings(context) },
+                        shape = speedContainerShape,
+                        border = helpButtonBorder,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = goldAccent),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                            imageVector = Icons.Rounded.SettingsVoice,
                             contentDescription = null,
-                            tint = goldAccent,
                             modifier = Modifier.size(16.dp)
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.hear_help_toggle),
-                            color = secondaryTextColor,
+                            text = stringResource(R.string.btn_voice_settings),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = mutedTextColor,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .rotate(chevronRotation)
-                    )
-                }
-
-                AnimatedVisibility(visible = helpExpanded) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(waveShape)
-                            .border(
-                                border = helpCardBorder,
-                                shape = waveShape
-                            )
-                            .background(cardSurfaceColor)
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (isTtsUnavailable) {
-                            Text(
-                                text = stringResource(R.string.hear_tts_unavailable),
-                                color = goldAccent,
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        } else if (didFallbackToEnglish) {
-                            Text(
-                                text = stringResource(R.string.hear_help_fallback_note),
-                                color = goldAccent,
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-
-                        Text(
-                            text = stringResource(R.string.hear_help_body),
-                            color = secondaryTextColor,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp
-                        )
-
-                        OutlinedButton(
-                            onClick = { openVoiceSettings(context) },
-                            shape = speedContainerShape,
-                            border = helpButtonBorder,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = goldAccent),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SettingsVoice,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.btn_voice_settings),
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
                 }
             }
+        }
 
-            // 6. Primary Bottom CTA ("Stop" while speaking, "Listen Again" when stopped/complete)
-            Button(
-                onClick = {
-                    if (isSpeaking) {
-                        stopSpeaking()
-                    } else if (isTtsReady && !isTtsUnavailable) {
-                        speakFrom(startIndex = 0, speed = selectedSpeed)
-                    } else if (isTtsUnavailable) {
+        // 7. Primary Bottom CTA ("Stop" while speaking, "Listen Again" when stopped/complete)
+        Button(
+            onClick = {
+                when {
+                    isSpeaking -> speaker.stop()
+                    isTtsReady && !isTtsUnavailable && missingVoiceLanguageTag == null -> {
+                        speaker.speakFrom(startIndex = 0, speed = selectedSpeed)
+                    }
+                    missingVoiceLanguageTag != null -> {
+                        speaker.useEnglishFallback()
+                    }
+                    isTtsUnavailable -> {
                         openVoiceSettings(context)
                     }
+                }
+            },
+            enabled = isTtsReady || isTtsUnavailable,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            shape = buttonShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFE5C158),
+                contentColor = Color(0xFF131316)
+            )
+        ) {
+            Icon(
+                imageVector = when {
+                    isSpeaking -> Icons.Rounded.Stop
+                    isTtsUnavailable -> Icons.Rounded.SettingsVoice
+                    else -> Icons.Rounded.Replay
                 },
-                enabled = isTtsReady || isTtsUnavailable,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = buttonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFE5C158),
-                    contentColor = Color(0xFF131316)
-                )
-            ) {
-                Icon(
-                    imageVector = when {
-                        isSpeaking -> Icons.Rounded.Stop
-                        isTtsUnavailable -> Icons.Rounded.SettingsVoice
-                        else -> Icons.Rounded.Replay
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = when {
-                        isSpeaking -> stringResource(R.string.btn_stop)
-                        isTtsUnavailable -> stringResource(R.string.btn_voice_settings)
-                        else -> stringResource(R.string.btn_listen_again)
-                    },
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = when {
+                    isSpeaking -> stringResource(R.string.btn_stop)
+                    missingVoiceLanguageTag != null -> stringResource(R.string.hear_action_use_english)
+                    isTtsUnavailable -> stringResource(R.string.btn_voice_settings)
+                    else -> stringResource(R.string.btn_listen_again)
+                },
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 
@@ -769,46 +633,6 @@ private fun GoldEqualizerWave(
     }
 }
 
-private data class LocaleApplyResult(
-    val fellBackToEnglish: Boolean
-)
-
-private fun resolveAndApplyTtsLocale(
-    tts: TextToSpeech,
-    preferredLocale: Locale
-): LocaleApplyResult {
-    val exactStatus = tts.setLanguage(preferredLocale)
-    if (exactStatus >= TextToSpeech.LANG_AVAILABLE) {
-        return LocaleApplyResult(fellBackToEnglish = false)
-    }
-
-    if (preferredLocale.country.isNotBlank()) {
-        val languageOnly = Locale.forLanguageTag(preferredLocale.language)
-        val langOnlyStatus = tts.setLanguage(languageOnly)
-        if (langOnlyStatus >= TextToSpeech.LANG_AVAILABLE) {
-            return LocaleApplyResult(fellBackToEnglish = false)
-        }
-    }
-
-    val indiaEnglishStatus = tts.setLanguage(RateSpeechFormatter.FALLBACK_TTS_LOCALE)
-    if (indiaEnglishStatus >= TextToSpeech.LANG_AVAILABLE) {
-        return LocaleApplyResult(fellBackToEnglish = true)
-    }
-
-    tts.setLanguage(Locale.ENGLISH)
-    return LocaleApplyResult(fellBackToEnglish = true)
-}
-
-private fun parseUtteranceId(utteranceId: String?): Pair<Int, Int>? {
-    if (utteranceId == null || !utteranceId.startsWith("rate_")) return null
-    val marker = "_line_"
-    val markerIdx = utteranceId.indexOf(marker)
-    if (markerIdx <= 5) return null
-    val session = utteranceId.substring(5, markerIdx).toIntOrNull() ?: return null
-    val lineIdx = utteranceId.substring(markerIdx + marker.length).toIntOrNull() ?: return null
-    return session to lineIdx
-}
-
 private fun openVoiceSettings(context: Context) {
     val intents = listOf(
         Intent("com.android.settings.TTS_SETTINGS"),
@@ -816,11 +640,8 @@ private fun openVoiceSettings(context: Context) {
         Intent(Settings.ACTION_SETTINGS)
     )
     for (intent in intents) {
-        try {
-            context.startActivity(intent)
+        if (ShareUtils.startActivitySafe(context, intent)) {
             return
-        } catch (_: ActivityNotFoundException) {
-            // Try fallback settings screen
         }
     }
     Toast.makeText(

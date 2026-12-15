@@ -4,8 +4,11 @@
     <external-cache-path
         name="ota_apk_downloads"
         path="." />
-    <!-- Internal cache directory fallback -->
+    <!-- Internal cache directory fallback & shared receipt PNGs/PDFs -->
     <cache-path
         name="ota_apk_cache"
         path="." />
+    <cache-path
+        name="shared_receipts"
+        path="shared_receipts/" />
 </paths>

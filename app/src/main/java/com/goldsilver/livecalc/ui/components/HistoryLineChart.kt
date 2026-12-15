@@ -16,16 +16,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.theme.*
-import com.goldsilver.livecalc.util.LocalAppStrings
-import com.goldsilver.livecalc.util.PriceConverter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import java.math.BigDecimal
 import kotlin.math.roundToInt
 
 data class HistoryChartPoint(
@@ -47,14 +48,25 @@ fun HistoryLineChart(
     selectedRange: String = "7D",
     showPriceHeader: Boolean = true
 ) {
-    val strings = LocalAppStrings.current
+    val formatters = LocalLocaleFormatters.current
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val unitPerGram = stringResource(R.string.unit_per_gram_short)
+    val todayLabel = stringResource(R.string.today)
+    val lowLabel = stringResource(R.string.low)
+    val highLabel = stringResource(R.string.high)
+    val currentRateLabel = stringResource(R.string.current_rate)
+    val initialRecordLabel = stringResource(R.string.initial_record)
 
     if (points.isEmpty()) {
         Box(
             modifier = modifier.background(DarkSurface, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text(strings.noHistoricalData, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = stringResource(R.string.no_historical_data),
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
         return
     }
@@ -71,7 +83,6 @@ fun HistoryLineChart(
     val graphMin = (minPrice - padding).coerceAtLeast(0.0)
     val graphMax = maxPrice + padding
 
-    // Animation progress
     val animationProgress = remember { Animatable(0f) }
     LaunchedEffect(points, selectedRange) {
         animationProgress.snapTo(0f)
@@ -83,8 +94,20 @@ fun HistoryLineChart(
 
     val lineColor = if (isGold) GoldPrimary else SilverPrimary
     val gradientColor = if (isGold) GoldLight else SilverLight
-
     val textMeasurer = rememberTextMeasurer()
+
+    // Precompute formatted X-axis & full dates outside Canvas draw
+    val precomputedAxisDates = remember(points, formatters, todayLabel) {
+        points.map { pt ->
+            if (pt.isToday) todayLabel else formatters.formatShortMonthDay(pt.timestamp)
+        }
+    }
+    val precomputedFullDates = remember(points, formatters, todayLabel) {
+        points.map { pt ->
+            val medium = formatters.formatDateMedium(pt.timestamp)
+            if (pt.isToday) "$todayLabel • $medium" else medium
+        }
+    }
 
     Column(
         modifier = modifier
@@ -92,34 +115,33 @@ fun HistoryLineChart(
             .padding(16.dp)
     ) {
         if (showPriceHeader) {
-            // High/Low/Current header indicator formatted via PriceConverter
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
                 Column(horizontalAlignment = Alignment.Start) {
-                    Text(strings.low.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                    Text(lowLabel.uppercase(formatters.baseLocale), style = MaterialTheme.typography.labelSmall, color = TextMuted)
                     Text(
-                        text = PriceConverter.format(minPrice, currency, perGram = true),
+                        text = formatters.formatRatePerUnit(BigDecimal.valueOf(minPrice), stringResource(R.string.unit_short_g)),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = AccentRed
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(strings.currentRate.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                    Text(currentRateLabel.uppercase(formatters.baseLocale), style = MaterialTheme.typography.labelSmall, color = TextMuted)
                     Text(
-                        text = PriceConverter.format(displayPrice, currency, perGram = true),
+                        text = formatters.formatRatePerUnit(BigDecimal.valueOf(displayPrice), stringResource(R.string.unit_short_g)),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = lineColor
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(strings.high.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                    Text(highLabel.uppercase(formatters.baseLocale), style = MaterialTheme.typography.labelSmall, color = TextMuted)
                     Text(
-                        text = PriceConverter.format(maxPrice, currency, perGram = true),
+                        text = formatters.formatRatePerUnit(BigDecimal.valueOf(maxPrice), stringResource(R.string.unit_short_g)),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = AccentGreen
@@ -136,22 +158,28 @@ fun HistoryLineChart(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .pointerInput(points, selectedRange) {
+                .pointerInput(points, selectedRange, isRtl) {
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull() ?: continue
                             if (change.pressed) {
                                 val position = change.position
-                                val width = size.width
+                                val width = size.width.toFloat()
                                 val numPoints = points.size
-                                val plotLeft = 8.dp.toPx()
-                                val approxRightPadding = 72.dp.toPx()
-                                val plotWidth = (width - plotLeft - approxRightPadding).coerceAtLeast(40f)
+                                val edgePad = 10.dp.toPx()
+                                val axisPad = 76.dp.toPx()
+                                val plotLeftBound = if (isRtl) axisPad else edgePad
+                                val plotRightBound = if (isRtl) (width - edgePad) else (width - axisPad)
+                                val plotWidth = (plotRightBound - plotLeftBound).coerceAtLeast(40f)
                                 if (numPoints > 1 && plotWidth > 0f) {
-                                    val touchX = (position.x - plotLeft).coerceIn(0f, plotWidth)
+                                    val normalizedX = if (isRtl) {
+                                        (plotRightBound - position.x).coerceIn(0f, plotWidth)
+                                    } else {
+                                        (position.x - plotLeftBound).coerceIn(0f, plotWidth)
+                                    }
                                     val spacing = plotWidth / (numPoints - 1)
-                                    selectedIndex = (touchX / spacing).roundToInt().coerceIn(0, numPoints - 1)
+                                    selectedIndex = (normalizedX / spacing).roundToInt().coerceIn(0, numPoints - 1)
                                 } else if (numPoints == 1) {
                                     selectedIndex = 0
                                 }
@@ -171,35 +199,46 @@ fun HistoryLineChart(
             val bottomInset = 8.dp.toPx()
             val plotHeight = (chartHeight - topInset - bottomInset).coerceAtLeast(10f)
 
-            // Dynamic Y-axis amount labels
             val midPrice = (maxPrice + minPrice) / 2.0
             val yAxisStyle = TextStyle(color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Medium)
 
             val maxTextResult = textMeasurer.measure(
-                text = AnnotatedString(PriceConverter.formatAmount(maxPrice, currency)),
+                text = AnnotatedString(formatters.formatCurrency(maxPrice, decimals = 2)),
                 style = yAxisStyle
             )
             val midTextResult = textMeasurer.measure(
-                text = AnnotatedString(PriceConverter.formatAmount(midPrice, currency)),
+                text = AnnotatedString(formatters.formatCurrency(midPrice, decimals = 2)),
                 style = yAxisStyle
             )
             val minTextResult = textMeasurer.measure(
-                text = AnnotatedString(PriceConverter.formatAmount(minPrice, currency)),
+                text = AnnotatedString(formatters.formatCurrency(minPrice, decimals = 2)),
                 style = yAxisStyle
             )
 
             val maxLabelWidth = maxOf(maxTextResult.size.width, midTextResult.size.width, minTextResult.size.width)
             val yAxisWidth = maxLabelWidth + 6.dp.toPx()
+            val plotGap = 16.dp.toPx()
 
-            // Inset plot so line and HIGH/LOW pills never overlap right-axis labels
-            val plotLeft = 10.dp.toPx()
-            val plotGap = 16.dp.toPx() // generous buffer between plot line/pills and y-axis text
-            val plotRight = (width - yAxisWidth - plotGap).coerceAtLeast(plotLeft + 40f)
+            val plotLeft: Float
+            val plotRight: Float
+            val yAxisLabelX: Float
+            val gridEndExtensionLeft: Float
+            val gridEndExtensionRight: Float
+            if (!isRtl) {
+                plotLeft = 10.dp.toPx()
+                plotRight = (width - yAxisWidth - plotGap).coerceAtLeast(plotLeft + 40f)
+                yAxisLabelX = (plotRight + plotGap).coerceAtMost(width - maxLabelWidth)
+                gridEndExtensionLeft = plotLeft
+                gridEndExtensionRight = plotRight + 8.dp.toPx()
+            } else {
+                yAxisLabelX = 4.dp.toPx()
+                plotLeft = (4.dp.toPx() + yAxisWidth + plotGap).coerceAtMost(width - 50f)
+                plotRight = (width - 10.dp.toPx()).coerceAtLeast(plotLeft + 40f)
+                gridEndExtensionLeft = plotLeft - 8.dp.toPx()
+                gridEndExtensionRight = plotRight
+            }
             val plotWidth = plotRight - plotLeft
 
-            val yAxisLabelX = (plotRight + plotGap).coerceAtMost(width - maxLabelWidth)
-
-            // Draw 3 horizontal gridlines with amount labels in selected currency
             val gridColor = if (isSystemDarkThemeGlobal) Color(0xFF2C2C2C) else Color(0xFFE5E5EA)
             val gridStroke = Stroke(width = 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f))
 
@@ -211,62 +250,32 @@ fun HistoryLineChart(
             } else topInset + plotHeight
             val yGridMid = (yGridMax + yGridMin) / 2f
 
-            // Gridline 1: Max
-            drawLine(
-                color = gridColor,
-                start = Offset(plotLeft, yGridMax),
-                end = Offset(plotRight + 8.dp.toPx(), yGridMax),
-                strokeWidth = 1f,
-                pathEffect = gridStroke.pathEffect
-            )
-            drawText(
-                textLayoutResult = maxTextResult,
-                topLeft = Offset(yAxisLabelX, (yGridMax - maxTextResult.size.height / 2f).coerceIn(0f, chartHeight - maxTextResult.size.height))
-            )
-
-            // Gridline 2: Mid
-            drawLine(
-                color = gridColor,
-                start = Offset(plotLeft, yGridMid),
-                end = Offset(plotRight + 8.dp.toPx(), yGridMid),
-                strokeWidth = 1f,
-                pathEffect = gridStroke.pathEffect
-            )
-            drawText(
-                textLayoutResult = midTextResult,
-                topLeft = Offset(yAxisLabelX, (yGridMid - midTextResult.size.height / 2f).coerceIn(0f, chartHeight - midTextResult.size.height))
-            )
-
-            // Gridline 3: Min
-            drawLine(
-                color = gridColor,
-                start = Offset(plotLeft, yGridMin),
-                end = Offset(plotRight + 8.dp.toPx(), yGridMin),
-                strokeWidth = 1f,
-                pathEffect = gridStroke.pathEffect
-            )
-            drawText(
-                textLayoutResult = minTextResult,
-                topLeft = Offset(yAxisLabelX, (yGridMin - minTextResult.size.height / 2f).coerceIn(0f, chartHeight - minTextResult.size.height))
-            )
+            listOf(
+                yGridMax to maxTextResult,
+                yGridMid to midTextResult,
+                yGridMin to minTextResult
+            ).forEach { (yVal, textResult) ->
+                drawLine(
+                    color = gridColor,
+                    start = Offset(gridEndExtensionLeft, yVal),
+                    end = Offset(gridEndExtensionRight, yVal),
+                    strokeWidth = 1f,
+                    pathEffect = gridStroke.pathEffect
+                )
+                drawText(
+                    textLayoutResult = textResult,
+                    topLeft = Offset(yAxisLabelX, (yVal - textResult.size.height / 2f).coerceIn(0f, chartHeight - textResult.size.height))
+                )
+            }
 
             if (numPoints == 1) {
-                val point = points.first()
                 val centerX = plotLeft + plotWidth / 2f
                 val centerY = chartHeight / 2f
 
-                drawCircle(
-                    color = lineColor,
-                    radius = 12f * animationProgress.value,
-                    center = Offset(centerX, centerY)
-                )
-                drawCircle(
-                    color = TextPrimary,
-                    radius = 6f * animationProgress.value,
-                    center = Offset(centerX, centerY)
-                )
+                drawCircle(color = lineColor, radius = 12f * animationProgress.value, center = Offset(centerX, centerY))
+                drawCircle(color = TextPrimary, radius = 6f * animationProgress.value, center = Offset(centerX, centerY))
 
-                val dateText = if (point.isToday) strings.today else SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(point.timestamp))
+                val dateText = precomputedAxisDates.firstOrNull() ?: todayLabel
                 val dateTextResult = textMeasurer.measure(
                     text = AnnotatedString(dateText),
                     style = TextStyle(color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
@@ -278,9 +287,10 @@ fun HistoryLineChart(
                 return@Canvas
             }
 
-            // Map points to screen coordinates within [plotLeft, plotRight]
+            // Oldest (0) -> Newest (numPoints - 1): flows L->R in LTR and R->L in RTL
             val screenPoints = points.mapIndexed { index, point ->
-                val x = plotLeft + index * (plotWidth / (numPoints - 1))
+                val step = plotWidth / (numPoints - 1)
+                val x = if (isRtl) plotRight - index * step else plotLeft + index * step
                 val rawY = if (graphMax > graphMin) {
                     (topInset + plotHeight - ((point.price - graphMin) / (graphMax - graphMin) * plotHeight)).toFloat()
                 } else {
@@ -290,7 +300,6 @@ fun HistoryLineChart(
                 Offset(x, animatedY)
             }
 
-            // Draw fill area under the line
             val fillPath = Path().apply {
                 moveTo(screenPoints.first().x, chartHeight)
                 lineTo(screenPoints.first().x, screenPoints.first().y)
@@ -307,16 +316,12 @@ fun HistoryLineChart(
             drawPath(
                 path = fillPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        gradientColor.copy(alpha = 0.28f),
-                        Color.Transparent
-                    ),
+                    colors = listOf(gradientColor.copy(alpha = 0.28f), Color.Transparent),
                     startY = 0f,
                     endY = chartHeight
                 )
             )
 
-            // Draw connecting price line path
             val linePath = Path().apply {
                 moveTo(screenPoints.first().x, screenPoints.first().y)
                 for (i in 1 until numPoints) {
@@ -333,13 +338,9 @@ fun HistoryLineChart(
                 style = Stroke(width = 5.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
 
-            // Draw date labels on X-axis: deduplicated, no repeats, final point labelled "Today" if current rate
-            val dateFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
             val labelIndices = if (numPoints <= 7) {
-                // All points for 7D
                 points.indices.toList()
             } else {
-                // 30D shows 5 evenly spaced labels; other ranges show 4
                 val count = if (selectedRange == "30D") 5 else 4
                 (0 until count).map { i -> (i * (numPoints - 1) / (count - 1)) }.distinct()
             }
@@ -348,11 +349,7 @@ fun HistoryLineChart(
                 if (index in 0 until numPoints) {
                     val x = screenPoints[index].x
                     val point = points[index]
-                    val dateText = if (point.isToday) {
-                        strings.today
-                    } else {
-                        dateFormat.format(Date(point.timestamp))
-                    }
+                    val dateText = precomputedAxisDates[index]
                     val dateTextLayoutResult = textMeasurer.measure(
                         text = AnnotatedString(dateText),
                         style = TextStyle(
@@ -362,7 +359,7 @@ fun HistoryLineChart(
                         )
                     )
                     val labelW = dateTextLayoutResult.size.width
-                    val labelX = (x - labelW / 2f).coerceIn(0f, plotRight - labelW / 2f)
+                    val labelX = (x - labelW / 2f).coerceIn(plotLeft, (plotRight - labelW).coerceAtLeast(plotLeft))
                     val labelY = chartHeight + (labelHeight - dateTextLayoutResult.size.height) / 2f
                     drawText(
                         textLayoutResult = dateTextLayoutResult,
@@ -371,23 +368,22 @@ fun HistoryLineChart(
                 }
             }
 
-            // Highlight High & Low points with offset capsule badges strictly inset to never overlap labels
             if (animationProgress.value == 1f && maxIndex != minIndex) {
+                val padH = 6.dp.toPx()
+                val padV = 2.dp.toPx()
+
                 // High Point
                 val highOffset = screenPoints[maxIndex]
                 drawCircle(color = AccentGreen, radius = 9f, center = highOffset)
                 drawCircle(color = TextPrimary, radius = 4.5f, center = highOffset)
 
-                val highText = strings.high
                 val highTextResult = textMeasurer.measure(
-                    text = AnnotatedString(highText),
+                    text = AnnotatedString(highLabel),
                     style = TextStyle(color = AccentGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 )
-                val padH = 6.dp.toPx()
-                val padV = 2.dp.toPx()
                 val highBadgeW = highTextResult.size.width + padH * 2f
                 val highBadgeH = highTextResult.size.height + padV * 2f
-                val highBadgeX = (highOffset.x - highBadgeW / 2f).coerceIn(plotLeft, plotRight - highBadgeW)
+                val highBadgeX = (highOffset.x - highBadgeW / 2f).coerceIn(plotLeft, (plotRight - highBadgeW).coerceAtLeast(plotLeft))
                 val highBadgeY = (highOffset.y - highBadgeH - 6.dp.toPx()).let {
                     if (it < 2.dp.toPx()) highOffset.y + 8.dp.toPx() else it
                 }.coerceIn(0f, chartHeight - highBadgeH)
@@ -415,14 +411,13 @@ fun HistoryLineChart(
                 drawCircle(color = AccentRed, radius = 9f, center = lowOffset)
                 drawCircle(color = TextPrimary, radius = 4.5f, center = lowOffset)
 
-                val lowText = strings.low
                 val lowTextResult = textMeasurer.measure(
-                    text = AnnotatedString(lowText),
+                    text = AnnotatedString(lowLabel),
                     style = TextStyle(color = AccentRed, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 )
                 val lowBadgeW = lowTextResult.size.width + padH * 2f
                 val lowBadgeH = lowTextResult.size.height + padV * 2f
-                val lowBadgeX = (lowOffset.x - lowBadgeW / 2f).coerceIn(plotLeft, plotRight - lowBadgeW)
+                val lowBadgeX = (lowOffset.x - lowBadgeW / 2f).coerceIn(plotLeft, (plotRight - lowBadgeW).coerceAtLeast(plotLeft))
                 val lowBadgeY = (lowOffset.y + 8.dp.toPx()).let {
                     if (it + lowBadgeH > chartHeight - 2.dp.toPx()) lowOffset.y - lowBadgeH - 6.dp.toPx() else it
                 }.coerceIn(0f, chartHeight - lowBadgeH)
@@ -446,13 +441,11 @@ fun HistoryLineChart(
                 )
             }
 
-            // Touch crosshair & Drag-to-scrub tooltip
             selectedIndex?.let { index ->
                 if (index in screenPoints.indices) {
                     val selectedOffset = screenPoints[index]
                     val selectedPoint = points[index]
 
-                    // Vertical crosshair
                     drawLine(
                         color = TextMuted.copy(alpha = 0.6f),
                         start = Offset(selectedOffset.x, 0f),
@@ -460,8 +453,6 @@ fun HistoryLineChart(
                         strokeWidth = 1.5f,
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
                     )
-
-                    // Horizontal crosshair within plot bounds
                     drawLine(
                         color = TextMuted.copy(alpha = 0.35f),
                         start = Offset(plotLeft, selectedOffset.y),
@@ -470,28 +461,18 @@ fun HistoryLineChart(
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
                     )
 
-                    // Selection intersection dot
-                    drawCircle(
-                        color = lineColor,
-                        radius = 12f,
-                        center = selectedOffset
-                    )
-                    drawCircle(
-                        color = DarkBackground,
-                        radius = 6f,
-                        center = selectedOffset
-                    )
+                    drawCircle(color = lineColor, radius = 12f, center = selectedOffset)
+                    drawCircle(color = DarkBackground, radius = 6f, center = selectedOffset)
 
-                    // Difference vs previous day in selected period
                     val prevPoint = if (index > 0) points[index - 1] else null
                     val diff = prevPoint?.let { selectedPoint.price - it.price }
                     val diffPercent = if (prevPoint != null && prevPoint.price > 0) {
                         ((selectedPoint.price - prevPoint.price) / prevPoint.price) * 100.0
                     } else null
 
-                    val dateBaseStr = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(selectedPoint.timestamp))
-                    val tooltipDate = if (selectedPoint.isToday) "${strings.today} • $dateBaseStr" else dateBaseStr
-                    val tooltipRate = PriceConverter.format(selectedPoint.price, currency, perGram = true)
+                    val tooltipDate = precomputedFullDates[index]
+                    val pricePart = formatters.formatCurrency(selectedPoint.price, decimals = 2, isolateRtl = false)
+                    val tooltipRate = formatters.isolateLtrIfRtl("$pricePart $unitPerGram")
 
                     val dateResult = textMeasurer.measure(
                         text = AnnotatedString(tooltipDate),
@@ -505,20 +486,20 @@ fun HistoryLineChart(
                     val changeString: String
                     val changeColor: Color
                     if (diff != null && diffPercent != null) {
-                        val formattedDiff = PriceConverter.formatAmount(kotlin.math.abs(diff), currency)
-                        val formattedPercent = String.format(Locale.US, "%.2f", kotlin.math.abs(diffPercent))
+                        val absDiffStr = formatters.formatCurrency(kotlin.math.abs(diff), decimals = 2, isolateRtl = false)
+                        val absPctStr = formatters.formatPercent(kotlin.math.abs(diffPercent), decimals = 2, signed = false, isolateRtl = false)
                         if (diff > 0.001) {
-                            changeString = "▲ $formattedDiff ($formattedPercent%)"
+                            changeString = formatters.isolateLtrIfRtl("▲ $absDiffStr ($absPctStr)")
                             changeColor = AccentGreen
                         } else if (diff < -0.001) {
-                            changeString = "▼ $formattedDiff ($formattedPercent%)"
+                            changeString = formatters.isolateLtrIfRtl("▼ $absDiffStr ($absPctStr)")
                             changeColor = AccentRed
                         } else {
-                            changeString = "0.00 (0.00%)"
+                            changeString = formatters.isolateLtrIfRtl("$absDiffStr ($absPctStr)")
                             changeColor = TextMuted
                         }
                     } else {
-                        changeString = strings.initialRecord
+                        changeString = initialRecordLabel
                         changeColor = TextMuted
                     }
 
@@ -531,16 +512,12 @@ fun HistoryLineChart(
                     val boxWidth = maxOf(dateResult.size.width, rateResult.size.width, changeResult.size.width) + tooltipPadding * 2f
                     val boxHeight = dateResult.size.height + rateResult.size.height + changeResult.size.height + tooltipPadding * 2f
 
-                    // Calculate Tooltip Position strictly within plot bounds
                     var boxX = selectedOffset.x - boxWidth / 2f
-                    boxX = boxX.coerceIn(plotLeft, plotRight - boxWidth)
+                    boxX = boxX.coerceIn(plotLeft, (plotRight - boxWidth).coerceAtLeast(plotLeft))
 
                     var boxY = selectedOffset.y - boxHeight - 20f
-                    if (boxY < 0f) {
-                        boxY = selectedOffset.y + 20f
-                    }
+                    if (boxY < 0f) boxY = selectedOffset.y + 20f
 
-                    // Draw Tooltip Box
                     drawRoundRect(
                         color = DarkSurface,
                         topLeft = Offset(boxX, boxY),
@@ -555,33 +532,22 @@ fun HistoryLineChart(
                         style = Stroke(width = 1.5f)
                     )
 
-                    // Draw Tooltip Text
                     val textX = boxX + tooltipPadding
                     val dateY = boxY + tooltipPadding * 0.5f
                     val rateY = dateY + dateResult.size.height + 2f
                     val changeY = rateY + rateResult.size.height + 2f
 
-                    drawText(
-                        textLayoutResult = dateResult,
-                        topLeft = Offset(textX, dateY)
-                    )
-                    drawText(
-                        textLayoutResult = rateResult,
-                        topLeft = Offset(textX, rateY)
-                    )
-                    drawText(
-                        textLayoutResult = changeResult,
-                        topLeft = Offset(textX, changeY)
-                    )
+                    drawText(textLayoutResult = dateResult, topLeft = Offset(textX, dateY))
+                    drawText(textLayoutResult = rateResult, topLeft = Offset(textX, rateY))
+                    drawText(textLayoutResult = changeResult, topLeft = Offset(textX, changeY))
                 }
             }
         }
 
-        // Caption "Converted at today's rate" for EUR / AED / GBP
         if (isConvertedAtTodayRate) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = strings.convertedAtTodayRate,
+                text = stringResource(R.string.converted_at_today_rate),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextMuted,
                 modifier = Modifier.align(Alignment.CenterHorizontally)

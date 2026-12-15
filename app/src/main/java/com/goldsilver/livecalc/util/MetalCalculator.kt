@@ -4,8 +4,6 @@ import androidx.compose.runtime.Immutable
 import com.goldsilver.livecalc.calculator.PriceCalculator
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.DecimalFormat
-import java.text.NumberFormat
 import java.util.Locale
 
 typealias WeightUnit = com.goldsilver.livecalc.calculator.WeightUnit
@@ -59,45 +57,7 @@ object MetalCalculator {
     const val DEFAULT_GST_PERCENT = "3"
     const val DEFAULT_UNIT = "Gram"
 
-    private val INDIA_LOCALE = Locale("en", "IN")
     private val TWENTY_FOUR = BigDecimal("24")
-
-    private val inrCurrencyFormatter2 = object : ThreadLocal<NumberFormat>() {
-        override fun initialValue(): NumberFormat =
-            NumberFormat.getCurrencyInstance(INDIA_LOCALE).apply {
-                minimumFractionDigits = 2
-                maximumFractionDigits = 2
-                roundingMode = RoundingMode.HALF_UP
-                if (this is DecimalFormat) {
-                    val symbols = decimalFormatSymbols
-                    symbols.currencySymbol = "₹"
-                    decimalFormatSymbols = symbols
-                }
-            }
-    }
-
-    private val inrCurrencyFormatter0 = object : ThreadLocal<NumberFormat>() {
-        override fun initialValue(): NumberFormat =
-            NumberFormat.getCurrencyInstance(INDIA_LOCALE).apply {
-                minimumFractionDigits = 0
-                maximumFractionDigits = 0
-                roundingMode = RoundingMode.HALF_UP
-                if (this is DecimalFormat) {
-                    val symbols = decimalFormatSymbols
-                    symbols.currencySymbol = "₹"
-                    decimalFormatSymbols = symbols
-                }
-            }
-    }
-
-    private val inrNumberFormatter2 = object : ThreadLocal<NumberFormat>() {
-        override fun initialValue(): NumberFormat =
-            NumberFormat.getNumberInstance(INDIA_LOCALE).apply {
-                minimumFractionDigits = 2
-                maximumFractionDigits = 2
-                roundingMode = RoundingMode.HALF_UP
-            }
-    }
 
     fun parseDecimalInput(input: String): BigDecimal? {
         val clean = input.replace(",", "").replace(" ", "").trim()
@@ -119,6 +79,7 @@ object MetalCalculator {
             MetalType.GOLD -> when (purityCode) {
                 "24K" -> baseRate24kOr999.setScale(2, RoundingMode.HALF_UP)
                 "22K" -> baseRate24kOr999.multiply(BigDecimal("22")).divide(TWENTY_FOUR, 2, RoundingMode.HALF_UP)
+                "20K" -> baseRate24kOr999.multiply(BigDecimal("20")).divide(TWENTY_FOUR, 2, RoundingMode.HALF_UP)
                 "18K" -> baseRate24kOr999.multiply(BigDecimal("18")).divide(TWENTY_FOUR, 2, RoundingMode.HALF_UP)
                 "14K" -> baseRate24kOr999.multiply(BigDecimal("14")).divide(TWENTY_FOUR, 2, RoundingMode.HALF_UP)
                 else -> baseRate24kOr999.multiply(BigDecimal("22")).divide(TWENTY_FOUR, 2, RoundingMode.HALF_UP)
@@ -151,51 +112,43 @@ object MetalCalculator {
     }
 
     /**
-     * Formats monetary values using NumberFormat for Locale("en", "IN") with the ₹ symbol
-     * when currency is INR, or CurrencyFormatter for other currencies.
+     * Formats monetary values with symbol and currency-appropriate grouping (BigDecimal end-to-end).
      */
-    fun formatMoney(amount: BigDecimal, currency: String = "INR"): String {
-        val scaled = amount.setScale(2, RoundingMode.HALF_UP)
-        val cleanCurrency = currency.trim().uppercase(Locale.US)
-        if (cleanCurrency == "INR") {
-            val nf = inrCurrencyFormatter2.get()!!
-            return nf.format(scaled)
-                .replace("\u00A0", "")
-                .replace("₹ ", "₹")
-        }
-        return CurrencyFormatter.formatCurrency(scaled.toDouble(), cleanCurrency, 2)
+    fun formatMoney(
+        amount: BigDecimal,
+        currency: String = "INR",
+        localeFormatters: LocaleFormatters? = null
+    ): String {
+        val cleanCurrency = CurrencyFormatter.normalizeDisplayCurrency(currency)
+        val fmt = localeFormatters ?: LocaleFormatters.forTagAndCurrency("en", cleanCurrency)
+        return fmt.formatCurrency(amount, decimals = 2, isolateRtl = true)
     }
 
     /**
      * Formats monetary values with symbol, omitting ".00" when fractional digits are zero
      * (e.g. 5000.00 -> "₹5,000", 500.50 -> "₹500.50").
      */
-    fun formatMoneyTrimZeros(amount: BigDecimal, currency: String = "INR"): String {
-        val scaled = amount.setScale(2, RoundingMode.HALF_UP)
-        val hasFraction = scaled.remainder(BigDecimal.ONE).compareTo(BigDecimal.ZERO) != 0
-        if (hasFraction) return formatMoney(scaled, currency)
-
-        val cleanCurrency = currency.trim().uppercase(Locale.US)
-        if (cleanCurrency == "INR") {
-            val nf = inrCurrencyFormatter0.get()!!
-            return nf.format(scaled)
-                .replace("\u00A0", "")
-                .replace("₹ ", "₹")
-        }
-        return CurrencyFormatter.formatCurrency(scaled.toDouble(), cleanCurrency, 0)
+    fun formatMoneyTrimZeros(
+        amount: BigDecimal,
+        currency: String = "INR",
+        localeFormatters: LocaleFormatters? = null
+    ): String {
+        val cleanCurrency = CurrencyFormatter.normalizeDisplayCurrency(currency)
+        val fmt = localeFormatters ?: LocaleFormatters.forTagAndCurrency("en", cleanCurrency)
+        return fmt.formatCurrencyTrimZeros(amount, isolateRtl = true)
     }
 
     /**
      * Formats a monetary number without currency symbol (used in LiveRateCard display and edit input).
      */
-    fun formatMoneyNumber(amount: BigDecimal, currency: String = "INR"): String {
-        val scaled = amount.setScale(2, RoundingMode.HALF_UP)
-        val cleanCurrency = currency.trim().uppercase(Locale.US)
-        if (cleanCurrency == "INR") {
-            val nf = inrNumberFormatter2.get()!!
-            return nf.format(scaled)
-        }
-        return CurrencyFormatter.formatAmount(scaled.toDouble(), cleanCurrency, 2)
+    fun formatMoneyNumber(
+        amount: BigDecimal,
+        currency: String = "INR",
+        localeFormatters: LocaleFormatters? = null
+    ): String {
+        val cleanCurrency = CurrencyFormatter.normalizeDisplayCurrency(currency)
+        val fmt = localeFormatters ?: LocaleFormatters.forTagAndCurrency("en", cleanCurrency)
+        return fmt.formatNumber(amount, minDecimals = 2, maxDecimals = 2, isolateRtl = false)
     }
 
     /**
@@ -220,7 +173,8 @@ object MetalCalculator {
         isMakingPercentage: Boolean,
         gstPercent: BigDecimal,
         currency: String = "INR",
-        timestampMillis: Long = System.currentTimeMillis()
+        timestampMillis: Long = System.currentTimeMillis(),
+        localeFormatters: LocaleFormatters? = null
     ): CalculationResult = PriceCalculator.calculate(
         metal = metal,
         purityCode = purityCode,
@@ -232,7 +186,8 @@ object MetalCalculator {
         isMakingPercentage = isMakingPercentage,
         gstPercent = gstPercent,
         currency = currency,
-        timestampMillis = timestampMillis
+        timestampMillis = timestampMillis,
+        localeFormatters = localeFormatters
     )
 
     /**
@@ -250,11 +205,13 @@ object MetalCalculator {
         isMakingPercentage: Boolean = true,
         gstPercent: BigDecimal = BigDecimal(DEFAULT_GST_PERCENT),
         currency: String = "INR",
-        timestampMillis: Long = System.currentTimeMillis()
+        timestampMillis: Long = System.currentTimeMillis(),
+        localeFormatters: LocaleFormatters? = null
     ): CalculationResult {
-        val isCustom = customRatePerGram != null && customRatePerGram > BigDecimal.ZERO
-        val effectiveRate = if (isCustom) {
-            customRatePerGram!!.setScale(2, RoundingMode.HALF_UP)
+        val customPositiveRate = customRatePerGram?.takeIf { it > BigDecimal.ZERO }
+        val isCustom = customPositiveRate != null
+        val effectiveRate = if (customPositiveRate != null) {
+            customPositiveRate.setScale(2, RoundingMode.HALF_UP)
         } else {
             computePurityRate(metal, purityCode, baseRate24kOr999)
         }
@@ -270,7 +227,8 @@ object MetalCalculator {
             isMakingPercentage = isMakingPercentage,
             gstPercent = gstPercent,
             currency = currency,
-            timestampMillis = timestampMillis
+            timestampMillis = timestampMillis,
+            localeFormatters = localeFormatters
         )
     }
 }

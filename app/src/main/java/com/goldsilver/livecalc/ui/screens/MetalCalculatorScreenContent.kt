@@ -111,11 +111,15 @@ import com.goldsilver.livecalc.ui.components.CalculatorMakingChargeSection
 import com.goldsilver.livecalc.ui.components.CalculatorPurityCard
 import com.goldsilver.livecalc.ui.components.CalculatorRateUsSection
 import com.goldsilver.livecalc.ui.components.CalculatorTotalCard
+import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.components.LiveRateCard
 import com.goldsilver.livecalc.ui.components.PurityChipOption
 import com.goldsilver.livecalc.ui.components.StickyCalculatorRateBar
 import com.goldsilver.livecalc.ui.components.UnitDropdown
 import com.goldsilver.livecalc.ui.components.launchShareCalculation
+import com.goldsilver.livecalc.ui.components.taxInfoMessage
+import com.goldsilver.livecalc.ui.components.taxPercentLabel
+import com.goldsilver.livecalc.ui.components.taxShortLabel
 import com.goldsilver.livecalc.ui.theme.DarkBackground
 import com.goldsilver.livecalc.ui.theme.DarkSurface
 import com.goldsilver.livecalc.ui.theme.TextPrimary
@@ -123,9 +127,10 @@ import com.goldsilver.livecalc.ui.theme.TextSecondary
 import com.goldsilver.livecalc.ui.theme.isSystemDarkThemeGlobal
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.util.CurrencyFormatter
-import com.goldsilver.livecalc.util.LocalAppStrings
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
 import com.goldsilver.livecalc.util.MetalType
 import com.goldsilver.livecalc.util.RateAppHelper
+import com.goldsilver.livecalc.util.TaxConfig
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -154,7 +159,6 @@ fun MetalCalculatorScreenContent(
     purityFontSize: TextUnit,
     purityLineHeight: TextUnit,
     purityMaxLines: Int,
-    gstInfoMessage: String,
     totalBorderGradientColors: List<Color>,
     totalBackgroundGradientColors: List<Color>,
     totalBadgeTextColor: Color,
@@ -164,8 +168,9 @@ fun MetalCalculatorScreenContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val strings = LocalAppStrings.current
+    val formatters = LocalLocaleFormatters.current
     val calcState by viewModel.getCalculatorStateFlow(metal).collectAsStateWithLifecycle()
+    val taxConfig = remember(calcState.currency) { TaxConfig.forCurrency(calcState.currency) }
     val hasClickedRate by viewModel.hasClickedRate.collectAsStateWithLifecycle()
 
     val focusManager = LocalFocusManager.current
@@ -233,7 +238,14 @@ fun MetalCalculatorScreenContent(
 
     val rawPerGramUnit = stringResource(R.string.per_gram_unit).trim().trimStart('/').trim()
     val unitStr = if (rawPerGramUnit.isNotEmpty()) "/ $rawPerGramUnit" else "/ gram"
-    val rateWithSymbolText = "${calcState.currencySymbol}${calcState.displayedRateNumber}"
+    val rateWithSymbolText = remember(calcState.currency, calcState.currencySymbol, calcState.displayedRateNumber, formatters) {
+        val rawRate = if (calcState.currency == "AED") {
+            "${calcState.currencySymbol} ${calcState.displayedRateNumber}"
+        } else {
+            "${calcState.currencySymbol}${calcState.displayedRateNumber}"
+        }
+        formatters.isolateLtrIfRtl(rawRate)
+    }
 
     // Threshold booleans only -> compose only at the exact threshold crossing (0 recompositions per scroll pixel)
     val isHeaderCompact by remember(headerPhasePx) {
@@ -387,7 +399,7 @@ fun MetalCalculatorScreenContent(
         }
     }
 
-    val onCalculateClick = remember(viewModel, metal, strings) {
+    val onCalculateClick = remember(viewModel, metal, context) {
         {
             if (!isChoreographyRunning) {
                 activeSnapJob?.cancel()
@@ -397,7 +409,7 @@ fun MetalCalculatorScreenContent(
                     try {
                         // Step 1 (0 ms): validate inputs, clear focus & hide keyboard
                         if (!viewModel.validateCalculatorInputs(metal)) {
-                            Toast.makeText(context, strings.pleaseEnterWeight, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.error_enter_weight), Toast.LENGTH_SHORT).show()
                             return@launch
                         }
                         focusManager.clearFocus(force = true)
@@ -414,7 +426,7 @@ fun MetalCalculatorScreenContent(
 
                         val computed = calculationJob.await()
                         if (computed == null) {
-                            Toast.makeText(context, strings.pleaseEnterWeight, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.error_enter_weight), Toast.LENGTH_SHORT).show()
                             return@launch
                         }
 
@@ -564,7 +576,7 @@ fun MetalCalculatorScreenContent(
                     coroutineScope.launch {
                         isSharing = true
                         try {
-                            launchShareCalculation(context, shareResult)
+                            launchShareCalculation(context, shareResult, formatters)
                         } finally {
                             isSharing = false
                         }
@@ -582,13 +594,15 @@ fun MetalCalculatorScreenContent(
     }
 
     if (showGstInfo) {
+        val taxShort = taxShortLabel(taxConfig)
+        val taxInfoBody = taxInfoMessage(taxConfig, metal)
         AlertDialog(
             onDismissRequest = { showGstInfo = false },
-            title = { Text(strings.gstTax, color = accentColor, fontWeight = FontWeight.Bold) },
-            text = { Text(gstInfoMessage, color = TextPrimary) },
+            title = { Text(stringResource(R.string.tax_info_title, taxShort), color = accentColor, fontWeight = FontWeight.Bold) },
+            text = { Text(taxInfoBody, color = TextPrimary) },
             confirmButton = {
                 TextButton(onClick = { showGstInfo = false }) {
-                    Text(strings.done, color = accentColor, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.btn_done), color = accentColor, fontWeight = FontWeight.Bold)
                 }
             },
             containerColor = DarkSurface
@@ -826,7 +840,7 @@ fun MetalCalculatorScreenContent(
                         OutlinedTextField(
                             value = calcState.gstInput,
                             onValueChange = onGstChange,
-                            label = { Text(stringResource(R.string.gst_percent_label), lineHeight = 18.sp) },
+                            label = { Text(taxPercentLabel(taxConfig), lineHeight = 18.sp) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             textStyle = LocalTextStyle.current.copy(
                                 fontSize = 15.sp,
@@ -856,7 +870,7 @@ fun MetalCalculatorScreenContent(
                         IconButton(onClick = { showGstInfo = true }) {
                             Icon(
                                 imageVector = Icons.Default.Info,
-                                contentDescription = "GST Info",
+                                contentDescription = stringResource(R.string.cd_gst_info),
                                 tint = TextSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -888,7 +902,7 @@ fun MetalCalculatorScreenContent(
 
                         CalculatorBreakdownCard(
                             result = displayedResult,
-                            breakdownTitle = strings.priceBreakdown,
+                            breakdownTitle = stringResource(R.string.price_breakdown),
                             accentColor = accentColor,
                             isInputInvalid = calcState.isInputInvalid
                         )
@@ -897,7 +911,7 @@ fun MetalCalculatorScreenContent(
                             totalPayable = displayedResult.totalPayable,
                             formattedTotal = displayedResult.formattedTotalPayable,
                             currency = displayedResult.currency,
-                            totalPayableLabel = strings.totalPayable,
+                            totalPayableLabel = stringResource(R.string.total_payable),
                             accentColor = accentColor,
                             borderGradientColors = totalBorderGradientColors,
                             backgroundGradientColors = totalBackgroundGradientColors,
@@ -918,8 +932,8 @@ fun MetalCalculatorScreenContent(
                     actionTransition = resultTransition,
                     isShareEnabled = !calcState.isInputInvalid,
                     accentColor = accentColor,
-                    resetLabel = strings.reset,
-                    calculateLabel = strings.calculate,
+                    resetLabel = stringResource(R.string.btn_reset),
+                    calculateLabel = stringResource(R.string.btn_calculate),
                     onResetClick = onResetClick,
                     onCalculateClick = onCalculateClick,
                     onShareClick = onShareClick
@@ -947,9 +961,12 @@ private fun WeightInputField(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val formatters = LocalLocaleFormatters.current
+    val weightVisualTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
     OutlinedTextField(
         value = weightInput,
         onValueChange = onWeightChange,
+        visualTransformation = weightVisualTransformation,
         label = { Text(stringResource(R.string.weight_label), lineHeight = 18.sp) },
         placeholder = {
             Text(

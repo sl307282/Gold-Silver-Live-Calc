@@ -1,9 +1,11 @@
 package com.goldsilver.livecalc
 
+import com.goldsilver.livecalc.util.LocalizedContextProvider
 import com.goldsilver.livecalc.util.RateSpeechFormatter
 import com.goldsilver.livecalc.util.ShareHearGoldUnit
 import com.goldsilver.livecalc.util.ShareHearSilverUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
@@ -42,13 +44,15 @@ class RateSpeechFormatterTest {
 
     @Test
     fun resolvePreferredTtsLocale_mapsAppAndRegionalIndianLanguages() {
-        assertEquals(Locale("en", "IN"), RateSpeechFormatter.resolvePreferredTtsLocale("English"))
-        assertEquals(Locale("hi", "IN"), RateSpeechFormatter.resolvePreferredTtsLocale("Hindi"))
-        assertEquals(Locale("gu", "IN"), RateSpeechFormatter.resolvePreferredTtsLocale("gu-IN"))
-        assertEquals(Locale("ta", "IN"), RateSpeechFormatter.resolvePreferredTtsLocale("ta"))
-        assertEquals(Locale("te", "IN"), RateSpeechFormatter.resolvePreferredTtsLocale("te"))
-        assertEquals(Locale("es", "ES"), RateSpeechFormatter.resolvePreferredTtsLocale("Spanish"))
-        assertEquals(Locale("fr", "FR"), RateSpeechFormatter.resolvePreferredTtsLocale("French"))
+        assertEquals(Locale.Builder().setLanguage("en").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale("English"))
+        assertEquals(Locale.Builder().setLanguage("hi").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale("Hindi"))
+        assertEquals(Locale.Builder().setLanguage("gu").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale("gu-IN"))
+        assertEquals(Locale.Builder().setLanguage("mr").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale("mr"))
+        assertEquals(Locale.Builder().setLanguage("bn").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale("bn"))
+        assertEquals(Locale.Builder().setLanguage("pa").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale("pa"))
+        assertEquals(Locale.Builder().setLanguage("ar").setRegion("SA").build(), RateSpeechFormatter.resolvePreferredTtsLocale("Arabic"))
+        assertEquals(Locale.Builder().setLanguage("en").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale("ta"))
+        assertEquals(Locale.Builder().setLanguage("en").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale("Spanish"))
     }
 
     @Test
@@ -142,5 +146,112 @@ class RateSpeechFormatterTest {
         assertEquals(ShareHearGoldUnit.ONE_OUNCE, ShareHearGoldUnit.fromPref("1 oz"))
         assertEquals(ShareHearSilverUnit.ONE_KG, ShareHearSilverUnit.fromPref("invalid"))
         assertEquals(ShareHearSilverUnit.TEN_GRAMS, ShareHearSilverUnit.fromPref("10 g"))
+    }
+
+    @Test
+    fun buildSpokenRateScript_indianRegionalLanguagesGenerateLocalizedScripts() {
+        val cases = listOf(
+            Triple("Gujarati", "gu", '\u0A80'..'\u0AFF'),
+            Triple("Marathi", "mr", '\u0900'..'\u097F'),
+            Triple("Bengali", "bn", '\u0980'..'\u09FF'),
+            Triple("Punjabi", "pa", '\u0A00'..'\u0A7F')
+        )
+        for ((languageName, expectedTag, scriptRange) in cases) {
+            val script = RateSpeechFormatter.buildSpokenRateScript(
+                gold24kPrice = 13516.6,
+                silver999Price = 195.0,
+                timestampMillis = fixedSaturdayTimestamp(),
+                currency = "INR",
+                language = languageName
+            )
+            assertEquals(expectedTag, script.languageTag)
+            assertEquals(Locale(expectedTag, "IN"), script.targetTtsLocale)
+            assertEquals(5, script.lines.size)
+            assertEquals(5, script.englishFallbackLines.size)
+            assertTrue("Expected no clock time in ${script.lines[0].text}", !script.lines[0].text.contains("4:15"))
+            assertTrue(
+                "Expected script $scriptRange in '${script.lines[0].text}'",
+                script.lines[0].text.any { it in scriptRange }
+            )
+            val spokenAmount = RateSpeechFormatter.formatSpokenAmount(135166.40, "INR", expectedTag)
+            assertTrue("Expected script $scriptRange in '$spokenAmount'", spokenAmount.any { it in scriptRange })
+            assertTrue("Expected Indian digits in '$spokenAmount'", spokenAmount.contains("1") && spokenAmount.contains("35") && spokenAmount.contains("166"))
+        }
+    }
+
+    @Test
+    fun localization_indianLanguagesOrderedFirstAndResolveTags() {
+        val indianTags = LocalizedContextProvider.INDIAN_AND_DEFAULT_LANGUAGES.map { it.tag to it.endonym }
+        assertEquals(
+            listOf(
+                "en" to "English",
+                "hi" to "हिन्दी",
+                "gu" to "ગુજરાતી",
+                "mr" to "मराठी",
+                "bn" to "বাংলা",
+                "pa" to "ਪੰਜਾਬੀ"
+            ),
+            indianTags
+        )
+        val globalTags = LocalizedContextProvider.GLOBAL_LANGUAGES.map { it.tag to it.endonym }
+        assertEquals(listOf("ar" to "العربية"), globalTags)
+        assertEquals(7, LocalizedContextProvider.SUPPORTED_LANGUAGES.size)
+        assertTrue(LocalizedContextProvider.isRtl("ar"))
+        assertFalse(LocalizedContextProvider.isRtl("hi"))
+    }
+
+    @Test
+    fun localization_removedLanguagesFallBackCleanlyToEnglish() {
+        val removedInputs = listOf(
+            "Spanish", "es", "es-ES",
+            "French", "fr", "fr-FR",
+            "Portuguese", "pt", "pt_BR",
+            "Indonesian", "id", "in", "id-ID",
+            "Tamil", "ta", "te", "kn", "ml"
+        )
+        for (removed in removedInputs) {
+            assertEquals("en", LocalizedContextProvider.normalizeTag(removed))
+            assertEquals("en", RateSpeechFormatter.normalizeLanguageCode(removed))
+            assertEquals(Locale.Builder().setLanguage("en").setRegion("IN").build(), RateSpeechFormatter.resolvePreferredTtsLocale(removed))
+            val script = RateSpeechFormatter.buildSpokenRateScript(
+                gold24kPrice = 13516.6,
+                silver999Price = 195.0,
+                timestampMillis = fixedSaturdayTimestamp(),
+                currency = "INR",
+                language = removed
+            )
+            assertEquals("en", script.languageTag)
+            assertTrue(script.lines[0].text.startsWith("Namaste."))
+        }
+    }
+
+    @Test
+    fun buildSpokenRateScript_attachesTtsMoneyAndMeasureSpans_andRespectsCurrencyTax() {
+        val aedScript = RateSpeechFormatter.buildSpokenRateScript(
+            gold24kPrice = 457.61,
+            silver999Price = 5.80,
+            timestampMillis = fixedSaturdayTimestamp(),
+            currency = "AED",
+            language = "ar",
+            goldUnit = ShareHearGoldUnit.TEN_GRAMS,
+            silverUnit = ShareHearSilverUnit.ONE_KG
+        )
+        assertEquals("ar", aedScript.languageTag)
+        assertTrue(aedScript.lines[1].moneySpans.any { it.currencyCode == "AED" && it.integerPart == 4576L })
+        assertTrue(aedScript.lines[1].measureSpans.any { it.number == 10L && it.unit == "gram" })
+        assertTrue(aedScript.lines[4].text.contains("ضريبة القيمة المضافة"))
+
+        val usdScript = RateSpeechFormatter.buildSpokenRateScript(
+            gold24kPrice = 124.61,
+            silver999Price = 1.58,
+            timestampMillis = fixedSaturdayTimestamp(),
+            currency = "USD",
+            language = "en",
+            goldUnit = ShareHearGoldUnit.ONE_OUNCE,
+            silverUnit = ShareHearSilverUnit.ONE_GRAM
+        )
+        assertTrue(usdScript.lines[1].moneySpans.any { it.currencyCode == "USD" })
+        assertTrue(usdScript.lines[1].measureSpans.any { it.number == 1L && it.unit == "ounce" })
+        assertTrue(usdScript.lines[4].text.contains("tax"))
     }
 }

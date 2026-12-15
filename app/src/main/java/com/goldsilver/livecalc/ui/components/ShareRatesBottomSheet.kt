@@ -1,10 +1,6 @@
 package com.goldsilver.livecalc.ui.components
 
-import android.content.ActivityNotFoundException
-import android.content.ClipData
 import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -36,14 +32,16 @@ import androidx.core.graphics.drawable.toBitmap
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.util.LiveRatesShareSnapshot
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import com.goldsilver.livecalc.util.LocaleFormatters
 import com.goldsilver.livecalc.util.ShareFormatter
 import com.goldsilver.livecalc.util.ShareReceiptRenderer
+import com.goldsilver.livecalc.util.ShareUtils
+import com.goldsilver.livecalc.util.TaxConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 private object ShareLogoBitmapCache {
@@ -57,6 +55,8 @@ fun ShareRatesBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val formatters = LocalLocaleFormatters.current
+    val taxConfig = remember(formatters.currencyCode) { TaxConfig.forCurrency(formatters.currencyCode) }
     val coroutineScope = rememberCoroutineScope()
     var isSharingImage by remember { mutableStateOf(false) }
 
@@ -87,9 +87,8 @@ fun ShareRatesBottomSheet(
     val silverInnerBorder = remember(silverAccent) { BorderStroke(0.5.dp, silverAccent.copy(alpha = 0.20f)) }
     val outlinedButtonBorder = remember(goldAccent) { BorderStroke(1.dp, goldAccent.copy(alpha = 0.45f)) }
 
-    val formattedHeaderDate = remember(snapshot.timestampMillis) {
-        SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH)
-            .format(Date(snapshot.timestampMillis))
+    val formattedHeaderDate = remember(snapshot.timestampMillis, formatters) {
+        formatters.formatDateTimeMedium(snapshot.timestampMillis)
     }
 
     var appLogoBitmap by remember { mutableStateOf(ShareLogoBitmapCache.cachedLogo) }
@@ -150,7 +149,10 @@ fun ShareRatesBottomSheet(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = stringResource(R.string.share_rates_spot_excl_gst),
+                            text = stringResource(
+                                R.string.share_live_spot_excl_tax_fmt,
+                                taxShortLabel(taxConfig)
+                            ),
                             color = mutedTextColor,
                             fontSize = 11.sp
                         )
@@ -173,7 +175,7 @@ fun ShareRatesBottomSheet(
                 // Gold (XAU) Section
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = stringResource(R.string.gold_xau).uppercase(Locale.ENGLISH),
+                        text = stringResource(R.string.gold_xau).uppercase(formatters.baseLocale),
                         color = goldAccent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -216,7 +218,7 @@ fun ShareRatesBottomSheet(
                 // Silver (XAG) Section
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = stringResource(R.string.silver_xag).uppercase(Locale.ENGLISH),
+                        text = stringResource(R.string.silver_xag).uppercase(formatters.baseLocale),
                         color = silverAccent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -281,7 +283,10 @@ fun ShareRatesBottomSheet(
                         )
                     }
                     Text(
-                        text = stringResource(R.string.share_rates_disclaimer),
+                        text = stringResource(
+                            R.string.share_live_disclaimer_excl_tax_fmt,
+                            taxShortLabel(taxConfig)
+                        ),
                         color = mutedTextColor,
                         fontSize = 10.5.sp,
                         textAlign = TextAlign.Center
@@ -302,10 +307,24 @@ fun ShareRatesBottomSheet(
                         isSharingImage = true
                         coroutineScope.launch(Dispatchers.Default) {
                             try {
-                                val captionText = ShareFormatter.buildLiveRatesShareText(snapshot)
-                                val imageUri = ShareReceiptRenderer.createLiveRatesShareUri(context, snapshot)
+                                val captionText = ShareFormatter.buildLiveRatesShareText(
+                                    context = context,
+                                    snapshot = snapshot,
+                                    formatters = formatters
+                                )
+                                val imageUri = ShareReceiptRenderer.createLiveRatesShareUri(
+                                    context = context,
+                                    snapshot = snapshot,
+                                    formatters = formatters
+                                )
                                 withContext(Dispatchers.Main) {
-                                    launchShareLiveRatesImageIntent(context, captionText, imageUri)
+                                    isSharingImage = false
+                                    ShareUtils.shareImage(
+                                        context = context,
+                                        imageUri = imageUri,
+                                        text = captionText,
+                                        title = context.getString(R.string.share_rates_via)
+                                    )
                                     onDismiss()
                                 }
                             } finally {
@@ -319,7 +338,7 @@ fun ShareRatesBottomSheet(
                 enabled = !isSharingImage,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .heightIn(min = 48.dp),
                 shape = buttonShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFFE5C158),
@@ -350,13 +369,13 @@ fun ShareRatesBottomSheet(
             // Secondary Outlined Button: Share as Text
             OutlinedButton(
                 onClick = {
-                    launchShareLiveRatesText(context, snapshot)
+                    launchShareLiveRatesText(context, snapshot, formatters)
                     onDismiss()
                 },
                 enabled = !isSharingImage,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .heightIn(min = 48.dp),
                 shape = buttonShape,
                 border = outlinedButtonBorder,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = goldAccent)
@@ -387,14 +406,15 @@ private fun ShareRatePreviewRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
             color = primaryColor,
             fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f)
         )
         Text(
             text = value,
@@ -406,57 +426,19 @@ private fun ShareRatePreviewRow(
     }
 }
 
-private fun launchShareLiveRatesImageIntent(
-    context: Context,
-    captionText: String,
-    imageUri: android.net.Uri?
-) {
-    val intent = if (imageUri != null) {
-        Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, imageUri)
-            putExtra(Intent.EXTRA_TEXT, captionText)
-            clipData = ClipData.newRawUri("", imageUri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    } else {
-        Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, captionText)
-        }
-    }
-    startShareChooser(context, intent, grantReadUri = imageUri != null)
-}
-
 private fun launchShareLiveRatesText(
     context: Context,
-    snapshot: LiveRatesShareSnapshot
+    snapshot: LiveRatesShareSnapshot,
+    formatters: LocaleFormatters
 ) {
-    val shareText = ShareFormatter.buildLiveRatesShareText(snapshot)
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, shareText)
-    }
-    startShareChooser(context, intent, grantReadUri = false)
-}
-
-private fun startShareChooser(
-    context: Context,
-    intent: Intent,
-    grantReadUri: Boolean
-) {
-    val chooser = Intent.createChooser(intent, context.getString(R.string.share_rates_via)).apply {
-        if (grantReadUri) {
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    }
-    try {
-        context.startActivity(chooser)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(
-            context,
-            context.getString(R.string.no_app_available_to_share),
-            Toast.LENGTH_SHORT
-        ).show()
-    }
+    val shareText = ShareFormatter.buildLiveRatesShareText(
+        context = context,
+        snapshot = snapshot,
+        formatters = formatters
+    )
+    ShareUtils.shareText(
+        context = context,
+        text = shareText,
+        title = context.getString(R.string.share_rates_via)
+    )
 }

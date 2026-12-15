@@ -12,6 +12,9 @@ interface AlertDao {
     @Update
     suspend fun updateAlert(alert: AlertEntity)
 
+    @Update
+    suspend fun updateAlerts(alerts: List<AlertEntity>)
+
     @Delete
     suspend fun deleteAlert(alert: AlertEntity)
 
@@ -20,6 +23,12 @@ interface AlertDao {
 
     @Query("SELECT * FROM price_alerts WHERE isActive = 1")
     suspend fun getActiveAlerts(): List<AlertEntity>
+
+    @Query("SELECT * FROM price_alerts WHERE currencyCode != :currencyCode")
+    suspend fun getAlertsNotInCurrency(currencyCode: String): List<AlertEntity>
+
+    @Query("SELECT COUNT(*) FROM price_alerts WHERE currencyCode != :currencyCode")
+    suspend fun countAlertsNotInCurrency(currencyCode: String): Int
 
     @Query("DELETE FROM price_alerts WHERE id = :alertId")
     suspend fun deleteAlertById(alertId: Int)

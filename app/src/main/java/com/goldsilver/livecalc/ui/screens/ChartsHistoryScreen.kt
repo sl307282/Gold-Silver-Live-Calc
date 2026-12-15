@@ -53,13 +53,14 @@ import com.goldsilver.livecalc.ui.components.PriceRangeBar
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.ui.viewmodel.Period
-import com.goldsilver.livecalc.util.AppStrings
-import com.goldsilver.livecalc.util.LocalAppStrings
-import com.goldsilver.livecalc.util.PriceConverter
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import com.goldsilver.livecalc.util.LocaleFormatters
 import androidx.compose.ui.res.stringResource
 import com.goldsilver.livecalc.R
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import java.util.TimeZone
 
@@ -79,7 +80,8 @@ fun ChartsHistoryScreen(
     modifier: Modifier = Modifier,
     bottomBarPadding: Dp = 80.dp
 ) {
-    val strings = LocalAppStrings.current
+    val formatters = LocalLocaleFormatters.current
+    val unitG = stringResource(R.string.unit_short_g)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val historicalRates by viewModel.trendsHistoricalRates.collectAsStateWithLifecycle()
     val latestRate by viewModel.latestRate.collectAsStateWithLifecycle()
@@ -101,10 +103,8 @@ fun ChartsHistoryScreen(
     // Dedupe the series strictly by calendar date: keep latest record per day;
     // append/replace today's entry with latest live rate, and label final point "Today"
     val chartPoints = remember(historicalRates, latestRate, isGoldSelected, selectedRange) {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-            timeZone = TimeZone.getDefault()
-        }
-        val todayStr = dateFormat.format(Date())
+        val zoneId = ZoneId.systemDefault()
+        val todayStr = LocalDate.now(zoneId).toString()
 
         // Map calendar date key -> latest record of that day
         val dailyMap = mutableMapOf<String, RateEntity>()
@@ -112,7 +112,7 @@ fun ChartsHistoryScreen(
             val key = if (!rate.date.isNullOrBlank() && rate.date.length == 10) {
                 rate.date
             } else {
-                dateFormat.format(Date(rate.timestamp))
+                Instant.ofEpochMilli(rate.timestamp).atZone(zoneId).toLocalDate().toString()
             }
             val existing = dailyMap[key]
             if (existing == null || rate.timestamp >= existing.timestamp) {
@@ -146,7 +146,7 @@ fun ChartsHistoryScreen(
             val key = if (!rate.date.isNullOrBlank() && rate.date.length == 10) {
                 rate.date
             } else {
-                dateFormat.format(Date(rate.timestamp))
+                Instant.ofEpochMilli(rate.timestamp).atZone(zoneId).toLocalDate().toString()
             }
             val isFinalPoint = (idx == periodRates.size - 1)
             val isPointToday = (key == todayStr) || (isFinalPoint && hasLiveToday)
@@ -344,7 +344,7 @@ fun ChartsHistoryScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = strings.historicalTrends,
+                            text = stringResource(R.string.historical_trends),
                             style = MaterialTheme.typography.titleLarge.copy(fontSize = titleFontSize),
                             color = GoldPrimary,
                             fontWeight = FontWeight.Bold,
@@ -366,7 +366,7 @@ fun ChartsHistoryScreen(
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
-                                    contentDescription = strings.refresh,
+                                    contentDescription = stringResource(R.string.btn_refresh),
                                     tint = GoldPrimary
                                 )
                             }
@@ -414,11 +414,12 @@ fun ChartsHistoryScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = strings.metalGold,
+                                text = stringResource(R.string.metal_gold),
                                 style = MaterialTheme.typography.titleSmall.copy(fontSize = toggleTextSize),
                                 color = if (isGoldSelected) DarkBackground else TextSecondary,
                                 fontWeight = if (isGoldSelected) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Box(
@@ -431,11 +432,12 @@ fun ChartsHistoryScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = strings.metalSilver,
+                                text = stringResource(R.string.metal_silver),
                                 style = MaterialTheme.typography.titleSmall.copy(fontSize = toggleTextSize),
                                 color = if (!isGoldSelected) DarkBackground else TextSecondary,
                                 fontWeight = if (!isGoldSelected) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -458,7 +460,6 @@ fun ChartsHistoryScreen(
                                 onSelectPeriod = { period -> viewModel.setPeriod(period) },
                                 isGoldSelected = isGoldSelected,
                                 isPremium = isPremium,
-                                strings = strings,
                                 isCompact = true
                             )
                         }
@@ -472,11 +473,16 @@ fun ChartsHistoryScreen(
 
                 if (row2Alpha > 0.01f) {
                     Spacer(modifier = Modifier.height(row2Spacing))
+                    val row2HeightMod = if (collapseFraction == 0f) {
+                        Modifier.heightIn(min = 38.dp).wrapContentHeight()
+                    } else {
+                        Modifier.height(row2Height)
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .height(row2Height)
+                            .then(row2HeightMod)
                             .graphicsLayer {
                                 alpha = row2Alpha
                                 clip = true
@@ -487,7 +493,6 @@ fun ChartsHistoryScreen(
                             onSelectPeriod = { period -> viewModel.setPeriod(period) },
                             isGoldSelected = isGoldSelected,
                             isPremium = isPremium,
-                            strings = strings,
                             isCompact = false
                         )
                     }
@@ -500,11 +505,16 @@ fun ChartsHistoryScreen(
 
                 if (row3Alpha > 0.01f && chartPoints.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(row3Spacing))
+                    val row3HeightMod = if (collapseFraction == 0f) {
+                        Modifier.heightIn(min = 48.dp).wrapContentHeight()
+                    } else {
+                        Modifier.height(row3Height)
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .height(row3Height)
+                            .then(row3HeightMod)
                             .graphicsLayer {
                                 alpha = row3Alpha
                                 clip = true
@@ -514,9 +524,9 @@ fun ChartsHistoryScreen(
                             minPrice = minPrice,
                             maxPrice = maxPrice,
                             currentPrice = currentRate ?: chartPoints.lastOrNull()?.price ?: 0.0,
-                            currency = selectedCurrency,
+                            unitG = unitG,
                             isGold = isGoldSelected,
-                            strings = strings
+                            formatters = formatters
                         )
                     }
                 }
@@ -608,20 +618,20 @@ fun ChartsHistoryScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Lock,
-                                    contentDescription = strings.premiumFeature,
+                                    contentDescription = stringResource(R.string.premium_feature),
                                     tint = GoldPrimary,
                                     modifier = Modifier.size(44.dp)
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = strings.premiumFeature,
+                                    text = stringResource(R.string.premium_feature),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                                 Text(
-                                    text = strings.unlockTrendsDesc,
+                                    text = stringResource(R.string.unlock_trends_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -632,7 +642,7 @@ fun ChartsHistoryScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary)
                                 ) {
                                     Text(
-                                        text = strings.upgradeToPremium,
+                                        text = stringResource(R.string.upgrade_to_premium),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = DarkBackground,
                                         fontWeight = FontWeight.Bold
@@ -659,7 +669,12 @@ fun ChartsHistoryScreen(
             // Stat Summary Card (Title follows the Gold / Silver toggle)
             item(key = "market_summary") {
                 val avgPrice = if (prices.isNotEmpty()) prices.average() else 0.0
-                val metalName = if (isGoldSelected) strings.metalGold else strings.metalSilver
+                val metalName = stringResource(if (isGoldSelected) R.string.metal_gold else R.string.metal_silver)
+                val rangeChipLabel = when (uiState.selectedPeriod) {
+                    Period.D7 -> stringResource(R.string.range_7d)
+                    Period.D30 -> stringResource(R.string.range_30d)
+                    Period.Y1 -> stringResource(R.string.range_1y)
+                }
 
                 // Today's Change = currentRate − previousClose from the rates repository (same source as the home screen)
                 val previousClose = if (isGoldSelected) {
@@ -686,13 +701,13 @@ fun ChartsHistoryScreen(
                         ((lastPoint.price - firstPoint.price) / firstPoint.price) * 100.0
                     } else null
 
-                    val startDateFormat = if (selectedRange == "1Y") {
-                        SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
-                    } else {
-                        SimpleDateFormat("dd MMM", Locale.getDefault())
-                    }
                     val changeHint = if (firstPoint != null) {
-                        stringResource(R.string.from_date_to_today, startDateFormat.format(Date(firstPoint.timestamp)))
+                        val startDateLabel = if (selectedRange == "1Y") {
+                            formatters.formatDateMedium(firstPoint.timestamp)
+                        } else {
+                            formatters.formatShortMonthDay(firstPoint.timestamp)
+                        }
+                        stringResource(R.string.from_date_to_today, startDateLabel)
                     } else ""
 
                     Card(
@@ -712,7 +727,12 @@ fun ChartsHistoryScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "$metalName ${strings.marketSummary} ($selectedRange)",
+                                text = stringResource(
+                                    R.string.trends_market_summary_fmt,
+                                    metalName,
+                                    stringResource(R.string.market_summary),
+                                    rangeChipLabel
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.Bold
@@ -725,17 +745,17 @@ fun ChartsHistoryScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(strings.todaysChange, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                                Text(stringResource(R.string.todays_change), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 if (todayDiff != null && todayPercent != null) {
                                     val isUp = todayDiff > 0.001
                                     val isDown = todayDiff < -0.001
                                     val arrow = if (isUp) "▲" else if (isDown) "▼" else ""
                                     val color = if (isUp) AccentGreen else if (isDown) AccentRed else TextMuted
-                                    val unsignedAmount = PriceConverter.formatAbsolute(todayDiff, selectedCurrency)
-                                    val unsignedPercent = String.format(Locale.US, "%.2f", kotlin.math.abs(todayPercent))
+                                    val unsignedAmount = formatters.formatCurrency(kotlin.math.abs(todayDiff), decimals = 2, isolateRtl = false)
+                                    val unsignedPercent = formatters.formatPercent(kotlin.math.abs(todayPercent), decimals = 2, isolateRtl = false)
 
                                     Text(
-                                        text = "$arrow $unsignedAmount ($unsignedPercent%)",
+                                        text = formatters.isolateLtrIfRtl("$arrow $unsignedAmount ($unsignedPercent)".trim()),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = color,
                                         fontWeight = FontWeight.Bold
@@ -747,7 +767,7 @@ fun ChartsHistoryScreen(
 
                             HorizontalDivider(color = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.05f))
 
-                            // 2. Dynamic Change row: label + hint on the left, arrow + unsigned amount with / g + unsigned % on the right
+                            // 2. Dynamic Change row: label + hint on the left, arrow + unsigned amount + unsigned % on the right
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -755,7 +775,7 @@ fun ChartsHistoryScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = uiState.resolvedLabel,
+                                        text = stringResource(uiState.periodLabelRes),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = TextSecondary
                                     )
@@ -773,11 +793,11 @@ fun ChartsHistoryScreen(
                                     val isPeriodDown = periodDiff < -0.001
                                     val arrow = if (isPeriodUp) "▲" else if (isPeriodDown) "▼" else ""
                                     val color = if (isPeriodUp) AccentGreen else if (isPeriodDown) AccentRed else TextMuted
-                                    val unsignedAmount = PriceConverter.formatAmount(kotlin.math.abs(periodDiff), selectedCurrency)
-                                    val unsignedPercent = String.format(Locale.US, "%.2f", kotlin.math.abs(periodPercent))
+                                    val unsignedAmount = formatters.formatCurrency(kotlin.math.abs(periodDiff), decimals = 2, isolateRtl = false)
+                                    val unsignedPercent = formatters.formatPercent(kotlin.math.abs(periodPercent), decimals = 2, isolateRtl = false)
 
                                     Text(
-                                        text = "$arrow $unsignedAmount ($unsignedPercent%)",
+                                        text = formatters.isolateLtrIfRtl("$arrow $unsignedAmount ($unsignedPercent)".trim()),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = color,
                                         fontWeight = FontWeight.Bold
@@ -793,15 +813,16 @@ fun ChartsHistoryScreen(
                                 val isPeriodDown = periodDiff < -0.001
                                 val arrow = if (isPeriodUp) "▲" else if (isPeriodDown) "▼" else ""
                                 val color = if (isPeriodUp) AccentGreen else if (isPeriodDown) AccentRed else TextMuted
-                                val unsignedAmount = PriceConverter.formatAmount(kotlin.math.abs(periodDiff), selectedCurrency)
-                                val unsignedPercent = String.format(Locale.US, "%.2f", kotlin.math.abs(periodPercent))
+                                val unsignedAmount = formatters.formatCurrency(kotlin.math.abs(periodDiff), decimals = 2)
+                                val unsignedPercent = formatters.formatNumber(kotlin.math.abs(periodPercent), minDecimals = 2, maxDecimals = 2, isolateRtl = false)
+                                val takeawaySpan = stringResource(uiState.takeawaySpanRes)
 
                                 val takeawaySentence = if (isPeriodUp) {
-                                    stringResource(R.string.trend_summary_up, metalName, unsignedPercent, uiState.takeawaySpan, arrow, unsignedAmount)
+                                    stringResource(R.string.trend_summary_up, metalName, unsignedPercent, takeawaySpan, arrow, unsignedAmount)
                                 } else if (isPeriodDown) {
-                                    stringResource(R.string.trend_summary_down, metalName, unsignedPercent, uiState.takeawaySpan, arrow, unsignedAmount)
+                                    stringResource(R.string.trend_summary_down, metalName, unsignedPercent, takeawaySpan, arrow, unsignedAmount)
                                 } else {
-                                    stringResource(R.string.trend_summary_steady, metalName, uiState.takeawaySpan)
+                                    stringResource(R.string.trend_summary_steady, metalName, takeawaySpan)
                                 }
 
                                 Spacer(modifier = Modifier.height(2.dp))
@@ -829,9 +850,9 @@ fun ChartsHistoryScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(strings.range, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                                Text(stringResource(R.string.range), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 Text(
-                                    text = PriceConverter.format(maxPrice - minPrice, selectedCurrency, perGram = true),
+                                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(maxPrice - minPrice), unitG),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -849,7 +870,7 @@ fun ChartsHistoryScreen(
                                     Period.D30 -> stringResource(R.string.period_30_day)
                                     Period.Y1 -> stringResource(R.string.period_1_year)
                                 },
-                                formatter = { price -> PriceConverter.formatAmount(price, selectedCurrency) }
+                                formatter = { price -> formatters.formatCurrency(price, decimals = 2) }
                             )
 
                             Spacer(modifier = Modifier.height(4.dp))
@@ -862,9 +883,9 @@ fun ChartsHistoryScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(strings.highestRate, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                                Text(stringResource(R.string.highest_rate), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 Text(
-                                    text = PriceConverter.format(maxPrice, selectedCurrency, perGram = true),
+                                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(maxPrice), unitG),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -879,9 +900,9 @@ fun ChartsHistoryScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(strings.lowestRate, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                                Text(stringResource(R.string.lowest_rate), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 Text(
-                                    text = PriceConverter.format(minPrice, selectedCurrency, perGram = true),
+                                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(minPrice), unitG),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -896,9 +917,9 @@ fun ChartsHistoryScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(strings.averagePrice, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                                Text(stringResource(R.string.average_price), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 Text(
-                                    text = PriceConverter.format(avgPrice, selectedCurrency, perGram = true),
+                                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(avgPrice), unitG),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -909,13 +930,15 @@ fun ChartsHistoryScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                // Daily / Weekly Rates List (Direct LazyColumn items)
-                val dailyDateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
-                val ratesTitle = "${if (isGoldSelected) strings.metalGold else strings.metalSilver} ${if (is1Y) strings.weeklyRates else strings.dailyRates}"
                 val tableBorderColor = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.08f)
 
                 // Header Item: top corners rounded, open bottom
                 item(key = "rates_header") {
+                    val ratesTitle = stringResource(
+                        R.string.trends_rates_title_fmt,
+                        stringResource(if (isGoldSelected) R.string.metal_gold else R.string.metal_silver),
+                        stringResource(if (is1Y) R.string.weekly_rates else R.string.daily_rates)
+                    )
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -954,20 +977,20 @@ fun ChartsHistoryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = strings.dateHeader,
+                                text = stringResource(R.string.date_header),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted,
                                 modifier = Modifier.weight(1.1f)
                             )
                             Text(
-                                text = strings.closeRateHeader,
+                                text = stringResource(R.string.close_rate_header),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted,
                                 modifier = Modifier.weight(1.3f),
                                 textAlign = TextAlign.End
                             )
                             Text(
-                                text = strings.changeHeader,
+                                text = stringResource(R.string.change_header),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted,
                                 modifier = Modifier.weight(1.0f),
@@ -1036,16 +1059,17 @@ fun ChartsHistoryScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val dateStr = dailyDateFormat.format(Date(pt.timestamp))
+                            val dateStr = formatters.formatDateMedium(pt.timestamp)
+                            val todayWord = stringResource(R.string.today)
                             Text(
-                                text = if (pt.isToday) "${strings.today} • $dateStr" else dateStr,
+                                text = if (pt.isToday) stringResource(R.string.trends_today_date_fmt, todayWord, dateStr) else dateStr,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (pt.isToday) (if (isGoldSelected) GoldPrimary else SilverPrimary) else TextSecondary,
                                 fontWeight = if (pt.isToday) FontWeight.Bold else FontWeight.Normal,
                                 modifier = Modifier.weight(1.1f)
                             )
                             Text(
-                                text = PriceConverter.format(pt.price, selectedCurrency, perGram = true),
+                                text = formatters.formatRatePerUnit(BigDecimal.valueOf(pt.price), unitG),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.Medium,
@@ -1057,22 +1081,26 @@ fun ChartsHistoryScreen(
                                 contentAlignment = Alignment.CenterEnd
                             ) {
                                 if (diff != null && diffPercent != null) {
-                                    val absPercentStr = String.format(Locale.US, "%.2f", kotlin.math.abs(diffPercent))
+                                    val absPercentStr = formatters.formatPercent(
+                                        kotlin.math.abs(diffPercent),
+                                        decimals = 2,
+                                        isolateRtl = false
+                                    )
                                     when {
                                         diff > 0.001 -> Text(
-                                            text = "▲ +$absPercentStr%",
+                                            text = formatters.isolateLtrIfRtl("▲ +$absPercentStr"),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = AccentGreen,
                                             fontWeight = FontWeight.Bold
                                         )
                                         diff < -0.001 -> Text(
-                                            text = "▼ $absPercentStr%",
+                                            text = formatters.isolateLtrIfRtl("▼ $absPercentStr"),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = AccentRed,
                                             fontWeight = FontWeight.Bold
                                         )
                                         else -> Text(
-                                            text = "0.00%",
+                                            text = formatters.formatPercent(0.0, decimals = 2),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextMuted,
                                             fontWeight = FontWeight.Medium
@@ -1135,7 +1163,7 @@ fun ChartsHistoryScreen(
                                     horizontalArrangement = Arrangement.Center
                                 ) {
                                     Text(
-                                        text = strings.showMore,
+                                        text = stringResource(R.string.show_more),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = if (isGoldSelected) GoldPrimary else SilverPrimary,
                                         fontWeight = FontWeight.SemiBold
@@ -1143,7 +1171,7 @@ fun ChartsHistoryScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowDown,
-                                        contentDescription = strings.showMore,
+                                        contentDescription = stringResource(R.string.show_more),
                                         tint = if (isGoldSelected) GoldPrimary else SilverPrimary,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -1319,14 +1347,13 @@ fun PeriodChipsRow(
     onSelectPeriod: (Period) -> Unit,
     isGoldSelected: Boolean,
     isPremium: Boolean,
-    strings: AppStrings,
     isCompact: Boolean,
     modifier: Modifier = Modifier
 ) {
     val rangeOptions = listOf(
-        Triple("7D", strings.range7D, Period.D7),
-        Triple("30D", strings.range30D, Period.D30),
-        Triple("1Y", strings.range1Y, Period.Y1)
+        Triple("7D", stringResource(R.string.range_7d), Period.D7),
+        Triple("30D", stringResource(R.string.range_30d), Period.D30),
+        Triple("1Y", stringResource(R.string.range_1y), Period.Y1)
     )
     val activeColor = if (isGoldSelected) GoldPrimary else SilverPrimary
     val cornerRadius = if (isCompact) 8.dp else 10.dp
@@ -1339,7 +1366,7 @@ fun PeriodChipsRow(
     val itemSpacing = if (isCompact) 6.dp else 8.dp
 
     Row(
-        modifier = modifier.fillMaxSize(),
+        modifier = if (isCompact) modifier.fillMaxSize() else modifier.fillMaxWidth().heightIn(min = 38.dp),
         horizontalArrangement = Arrangement.spacedBy(itemSpacing)
     ) {
         rangeOptions.forEach { (rangeKey, rangeLabel, period) ->
@@ -1347,9 +1374,11 @@ fun PeriodChipsRow(
             val isLocked = rangeKey == "1Y" && !isPremium
 
             Card(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = (if (isCompact) {
+                    Modifier.weight(1f).fillMaxHeight()
+                } else {
+                    Modifier.weight(1f).heightIn(min = 38.dp)
+                })
                     .clip(RoundedCornerShape(cornerRadius))
                     .clickable { onSelectPeriod(period) }
                     .border(
@@ -1362,7 +1391,11 @@ fun PeriodChipsRow(
                 )
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = if (isCompact) {
+                        Modifier.fillMaxSize()
+                    } else {
+                        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp)
+                    },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1376,7 +1409,7 @@ fun PeriodChipsRow(
                         Spacer(modifier = Modifier.width(3.dp))
                         Icon(
                             imageVector = Icons.Default.Lock,
-                            contentDescription = strings.premiumFeature,
+                            contentDescription = stringResource(R.string.premium_feature),
                             tint = GoldPrimary,
                             modifier = Modifier.size(lockSize)
                         )
@@ -1392,34 +1425,34 @@ fun LowCurrentHighHeaderRow(
     minPrice: Double,
     maxPrice: Double,
     currentPrice: Double,
-    currency: String,
+    unitG: String,
     isGold: Boolean,
-    strings: AppStrings,
+    formatters: LocaleFormatters,
     modifier: Modifier = Modifier
 ) {
     val lineColor = if (isGold) GoldPrimary else SilverPrimary
 
     Card(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = DarkSurface)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(horizontalAlignment = Alignment.Start) {
                 Text(
-                    text = strings.low.uppercase(Locale.US),
+                    text = stringResource(R.string.low).uppercase(formatters.baseLocale),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextMuted,
                     fontSize = 10.sp
                 )
                 Text(
-                    text = PriceConverter.format(minPrice, currency, perGram = true),
+                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(minPrice), unitG),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = AccentRed
@@ -1427,13 +1460,13 @@ fun LowCurrentHighHeaderRow(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = strings.currentRate.uppercase(Locale.US),
+                    text = stringResource(R.string.current_rate).uppercase(formatters.baseLocale),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextMuted,
                     fontSize = 10.sp
                 )
                 Text(
-                    text = PriceConverter.format(currentPrice, currency, perGram = true),
+                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(currentPrice), unitG),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = lineColor
@@ -1441,13 +1474,13 @@ fun LowCurrentHighHeaderRow(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = strings.high.uppercase(Locale.US),
+                    text = stringResource(R.string.high).uppercase(formatters.baseLocale),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextMuted,
                     fontSize = 10.sp
                 )
                 Text(
-                    text = PriceConverter.format(maxPrice, currency, perGram = true),
+                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(maxPrice), unitG),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = AccentGreen

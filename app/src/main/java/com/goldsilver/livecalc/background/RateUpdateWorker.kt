@@ -3,9 +3,8 @@ package com.goldsilver.livecalc.background
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.goldsilver.livecalc.data.local.AppDatabase
-import com.goldsilver.livecalc.data.local.entities.AlertEntity
-import com.goldsilver.livecalc.data.repository.MetalRepository
+import com.goldsilver.livecalc.GoldSilverApplication
+import kotlinx.coroutines.flow.first
 
 class RateUpdateWorker(
     context: Context,
@@ -13,34 +12,28 @@ class RateUpdateWorker(
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
-        val database = AppDatabase.getDatabase(applicationContext)
-        val sharedPrefs = applicationContext.getSharedPreferences("gold_silver_prefs", Context.MODE_PRIVATE)
-        val isNotificationsEnabled = sharedPrefs.getBoolean("notifications_enabled", true)
+        val app = applicationContext as GoldSilverApplication
+        val prefsRepo = app.userPrefsRepository
+        prefsRepo.prefsLoaded.first { it }
+        val prefs = prefsRepo.userPrefs.value
 
-        if (!isNotificationsEnabled) {
+        if (!prefs.alertsEnabled) {
             BootReceiver.cancelBackgroundWork(applicationContext)
             return Result.success()
         }
 
+        val database = com.goldsilver.livecalc.data.local.AppDatabase.getDatabase(applicationContext)
         val activeAlerts = database.alertDao().getActiveAlerts()
         if (activeAlerts.isEmpty()) {
             // Notifications are sent only if at least one active price alert exists
             return Result.success()
         }
 
-        val repository = MetalRepository(
-            applicationContext,
-            database.rateDao(),
-            database.alertDao(),
-            database.verificationDao()
-        )
-
-        val currency = sharedPrefs.getString("currency", "INR") ?: "INR"
-        val firebaseDbUrl = sharedPrefs.getString("firebase_db_url", "https://gold-silver-live-calc-default-rtdb.firebaseio.com/") ?: "https://gold-silver-live-calc-default-rtdb.firebaseio.com/"
-        repository.firebaseDatabaseUrl = firebaseDbUrl
+        val repository = app.repository
+        repository.firebaseDatabaseUrl = prefs.firebaseDatabaseUrl
 
         // Fetch rates (updates database and automatically triggers alert checks)
-        val fetchResult = repository.fetchRates(currency)
+        val fetchResult = repository.fetchRates(prefs.currencyCode)
 
         return if (fetchResult.isSuccess) {
             Result.success()

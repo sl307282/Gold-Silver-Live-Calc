@@ -2,6 +2,7 @@ package com.goldsilver.livecalc.calculator
 
 import com.goldsilver.livecalc.util.CalculationResult
 import com.goldsilver.livecalc.util.CurrencyFormatter
+import com.goldsilver.livecalc.util.LocaleFormatters
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
 import java.math.BigDecimal
@@ -92,7 +93,8 @@ object PriceCalculator {
         isMakingPercentage: Boolean,
         gstPercent: BigDecimal,
         currency: String = "INR",
-        timestampMillis: Long = System.currentTimeMillis()
+        timestampMillis: Long = System.currentTimeMillis(),
+        localeFormatters: LocaleFormatters? = null
     ): CalculationResult {
         val cleanRate = ratePerGram.setScale(2, RoundingMode.HALF_UP)
         val nonNegativeWeight = if (weight < BigDecimal.ZERO) BigDecimal.ZERO else weight
@@ -136,13 +138,13 @@ object PriceCalculator {
             subtotal = subtotal,
             gstAmount = gstAmount,
             totalPayable = totalPayable,
-            formattedRatePerGram = MetalCalculator.formatMoney(cleanRate, currency),
-            formattedMetalValue = MetalCalculator.formatMoney(metalValue, currency),
-            formattedMakingCharges = MetalCalculator.formatMoney(makingCharges, currency),
-            formattedSubtotal = MetalCalculator.formatMoney(subtotal, currency),
-            formattedGstAmount = MetalCalculator.formatMoney(gstAmount, currency),
-            formattedTotalPayable = MetalCalculator.formatMoney(totalPayable, currency),
-            formattedMakingPerUnitRate = MetalCalculator.formatMoneyTrimZeros(cleanMakingInput, currency),
+            formattedRatePerGram = MetalCalculator.formatMoney(cleanRate, currency, localeFormatters),
+            formattedMetalValue = MetalCalculator.formatMoney(metalValue, currency, localeFormatters),
+            formattedMakingCharges = MetalCalculator.formatMoney(makingCharges, currency, localeFormatters),
+            formattedSubtotal = MetalCalculator.formatMoney(subtotal, currency, localeFormatters),
+            formattedGstAmount = MetalCalculator.formatMoney(gstAmount, currency, localeFormatters),
+            formattedTotalPayable = MetalCalculator.formatMoney(totalPayable, currency, localeFormatters),
+            formattedMakingPerUnitRate = MetalCalculator.formatMoneyTrimZeros(cleanMakingInput, currency, localeFormatters),
             cleanMakingInputText = formatCleanNumber(cleanMakingInput),
             cleanGstPercentText = formatCleanNumber(cleanGstPercent),
             timestampMillis = timestampMillis

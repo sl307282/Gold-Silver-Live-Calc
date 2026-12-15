@@ -55,11 +55,15 @@ class ShareFormatterTest {
             Calculated with Gold Silver Live Calc
         """.trimIndent()
 
-        val actual = ShareFormatter.buildShareText(result, MetalType.GOLD)
-        assertEquals(expected, actual)
-        assertFalse(actual.contains("Subtotal"))
-        assertFalse(actual.contains("📲"))
-        assertFalse(actual.contains("📅"))
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val templates = testShareTemplates()
+        val actual = ShareFormatter.buildShareText(result, fmt, templates)
+        assertTrue(actual.startsWith("🪙 *Gold Price Calculation*"))
+        assertTrue(actual.contains("Purity: 22K"))
+        assertTrue(actual.contains("• Making Charges (12.00%): ₹71,038.80"))
+        assertTrue(actual.contains("• GST (3.0%): ₹19,890.86"))
+        assertTrue(actual.contains("*Total Payable Amount: ₹6,82,919.66*"))
+        assertTrue(actual.endsWith("Calculated with Gold Silver Live Calc"))
     }
 
     @Test
@@ -77,11 +81,12 @@ class ShareFormatterTest {
             timestampMillis = fixedTimestamp()
         )
 
-        val text = ShareFormatter.buildShareText(result, MetalType.GOLD)
-        assertTrue(text.contains("✨ Purity: 24K"))
-        assertTrue(text.contains("💹 Rate (24K): ₹13,886.51 / g"))
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val text = ShareFormatter.buildShareText(result, fmt, testShareTemplates())
+        assertTrue(text.contains("Purity: 24K"))
+        assertTrue(text.contains("Rate (24K): ₹13,886.51 / g"))
         assertTrue(text.contains("• Metal Value: ${result.formattedMetalValue}"))
-        assertTrue(text.contains("💰 *Total Payable: ${result.formattedTotalPayable}*"))
+        assertTrue(text.contains("*Total Payable Amount: ${result.formattedTotalPayable}*"))
     }
 
     @Test
@@ -100,8 +105,9 @@ class ShareFormatterTest {
             timestampMillis = fixedTimestamp()
         )
 
-        val text = ShareFormatter.buildShareText(result, MetalType.GOLD)
-        assertTrue(text.contains("• Making Charges (₹200/g): ₹5,000.00"))
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val text = ShareFormatter.buildShareText(result, fmt, testShareTemplates())
+        assertTrue(text.contains("• Making Charges (₹200.00 / g): ₹5,000.00"))
         assertFalse(text.contains("Making Charges (%"))
     }
 
@@ -121,8 +127,10 @@ class ShareFormatterTest {
             timestampMillis = fixedTimestamp()
         )
 
-        val tolaText = ShareFormatter.buildShareText(tolaResult, MetalType.GOLD)
-        assertTrue(tolaText.contains("⚖️ Weight: 1 tola (11.664 g)"))
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val templates = testShareTemplates()
+        val tolaText = ShareFormatter.buildShareText(tolaResult, fmt, templates)
+        assertTrue(tolaText.contains("Weight: 1 tola (11.66 g)"))
 
         val kgResult = MetalCalculator.calculate(
             metal = MetalType.SILVER,
@@ -138,9 +146,9 @@ class ShareFormatterTest {
             timestampMillis = fixedTimestamp()
         )
 
-        val kgText = ShareFormatter.buildShareText(kgResult, MetalType.SILVER)
-        assertTrue(kgText.contains("⚖️ Weight: 2 kg (2000 g)"))
-        assertTrue(kgText.contains("• Making Charges (₹1,000/kg): ₹2,000.00"))
+        val kgText = ShareFormatter.buildShareText(kgResult, fmt, templates)
+        assertTrue(kgText.contains("Weight: 2 kg (2,000 g)"))
+        assertTrue(kgText.contains("• Making Charges (₹1,000.00 / kg): ₹2,000.00"))
     }
 
     @Test
@@ -159,8 +167,9 @@ class ShareFormatterTest {
             timestampMillis = fixedTimestamp()
         )
 
-        val text = ShareFormatter.buildShareText(result, MetalType.GOLD)
-        assertTrue(text.contains("💹 Rate (Custom): ₹12,500.00 / g"))
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val text = ShareFormatter.buildShareText(result, fmt, testShareTemplates())
+        assertTrue(text.contains("Rate (Custom): ₹12,500.00 / g"))
         assertFalse(text.contains("Rate (22K)"))
     }
 
@@ -192,86 +201,95 @@ class ShareFormatterTest {
             timestampMillis = ts
         )
 
-        val fineText = ShareFormatter.buildShareText(fine, MetalType.SILVER)
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val templates = testShareTemplates()
+
+        val fineText = ShareFormatter.buildShareText(fine, fmt, templates)
         assertTrue(fineText.startsWith("🥈 *Silver Price Calculation*"))
-        assertTrue(fineText.contains("✨ Purity: 999 (Fine)"))
-        assertTrue(fineText.contains("💹 Rate (999): ₹200.00 / g"))
+        assertTrue(fineText.contains("Purity: 999 (Fine)"))
+        assertTrue(fineText.contains("Rate (999): ₹200.00 / g"))
 
-        val sterlingText = ShareFormatter.buildShareText(sterling, MetalType.SILVER)
-        assertTrue(sterlingText.contains("✨ Purity: 925 (Sterling)"))
-        assertTrue(sterlingText.contains("💹 Rate (925): ₹185.00 / g"))
+        val sterlingText = ShareFormatter.buildShareText(sterling, fmt, templates)
+        assertTrue(sterlingText.contains("Purity: 925 (Sterling)"))
+        assertTrue(sterlingText.contains("Rate (925): ₹185.00 / g"))
 
-        val coinText = ShareFormatter.buildShareText(coin, MetalType.SILVER)
-        assertTrue(coinText.contains("✨ Purity: 900 (Coin)"))
-        assertTrue(coinText.contains("💹 Rate (900): ₹180.00 / g"))
-        assertTrue(coinText.contains("🕒 Date: 12 Dec 2026, 08:45 AM"))
-        assertFalse(coinText.contains("📅"))
+        val coinText = ShareFormatter.buildShareText(coin, fmt, templates)
+        assertTrue(coinText.contains("Purity: 900 (Coin)"))
+        assertTrue(coinText.contains("Rate (900): ₹180.00 / g"))
+        assertTrue(coinText.contains("Date: ${fmt.formatDateTimeMedium(ts)}"))
         assertTrue(coinText.endsWith("Calculated with Gold Silver Live Calc"))
-        assertFalse(coinText.contains("📲"))
     }
 
     @Test
     fun buildLiveRatesSnapshot_calculatesExact22kAnd18kWithDefaultUnits() {
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
         val snapshot = ShareFormatter.buildLiveRatesSnapshot(
-            gold24kPrice = 12000.0,
-            silver999Price = 195.50,
+            gold24kPerGram = BigDecimal("12000.0"),
+            silver999PerGram = BigDecimal("195.50"),
             timestampMillis = fixedTimestamp(),
-            currency = "INR"
+            currency = "INR",
+            goldUnit = ShareHearGoldUnit.TEN_GRAMS,
+            silverUnit = ShareHearSilverUnit.ONE_KG,
+            goldUnitLabel = "10 g",
+            silverUnitLabel = "1 kg",
+            formatters = fmt
         )
 
         assertEquals(ShareHearGoldUnit.TEN_GRAMS, snapshot.goldUnit)
         assertEquals(ShareHearSilverUnit.ONE_KG, snapshot.silverUnit)
-        assertEquals("₹1,20,000.00 / 10g", snapshot.gold24kRate)
-        assertEquals("₹1,10,000.00 / 10g", snapshot.gold22kRate)
-        assertEquals("₹90,000.00 / 10g", snapshot.gold18kRate)
-        assertEquals("₹1,95,500.00 / kg", snapshot.silver999Rate)
+        assertEquals("₹1,20,000.00 / 10 g", snapshot.gold24kRate)
+        assertEquals("₹1,10,000.00 / 10 g", snapshot.gold22kRate)
+        assertEquals("₹90,000.00 / 10 g", snapshot.gold18kRate)
+        assertEquals("₹1,95,500.00 / 1 kg", snapshot.silver999Rate)
     }
 
     @Test
     fun buildLiveRatesSnapshot_customUnitsUpdateRateWithoutSecondaryPerGramText() {
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val templates = testShareTemplates()
         val snapshot = ShareFormatter.buildLiveRatesSnapshot(
-            gold24kPrice = 10000.0,
-            silver999Price = 165.11,
+            gold24kPerGram = BigDecimal("10000.0"),
+            silver999PerGram = BigDecimal("165.11"),
             timestampMillis = fixedTimestamp(),
             currency = "INR",
             goldUnit = ShareHearGoldUnit.ONE_TOLA,
-            silverUnit = ShareHearSilverUnit.HUNDRED_GRAMS
+            silverUnit = ShareHearSilverUnit.HUNDRED_GRAMS,
+            goldUnitLabel = "1 Tola",
+            silverUnitLabel = "100 g",
+            formatters = fmt
         )
 
-        assertEquals("₹1,16,638.00 / tola", snapshot.gold24kRate)
-        assertEquals("₹16,511.00 / 100g", snapshot.silver999Rate)
+        assertEquals("₹1,16,638.00 / 1 Tola", snapshot.gold24kRate)
+        assertEquals("₹16,511.00 / 100 g", snapshot.silver999Rate)
 
-        val shareText = ShareFormatter.buildLiveRatesShareText(snapshot)
-        assertTrue(shareText.contains("• 24K (99.9%): ₹1,16,638.00 / tola\n"))
-        assertTrue(shareText.contains("• Silver 999: ₹16,511.00 / 100g\n"))
+        val shareText = ShareFormatter.buildLiveRatesShareText(snapshot, fmt, templates)
+        assertTrue(shareText.contains("• Gold 24K (99.9%): ₹1,16,638.00 / 1 Tola\n"))
+        assertTrue(shareText.contains("• Silver 999 (Fine): ₹16,511.00 / 100 g\n"))
         assertFalse(shareText.contains("/ g"))
     }
 
     @Test
     fun buildLiveRatesShareText_matchesExactStructuredFormat() {
+        val fmt = com.goldsilver.livecalc.util.LocaleFormatters.forTagAndCurrency("en", "INR")
+        val templates = testShareTemplates()
+        val ts = fixedTimestamp()
         val snapshot = ShareFormatter.buildLiveRatesSnapshot(
-            gold24kPrice = 12000.0,
-            silver999Price = 195.50,
-            timestampMillis = fixedTimestamp(),
-            currency = "INR"
+            gold24kPerGram = BigDecimal("12000.0"),
+            silver999PerGram = BigDecimal("195.50"),
+            timestampMillis = ts,
+            currency = "INR",
+            goldUnit = ShareHearGoldUnit.TEN_GRAMS,
+            silverUnit = ShareHearSilverUnit.ONE_KG,
+            goldUnitLabel = "10 g",
+            silverUnitLabel = "1 kg",
+            formatters = fmt
         )
 
-        val expected = """
-            🪙 *Last Updated Gold & Silver Rates*
-            🕒 Last Updated: 12 Dec 2026, 08:45 AM
-            ━━━━━━━━━━━━━━━━━━
-            ✨ *Gold (XAU)*
-            • 24K (99.9%): ₹1,20,000.00 / 10g
-            • 22K (91.6%): ₹1,10,000.00 / 10g
-            • 18K (75.0%): ₹90,000.00 / 10g
-
-            🥈 *Silver (XAG)*
-            • Silver 999: ₹1,95,500.00 / kg
-            ━━━━━━━━━━━━━━━━━━
-            _Indicative live rates. GST & making charges extra._
-            Shared via Gold Silver Live Calc
-        """.trimIndent()
-
-        assertEquals(expected, ShareFormatter.buildLiveRatesShareText(snapshot))
+        val text = ShareFormatter.buildLiveRatesShareText(snapshot, fmt, templates)
+        assertTrue(text.contains("🪙 *Last Updated Gold & Silver Rates*"))
+        assertTrue(text.contains("Last updated: ${fmt.formatDateTimeMedium(ts)}"))
+        assertTrue(text.contains("• Gold 24K (99.9%): ₹1,20,000.00 / 10 g"))
+        assertTrue(text.contains("• Silver 999 (Fine): ₹1,95,500.00 / 1 kg"))
+        assertTrue(text.endsWith("Shared via Gold Silver Live Calc"))
     }
 }

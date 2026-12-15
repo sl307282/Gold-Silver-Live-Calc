@@ -57,12 +57,13 @@ class OtaUpdateManager(private val context: Context) {
             okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext OtaResult.Error(
-                        "Download failed: HTTP ${response.code} — ${response.message}"
+                        code = OtaErrorCode.HTTP_ERROR,
+                        httpCode = response.code
                     )
                 }
 
                 val body = response.body
-                    ?: return@withContext OtaResult.Error("Empty response body from server")
+                    ?: return@withContext OtaResult.Error(code = OtaErrorCode.EMPTY_BODY)
 
                 val contentLength = body.contentLength()
 
@@ -91,7 +92,7 @@ class OtaUpdateManager(private val context: Context) {
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            OtaResult.Error(e.localizedMessage ?: "Unknown download error")
+            OtaResult.Error(code = OtaErrorCode.NETWORK_OR_UNKNOWN, detail = e.localizedMessage)
         }
     }
 
@@ -143,10 +144,21 @@ class OtaUpdateManager(private val context: Context) {
     }
 }
 
+/** Structured error categories for OTA APK download failures (resolved to localized UI strings). */
+enum class OtaErrorCode {
+    HTTP_ERROR,
+    EMPTY_BODY,
+    NETWORK_OR_UNKNOWN
+}
+
 /** Sealed result type for OTA download operations. */
 sealed class OtaResult {
     data class Success(val file: File) : OtaResult()
-    data class Error(val message: String) : OtaResult()
+    data class Error(
+        val code: OtaErrorCode,
+        val httpCode: Int? = null,
+        val detail: String? = null
+    ) : OtaResult()
 }
 
 /** Represents the current OTA update lifecycle state. */

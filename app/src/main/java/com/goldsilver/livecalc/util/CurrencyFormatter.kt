@@ -1,8 +1,24 @@
 package com.goldsilver.livecalc.util
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
 
 object CurrencyFormatter {
+
+    /**
+     * Supported UI display currencies ordered for the India & UAE/GCC market.
+     */
+    val DISPLAY_CURRENCIES: List<String> = listOf("INR", "AED", "USD")
+
+    /**
+     * Normalizes a persisted or caller-supplied display currency code,
+     * falling back safely to INR if a removed/unknown code (e.g. EUR, GBP) is encountered.
+     */
+    fun normalizeDisplayCurrency(currency: String?): String {
+        val clean = currency?.trim()?.uppercase(Locale.US) ?: "INR"
+        return if (clean in DISPLAY_CURRENCIES) clean else "INR"
+    }
 
     /**
      * Returns the appropriate currency symbol for display.
@@ -27,15 +43,7 @@ object CurrencyFormatter {
         if (amount.isNaN() || amount.isInfinite()) {
             return if (decimalPlaces > 0) "0." + "0".repeat(decimalPlaces) else "0"
         }
-        val cleanCurrency = currency.trim().uppercase(Locale.US)
-        return if (cleanCurrency == "INR") {
-            IndianCurrencyFormatter.formatAmount(amount, decimalPlaces)
-        } else {
-            val isNegative = amount < 0
-            val absAmount = kotlin.math.abs(amount)
-            val formatted = String.format(Locale.US, "%,.${decimalPlaces}f", absAmount)
-            if (isNegative) "-$formatted" else formatted
-        }
+        return formatAmount(BigDecimal.valueOf(amount), currency, decimalPlaces)
     }
 
     /**
@@ -58,6 +66,55 @@ object CurrencyFormatter {
         } else {
             "$prefix$symbol$formattedNumber"
         }
+    }
+
+    /**
+     * Pure BigDecimal currency formatter using [RoundingMode.HALF_UP] and exact Indian 3-2-2 grouping
+     * for INR or 3-digit grouping for other currencies without converting monetary sums to Double.
+     */
+    fun formatAmount(amount: BigDecimal, currency: String = "INR", decimalPlaces: Int = 2): String {
+        val cleanCurrency = currency.trim().uppercase(Locale.US)
+        val isNegative = amount < BigDecimal.ZERO
+        val scaled = amount.abs().setScale(decimalPlaces, RoundingMode.HALF_UP)
+        val plain = scaled.toPlainString()
+        val parts = plain.split(".", limit = 2)
+        val intPart = parts[0]
+        val groupedInt = if (cleanCurrency == "INR") {
+            IndianCurrencyFormatter.formatIndianIntegerString(intPart)
+        } else {
+            groupInternationalDigits(intPart)
+        }
+        val prefix = if (isNegative) "-" else ""
+        return if (parts.size > 1 && decimalPlaces > 0) {
+            "$prefix$groupedInt.${parts[1]}"
+        } else {
+            "$prefix$groupedInt"
+        }
+    }
+
+    fun formatCurrency(amount: BigDecimal, currency: String = "INR", decimalPlaces: Int = 2): String {
+        val cleanCurrency = currency.trim().uppercase(Locale.US)
+        val symbol = getCurrencySymbol(cleanCurrency)
+        val isNegative = amount < BigDecimal.ZERO
+        val formattedNumber = formatAmount(amount.abs(), cleanCurrency, decimalPlaces)
+        val prefix = if (isNegative) "-" else ""
+        return if (cleanCurrency == "AED") {
+            "${prefix}AED $formattedNumber"
+        } else {
+            "$prefix$symbol$formattedNumber"
+        }
+    }
+
+    private fun groupInternationalDigits(intDigits: String): String {
+        val cleanDigits = intDigits.trimStart('0').ifEmpty { return "0" }
+        val sb = StringBuilder(cleanDigits.length + cleanDigits.length / 3)
+        var count = 0
+        for (i in cleanDigits.length - 1 downTo 0) {
+            sb.append(cleanDigits[i])
+            count++
+            if (count % 3 == 0 && i > 0) sb.append(',')
+        }
+        return sb.reverse().toString()
     }
 
     /**

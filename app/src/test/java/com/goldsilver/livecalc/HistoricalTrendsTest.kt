@@ -8,6 +8,7 @@ import com.goldsilver.livecalc.ui.components.getPriceRangeStatus
 import com.goldsilver.livecalc.ui.components.HistoryChartPoint
 import com.goldsilver.livecalc.ui.components.PriceRangeStatus
 import com.goldsilver.livecalc.ui.viewmodel.Period
+import com.goldsilver.livecalc.util.CurrencyFormatter
 import com.goldsilver.livecalc.util.PriceConverter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,12 +45,13 @@ class HistoricalTrendsTest {
         assertTrue(aedFormatted.startsWith("AED "))
         assertTrue(aedFormatted.endsWith(" / g"))
 
+        // Unsupported legacy currencies normalize safely to INR
         val eurFormatted = PriceConverter.format(111.59, "EUR", perGram = true)
-        assertTrue(eurFormatted.startsWith("€"))
+        assertTrue(eurFormatted.startsWith("₹"))
         assertTrue(eurFormatted.endsWith(" / g"))
 
         val gbpFormatted = PriceConverter.format(93.09, "GBP", perGram = true)
-        assertTrue(gbpFormatted.startsWith("£"))
+        assertTrue(gbpFormatted.startsWith("₹"))
         assertTrue(gbpFormatted.endsWith(" / g"))
 
         // Amount format (without / g)
@@ -119,7 +121,7 @@ class HistoricalTrendsTest {
 
         assertEquals(PriceConverter.formatAmount(usdDiff, "USD"), "$2.00")
         assertTrue(PriceConverter.formatAmount(inrDiff, "INR").startsWith("₹"))
-        assertTrue(PriceConverter.formatAmount(eurDiff, "EUR").startsWith("€"))
+        assertTrue(PriceConverter.formatAmount(eurDiff, "AED").startsWith("AED "))
     }
 
     @Test
@@ -210,11 +212,11 @@ class HistoricalTrendsTest {
             // Verify close formatted value matches PriceConverter
             val formattedUsd = PriceConverter.format(usdCurr, "USD", perGram = true)
             val formattedInr = PriceConverter.format(inrCurr, "INR", perGram = true)
-            val formattedEur = PriceConverter.format(eurCurr, "EUR", perGram = true)
+            val formattedAed = PriceConverter.format(eurCurr, "AED", perGram = true)
 
             assertTrue(formattedUsd.startsWith("$") && formattedUsd.endsWith(" / g"))
             assertTrue(formattedInr.startsWith("₹") && formattedInr.endsWith(" / g"))
-            assertTrue(formattedEur.startsWith("€") && formattedEur.endsWith(" / g"))
+            assertTrue(formattedAed.startsWith("AED ") && formattedAed.endsWith(" / g"))
         }
     }
 
@@ -235,15 +237,15 @@ class HistoricalTrendsTest {
             prevTradingDaySilverPrice = 1.55
         )
 
-        val convertedEur = PriceConverter.convertRateEntityAtTodayFx(originalUsd, fromCurrency = "USD", toCurrency = "EUR")
-        assertEquals("EUR", convertedEur.currency)
-        assertTrue(convertedEur.goldPrice24k > 0.0)
-        assertTrue(convertedEur.silverPrice > 0.0)
+        val convertedAed = PriceConverter.convertRateEntityAtTodayFx(originalUsd, fromCurrency = "USD", toCurrency = "AED")
+        assertEquals("AED", convertedAed.currency)
+        assertTrue(convertedAed.goldPrice24k > 0.0)
+        assertTrue(convertedAed.silverPrice > 0.0)
 
         // The ratio between goldPrice24k and prevTradingDayGoldPrice must remain exactly identical
         val usdGoldRatio = originalUsd.goldPrice24k / originalUsd.prevTradingDayGoldPrice!!
-        val eurGoldRatio = convertedEur.goldPrice24k / convertedEur.prevTradingDayGoldPrice!!
-        assertEquals(usdGoldRatio, eurGoldRatio, 0.0001)
+        val aedGoldRatio = convertedAed.goldPrice24k / convertedAed.prevTradingDayGoldPrice!!
+        assertEquals(usdGoldRatio, aedGoldRatio, 0.0001)
     }
 
     @Test
@@ -333,34 +335,43 @@ class HistoricalTrendsTest {
 
     @Test
     fun testPriceRangeStatusAndCaptions() {
+        fun caption(status: PriceRangeStatus, span: String) = getPriceRangeCaption(
+            status = status,
+            periodLabel = span,
+            atLowTemplate = "At its %1\$s low",
+            atHighTemplate = "At its %1\$s high",
+            nearLowText = "Nearer the low",
+            midText = "Mid-range",
+            nearHighText = "Nearer the high"
+        )
         // At low (< 0.05)
         val statusLow = getPriceRangeStatus(0.02f)
         assertEquals(PriceRangeStatus.AT_LOW, statusLow)
-        assertEquals("At its 7-day low", getPriceRangeCaption(statusLow, "7-day"))
-        assertEquals("At its 30-day low", getPriceRangeCaption(statusLow, "30-day"))
-        assertEquals("At its 1-year low", getPriceRangeCaption(statusLow, "1-year"))
+        assertEquals("At its 7-day low", caption(statusLow, "7-day"))
+        assertEquals("At its 30-day low", caption(statusLow, "30-day"))
+        assertEquals("At its 1-year low", caption(statusLow, "1-year"))
 
         // At high (> 0.95)
         val statusHigh = getPriceRangeStatus(0.98f)
         assertEquals(PriceRangeStatus.AT_HIGH, statusHigh)
-        assertEquals("At its 7-day high", getPriceRangeCaption(statusHigh, "7-day"))
-        assertEquals("At its 30-day high", getPriceRangeCaption(statusHigh, "30-day"))
-        assertEquals("At its 1-year high", getPriceRangeCaption(statusHigh, "1-year"))
+        assertEquals("At its 7-day high", caption(statusHigh, "7-day"))
+        assertEquals("At its 30-day high", caption(statusHigh, "30-day"))
+        assertEquals("At its 1-year high", caption(statusHigh, "1-year"))
 
         // Nearer the low (< 0.33)
         val statusNearLow = getPriceRangeStatus(0.20f)
         assertEquals(PriceRangeStatus.NEAR_LOW, statusNearLow)
-        assertEquals("Nearer the low", getPriceRangeCaption(statusNearLow, "7-day"))
+        assertEquals("Nearer the low", caption(statusNearLow, "7-day"))
 
         // Mid-range (0.33..0.66)
         val statusMid = getPriceRangeStatus(0.50f)
         assertEquals(PriceRangeStatus.MID_RANGE, statusMid)
-        assertEquals("Mid-range", getPriceRangeCaption(statusMid, "7-day"))
+        assertEquals("Mid-range", caption(statusMid, "7-day"))
 
         // Nearer the high (0.66..0.95)
         val statusNearHigh = getPriceRangeStatus(0.80f)
         assertEquals(PriceRangeStatus.NEAR_HIGH, statusNearHigh)
-        assertEquals("Nearer the high", getPriceRangeCaption(statusNearHigh, "7-day"))
+        assertEquals("Nearer the high", caption(statusNearHigh, "7-day"))
     }
 
     @Test
@@ -484,5 +495,28 @@ class HistoricalTrendsTest {
         // After "Show more"
         val pagedListExpanded = fullList
         assertEquals(52, pagedListExpanded.size)
+    }
+
+    @Test
+    fun displayCurrencies_orderedForIndiaAndUae_andRemovedCurrenciesFallbackToInr() {
+        assertEquals(listOf("INR", "AED", "USD"), CurrencyFormatter.DISPLAY_CURRENCIES)
+
+        assertEquals("INR", CurrencyFormatter.normalizeDisplayCurrency("INR"))
+        assertEquals("AED", CurrencyFormatter.normalizeDisplayCurrency("aed"))
+        assertEquals("USD", CurrencyFormatter.normalizeDisplayCurrency(" usd "))
+
+        // Removed or invalid currencies fall back cleanly to INR
+        assertEquals("INR", CurrencyFormatter.normalizeDisplayCurrency("EUR"))
+        assertEquals("INR", CurrencyFormatter.normalizeDisplayCurrency("GBP"))
+        assertEquals("INR", CurrencyFormatter.normalizeDisplayCurrency("eur"))
+        assertEquals("INR", CurrencyFormatter.normalizeDisplayCurrency("gbp"))
+        assertEquals("INR", CurrencyFormatter.normalizeDisplayCurrency(""))
+        assertEquals("INR", CurrencyFormatter.normalizeDisplayCurrency(null))
+        assertEquals("INR", CurrencyFormatter.normalizeDisplayCurrency("CAD"))
+
+        // Preserve INR Indian numbering, AED symbol, and USD symbol formatting
+        assertEquals("₹1,18,350.00", CurrencyFormatter.formatCurrency(118350.0, "INR"))
+        assertEquals("AED 4,576.10", CurrencyFormatter.formatCurrency(4576.10, "AED"))
+        assertEquals("$1,246.10", CurrencyFormatter.formatCurrency(1246.10, "USD"))
     }
 }

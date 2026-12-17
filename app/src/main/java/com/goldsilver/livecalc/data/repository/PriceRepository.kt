@@ -39,7 +39,8 @@ data class DisplayPrices(
     val prevGold24kPerGram: BigDecimal?,
     val prevSilver999PerGram: BigDecimal?,
     val timestampMillis: Long,
-    val isFromFallback: Boolean
+    val isFromFallback: Boolean,
+    val date: String? = null
 ) {
     fun toRateEntity(): RateEntity = RateEntity(
         timestamp = timestampMillis,
@@ -51,6 +52,7 @@ data class DisplayPrices(
         silverPrice = silver999PerGram.toDouble(),
         prevTradingDayGoldPrice = prevGold24kPerGram?.toDouble(),
         prevTradingDaySilverPrice = prevSilver999PerGram?.toDouble(),
+        date = date,
         unit = "gram"
     )
 }
@@ -122,7 +124,8 @@ class PriceRepository(
                     prevGold24kPerGram = directEntity.prevTradingDayGoldPrice?.takeIf { it > 0.0 }?.let(::bd2),
                     prevSilver999PerGram = directEntity.prevTradingDaySilverPrice?.takeIf { it > 0.0 }?.let(::bd2),
                     timestampMillis = directEntity.timestamp,
-                    isFromFallback = false
+                    isFromFallback = false,
+                    date = directEntity.date
                 )
             }
 
@@ -142,7 +145,8 @@ class PriceRepository(
                     prevGold24kPerGram = converted.prevTradingDayGoldPrice?.takeIf { it > 0.0 }?.let(::bd2),
                     prevSilver999PerGram = converted.prevTradingDaySilverPrice?.takeIf { it > 0.0 }?.let(::bd2),
                     timestampMillis = converted.timestamp,
-                    isFromFallback = false
+                    isFromFallback = false,
+                    date = converted.date
                 )
             }
 
@@ -158,7 +162,8 @@ class PriceRepository(
                 prevGold24kPerGram = defaultEntity.prevTradingDayGoldPrice?.let(::bd2),
                 prevSilver999PerGram = defaultEntity.prevTradingDaySilverPrice?.let(::bd2),
                 timestampMillis = defaultEntity.timestamp,
-                isFromFallback = true
+                isFromFallback = true,
+                date = defaultEntity.date
             )
         }
 

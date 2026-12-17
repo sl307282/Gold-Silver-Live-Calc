@@ -65,12 +65,99 @@ import java.util.Locale
 import java.util.TimeZone
 
 val TRENDS_COLLAPSE_RANGE_DP: Dp = 128.dp
+private val ISO_DATE_REGEX = Regex("""\d{4}-\d{2}-\d{2}""")
 
-private fun lerpDp(start: Dp, stop: Dp, fraction: Float): Dp =
-    (start.value + (stop.value - start.value) * fraction).dp
+private fun lerpDp(start: Dp, stop: Dp, fraction: Float): Dp {
+    val f = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
+    return (start.value + (stop.value - start.value) * f).coerceAtLeast(0f).dp
+}
 
-private fun lerpSp(start: Float, stop: Float, fraction: Float): TextUnit =
-    (start + (stop - start) * fraction).sp
+private fun lerpSp(start: Float, stop: Float, fraction: Float): TextUnit {
+    val f = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
+    return (start + (stop - start) * f).coerceAtLeast(1f).sp
+}
+
+private fun Double.toSafeBigDecimal(): BigDecimal =
+    if (isFinite()) BigDecimal.valueOf(this) else BigDecimal.ZERO
+
+/**
+ * Resolves a canonical `YYYY-MM-DD` date key for [rate], falling back to the date derived
+ * from [RateEntity.timestamp] (or [fallbackDateKey] if timestamp is missing/invalid).
+ */
+internal fun resolveTrendsDateKey(
+    rate: RateEntity,
+    zoneId: ZoneId,
+    fallbackDateKey: String
+): String {
+    val rawDate = rate.date?.trim()
+    if (!rawDate.isNullOrEmpty() && ISO_DATE_REGEX.matches(rawDate)) {
+        return rawDate
+    }
+    if (rate.timestamp > 0L) {
+        return Instant.ofEpochMilli(rate.timestamp).atZone(zoneId).toLocalDate().toString()
+    }
+    return fallbackDateKey
+}
+
+/**
+ * Deduplicates historical + live rates strictly by calendar date key (`YYYY-MM-DD`),
+ * preserves exact map keys on every [HistoryChartPoint] so LazyColumn keys can never collide,
+ * and filters out non-finite or non-positive metal prices.
+ */
+internal fun buildTrendsChartPoints(
+    historicalRates: List<RateEntity>,
+    latestRate: RateEntity?,
+    isGoldSelected: Boolean,
+    selectedRange: String,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+    todayStr: String = LocalDate.now(zoneId).toString()
+): List<HistoryChartPoint> {
+    val dailyMap = mutableMapOf<String, RateEntity>()
+    historicalRates.forEach { rate ->
+        val price = if (isGoldSelected) rate.goldPrice24k else rate.silverPrice
+        if (!price.isFinite() || price <= 0.0) return@forEach
+        val key = resolveTrendsDateKey(rate, zoneId, fallbackDateKey = todayStr)
+        val existing = dailyMap[key]
+        if (existing == null || rate.timestamp >= existing.timestamp) {
+            dailyMap[key] = rate
+        }
+    }
+
+    var hasLiveToday = false
+    latestRate?.let { live ->
+        val livePrice = if (isGoldSelected) live.goldPrice24k else live.silverPrice
+        if (livePrice.isFinite() && livePrice > 0.0) {
+            val liveKey = resolveTrendsDateKey(live, zoneId, fallbackDateKey = todayStr)
+            val existing = dailyMap[liveKey]
+            if (existing == null || live.timestamp >= existing.timestamp || live.timestamp <= 0L) {
+                dailyMap[liveKey] = live
+            }
+            hasLiveToday = (liveKey == todayStr)
+        }
+    }
+
+    val sortedEntries = dailyMap.toSortedMap().entries.toList()
+    val periodEntries = when (selectedRange) {
+        "7D" -> sortedEntries.takeLast(7)
+        "30D" -> sortedEntries.takeLast(30)
+        else -> sortedEntries
+    }
+
+    return periodEntries.mapIndexed { idx, (key, rate) ->
+        val rawPrice = if (isGoldSelected) rate.goldPrice24k else rate.silverPrice
+        val price = if (rawPrice.isFinite()) rawPrice else 0.0
+        val ts = if (rate.timestamp > 0L) rate.timestamp else System.currentTimeMillis()
+        val isFinalPoint = (idx == periodEntries.size - 1)
+        val isPointToday = (key == todayStr) || (isFinalPoint && hasLiveToday)
+
+        HistoryChartPoint(
+            timestamp = ts,
+            price = price,
+            dateKey = key,
+            isToday = isPointToday
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,63 +188,14 @@ fun ChartsHistoryScreen(
     }
 
     // Dedupe the series strictly by calendar date: keep latest record per day;
-    // append/replace today's entry with latest live rate, and label final point "Today"
+    // merge live rate under its canonical calendar date so LazyColumn keys are strictly unique.
     val chartPoints = remember(historicalRates, latestRate, isGoldSelected, selectedRange) {
-        val zoneId = ZoneId.systemDefault()
-        val todayStr = LocalDate.now(zoneId).toString()
-
-        // Map calendar date key -> latest record of that day
-        val dailyMap = mutableMapOf<String, RateEntity>()
-        historicalRates.forEach { rate ->
-            val key = if (!rate.date.isNullOrBlank() && rate.date.length == 10) {
-                rate.date
-            } else {
-                Instant.ofEpochMilli(rate.timestamp).atZone(zoneId).toLocalDate().toString()
-            }
-            val existing = dailyMap[key]
-            if (existing == null || rate.timestamp >= existing.timestamp) {
-                dailyMap[key] = rate
-            }
-        }
-
-        // Replace or insert today's entry with live rate from repository
-        var hasLiveToday = false
-        latestRate?.let { live ->
-            val liveKey = if (!live.date.isNullOrBlank() && live.date.length == 10) {
-                live.date
-            } else {
-                todayStr
-            }
-            dailyMap[liveKey] = live
-            hasLiveToday = (liveKey == todayStr)
-        }
-
-        // Chronologically sorted strictly unique calendar days
-        val sortedRates = dailyMap.toSortedMap().values.toList()
-
-        val periodRates = when (selectedRange) {
-            "7D" -> sortedRates.takeLast(7)
-            "30D" -> sortedRates.takeLast(30)
-            else -> sortedRates // 1Y
-        }
-
-        periodRates.mapIndexed { idx, rate ->
-            val price = if (isGoldSelected) rate.goldPrice24k else rate.silverPrice
-            val key = if (!rate.date.isNullOrBlank() && rate.date.length == 10) {
-                rate.date
-            } else {
-                Instant.ofEpochMilli(rate.timestamp).atZone(zoneId).toLocalDate().toString()
-            }
-            val isFinalPoint = (idx == periodRates.size - 1)
-            val isPointToday = (key == todayStr) || (isFinalPoint && hasLiveToday)
-
-            HistoryChartPoint(
-                timestamp = rate.timestamp,
-                price = price,
-                dateKey = key,
-                isToday = isPointToday
-            )
-        }
+        buildTrendsChartPoints(
+            historicalRates = historicalRates,
+            latestRate = latestRate,
+            isGoldSelected = isGoldSelected,
+            selectedRange = selectedRange
+        )
     }
 
     var showAllWeeklyRows by rememberSaveable { mutableStateOf(false) }
@@ -194,7 +232,8 @@ fun ChartsHistoryScreen(
     }
 
     val chronologicalList = remember(is1Y, chartPoints, weeklyCloses) {
-        if (is1Y) weeklyCloses else chartPoints
+        val raw = if (is1Y) weeklyCloses else chartPoints
+        raw.distinctBy { it.dateKey }
     }
     val fullRatesList = remember(chronologicalList) {
         chronologicalList.asReversed()
@@ -204,10 +243,11 @@ fun ChartsHistoryScreen(
     }
     val hasShowMore = is1Y && fullRatesList.size > 30 && !showAllWeeklyRows
 
-    val prices = remember(chartPoints) { chartPoints.map { it.price } }
+    val prices = remember(chartPoints) { chartPoints.map { it.price }.filter { it.isFinite() } }
     val maxPrice = remember(prices) { prices.maxOrNull() ?: 0.0 }
     val minPrice = remember(prices) { prices.minOrNull() ?: 0.0 }
-    val currentRate = if (isGoldSelected) latestRate?.goldPrice24k else latestRate?.silverPrice
+    val currentRate = (if (isGoldSelected) latestRate?.goldPrice24k else latestRate?.silverPrice)
+        ?.takeIf { it.isFinite() && it > 0.0 }
 
     val listState = rememberLazyListState()
     val isScrolled by remember {
@@ -677,19 +717,19 @@ fun ChartsHistoryScreen(
                 }
 
                 // Today's Change = currentRate − previousClose from the rates repository (same source as the home screen)
-                val previousClose = if (isGoldSelected) {
+                val previousClose = (if (isGoldSelected) {
                     latestRate?.prevTradingDayGoldPrice ?: previousRate?.goldPrice24k
                 } else {
                     latestRate?.prevTradingDaySilverPrice ?: previousRate?.silverPrice
-                }
-                    val todayChangePercent = if (isGoldSelected) goldChange else silverChange
+                })?.takeIf { it.isFinite() && it > 0.0 }
+                val todayChangePercent = (if (isGoldSelected) goldChange else silverChange)?.takeIf { it.isFinite() }
 
-                    val todayDiff = if (currentRate != null && previousClose != null && previousClose > 0.0) {
-                        currentRate - previousClose
-                    } else null
-                    val todayPercent = todayChangePercent ?: if (todayDiff != null && previousClose != null && previousClose > 0.0) {
-                        (todayDiff / previousClose) * 100.0
-                    } else null
+                val todayDiff = if (currentRate != null && previousClose != null && previousClose > 0.0) {
+                    (currentRate - previousClose).takeIf { it.isFinite() }
+                } else null
+                val todayPercent = todayChangePercent ?: if (todayDiff != null && previousClose != null && previousClose > 0.0) {
+                    ((todayDiff / previousClose) * 100.0).takeIf { it.isFinite() }
+                } else null
 
                     // Change (first vs last point)
                     val firstPoint = chartPoints.firstOrNull()
@@ -852,7 +892,7 @@ fun ChartsHistoryScreen(
                             ) {
                                 Text(stringResource(R.string.range), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 Text(
-                                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(maxPrice - minPrice), unitG),
+                                    text = formatters.formatRatePerUnit((maxPrice - minPrice).coerceAtLeast(0.0).toSafeBigDecimal(), unitG),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -885,7 +925,7 @@ fun ChartsHistoryScreen(
                             ) {
                                 Text(stringResource(R.string.highest_rate), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 Text(
-                                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(maxPrice), unitG),
+                                    text = formatters.formatRatePerUnit(maxPrice.toSafeBigDecimal(), unitG),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -902,7 +942,7 @@ fun ChartsHistoryScreen(
                             ) {
                                 Text(stringResource(R.string.lowest_rate), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 Text(
-                                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(minPrice), unitG),
+                                    text = formatters.formatRatePerUnit(minPrice.toSafeBigDecimal(), unitG),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -919,7 +959,7 @@ fun ChartsHistoryScreen(
                             ) {
                                 Text(stringResource(R.string.average_price), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                 Text(
-                                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(avgPrice), unitG),
+                                    text = formatters.formatRatePerUnit(avgPrice.toSafeBigDecimal(), unitG),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -1005,10 +1045,10 @@ fun ChartsHistoryScreen(
                 // Individual Rate Rows
                 itemsIndexed(
                     items = displayRatesList,
-                    key = { _, pt -> pt.dateKey }
+                    key = { idx, pt -> if (pt.dateKey.isNotBlank()) "rate_${pt.dateKey}" else "rate_idx_$idx" }
                 ) { revIdx, pt ->
                     val origIdx = chronologicalList.size - 1 - revIdx
-                    val prevPrice = if (origIdx > 0) chronologicalList[origIdx - 1].price else null
+                    val prevPrice = if (origIdx > 0) chronologicalList.getOrNull(origIdx - 1)?.price else null
                     val diff = prevPrice?.let { pt.price - it }
                     val diffPercent = if (prevPrice != null && prevPrice > 0.0) {
                         ((pt.price - prevPrice) / prevPrice) * 100.0
@@ -1069,7 +1109,7 @@ fun ChartsHistoryScreen(
                                 modifier = Modifier.weight(1.1f)
                             )
                             Text(
-                                text = formatters.formatRatePerUnit(BigDecimal.valueOf(pt.price), unitG),
+                                text = formatters.formatRatePerUnit(pt.price.toSafeBigDecimal(), unitG),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.Medium,
@@ -1452,7 +1492,7 @@ fun LowCurrentHighHeaderRow(
                     fontSize = 10.sp
                 )
                 Text(
-                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(minPrice), unitG),
+                    text = formatters.formatRatePerUnit(minPrice.toSafeBigDecimal(), unitG),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = AccentRed
@@ -1466,7 +1506,7 @@ fun LowCurrentHighHeaderRow(
                     fontSize = 10.sp
                 )
                 Text(
-                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(currentPrice), unitG),
+                    text = formatters.formatRatePerUnit(currentPrice.toSafeBigDecimal(), unitG),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = lineColor
@@ -1480,7 +1520,7 @@ fun LowCurrentHighHeaderRow(
                     fontSize = 10.sp
                 )
                 Text(
-                    text = formatters.formatRatePerUnit(BigDecimal.valueOf(maxPrice), unitG),
+                    text = formatters.formatRatePerUnit(maxPrice.toSafeBigDecimal(), unitG),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = AccentGreen

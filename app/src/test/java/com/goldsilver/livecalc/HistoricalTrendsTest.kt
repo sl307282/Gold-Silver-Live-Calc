@@ -7,13 +7,17 @@ import com.goldsilver.livecalc.ui.components.getPriceRangeCaption
 import com.goldsilver.livecalc.ui.components.getPriceRangeStatus
 import com.goldsilver.livecalc.ui.components.HistoryChartPoint
 import com.goldsilver.livecalc.ui.components.PriceRangeStatus
+import com.goldsilver.livecalc.ui.screens.buildTrendsChartPoints
 import com.goldsilver.livecalc.ui.viewmodel.Period
 import com.goldsilver.livecalc.util.CurrencyFormatter
 import com.goldsilver.livecalc.util.PriceConverter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -518,5 +522,120 @@ class HistoricalTrendsTest {
         assertEquals("₹1,18,350.00", CurrencyFormatter.formatCurrency(118350.0, "INR"))
         assertEquals("AED 4,576.10", CurrencyFormatter.formatCurrency(4576.10, "AED"))
         assertEquals("$1,246.10", CurrencyFormatter.formatCurrency(1246.10, "USD"))
+    }
+
+    @Test
+    fun buildTrendsChartPoints_neverProducesDuplicateDateKeys_whenLatestRateHasNullDateAndYesterdayTimestamp() {
+        val zone = ZoneOffset.UTC
+        fun epochFor(dateStr: String, hour: Int = 18): Long =
+            LocalDate.parse(dateStr).atTime(hour, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+
+        val history = (10..16).map { day ->
+            val dateStr = "2026-12-$day"
+            RateEntity(
+                timestamp = epochFor(dateStr, hour = 18),
+                date = dateStr,
+                currency = "INR",
+                goldPrice24k = 12000.0 + day,
+                goldPrice22k = 11000.0 + day,
+                goldPrice18k = 9000.0 + day,
+                goldPrice14k = 7000.0 + day,
+                silverPrice = 150.0 + day
+            )
+        }
+        // Live rate still carries 2026-12-16 timestamp with date = null while today is 2026-12-17
+        val staleLiveWithNullDate = RateEntity(
+            timestamp = epochFor("2026-12-16", hour = 23),
+            date = null,
+            currency = "INR",
+            goldPrice24k = 12999.0,
+            goldPrice22k = 11900.0,
+            goldPrice18k = 9700.0,
+            goldPrice14k = 7500.0,
+            silverPrice = 179.0
+        )
+
+        for (isGold in listOf(true, false)) {
+            for (range in listOf("7D", "30D", "1Y")) {
+                val points = buildTrendsChartPoints(
+                    historicalRates = history,
+                    latestRate = staleLiveWithNullDate,
+                    isGoldSelected = isGold,
+                    selectedRange = range,
+                    zoneId = zone,
+                    todayStr = "2026-12-17"
+                )
+                assertEquals(points.size, points.map { it.dateKey }.distinct().size)
+                assertEquals(7, points.size)
+                val dec16 = points.last()
+                assertEquals("2026-12-16", dec16.dateKey)
+                assertEquals(if (isGold) 12999.0 else 179.0, dec16.price, 0.001)
+                assertFalse(dec16.isToday)
+            }
+        }
+
+        // Now simulate live rate updated today (2026-12-17) with date = null
+        val todayLive = staleLiveWithNullDate.copy(
+            timestamp = epochFor("2026-12-17", hour = 9),
+            goldPrice24k = 13100.0,
+            silverPrice = 185.0
+        )
+        val withToday = buildTrendsChartPoints(
+            historicalRates = history,
+            latestRate = todayLive,
+            isGoldSelected = true,
+            selectedRange = "7D",
+            zoneId = zone,
+            todayStr = "2026-12-17"
+        )
+        assertEquals(7, withToday.size)
+        assertEquals(withToday.size, withToday.map { it.dateKey }.distinct().size)
+        assertEquals("2026-12-17", withToday.last().dateKey)
+        assertTrue(withToday.last().isToday)
+        assertEquals(13100.0, withToday.last().price, 0.001)
+    }
+
+    @Test
+    fun buildTrendsChartPoints_filtersNonFiniteAndNonPositivePrices_andRangeFractionHandlesNaN() {
+        val zone = ZoneOffset.UTC
+        val ts1 = LocalDate.parse("2026-12-15").atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val ts2 = LocalDate.parse("2026-12-16").atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val badNaN = RateEntity(
+            timestamp = ts1,
+            date = "2026-12-15",
+            currency = "INR",
+            goldPrice24k = Double.NaN,
+            goldPrice22k = 0.0,
+            goldPrice18k = 0.0,
+            goldPrice14k = 0.0,
+            silverPrice = Double.POSITIVE_INFINITY
+        )
+        val good = RateEntity(
+            timestamp = ts2,
+            date = "2026-12-16",
+            currency = "INR",
+            goldPrice24k = 12500.0,
+            goldPrice22k = 11450.0,
+            goldPrice18k = 9375.0,
+            goldPrice14k = 7290.0,
+            silverPrice = 160.0
+        )
+
+        val goldPoints = buildTrendsChartPoints(
+            historicalRates = listOf(badNaN, good),
+            latestRate = null,
+            isGoldSelected = true,
+            selectedRange = "30D",
+            zoneId = zone,
+            todayStr = "2026-12-17"
+        )
+        assertEquals(1, goldPoints.size)
+        assertEquals("2026-12-16", goldPoints.first().dateKey)
+        assertNotNull(goldPoints.first())
+
+        assertEquals(0.5f, calculatePriceRangeFraction(Double.NaN, 100.0, 200.0), 0.0001f)
+        assertEquals(0.5f, calculatePriceRangeFraction(150.0, Double.NaN, 200.0), 0.0001f)
+        assertEquals(0.5f, calculatePriceRangeFraction(150.0, 100.0, Double.POSITIVE_INFINITY), 0.0001f)
+        assertEquals(0.5f, calculatePriceRangeFraction(150.0, 200.0, 100.0), 0.0001f)
     }
 }

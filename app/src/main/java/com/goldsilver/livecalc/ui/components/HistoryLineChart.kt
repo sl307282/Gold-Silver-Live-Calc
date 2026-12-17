@@ -57,7 +57,8 @@ fun HistoryLineChart(
     val currentRateLabel = stringResource(R.string.current_rate)
     val initialRecordLabel = stringResource(R.string.initial_record)
 
-    if (points.isEmpty()) {
+    val safePoints = remember(points) { points.filter { it.price.isFinite() && it.price > 0.0 } }
+    if (safePoints.isEmpty()) {
         Box(
             modifier = modifier.background(DarkSurface, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
@@ -71,8 +72,8 @@ fun HistoryLineChart(
         return
     }
 
-    val prices = points.map { it.price }
-    val displayPrice = livePrice ?: prices.lastOrNull() ?: 0.0
+    val prices = safePoints.map { it.price }
+    val displayPrice = livePrice?.takeIf { it.isFinite() && it > 0.0 } ?: prices.lastOrNull() ?: 0.0
     val maxPrice = prices.maxOrNull() ?: 0.0
     val minPrice = prices.minOrNull() ?: 0.0
     val maxIndex = prices.indexOf(maxPrice)
@@ -84,7 +85,7 @@ fun HistoryLineChart(
     val graphMax = maxPrice + padding
 
     val animationProgress = remember { Animatable(0f) }
-    LaunchedEffect(points, selectedRange) {
+    LaunchedEffect(safePoints, selectedRange) {
         animationProgress.snapTo(0f)
         animationProgress.animateTo(
             targetValue = 1f,
@@ -97,13 +98,13 @@ fun HistoryLineChart(
     val textMeasurer = rememberTextMeasurer()
 
     // Precompute formatted X-axis & full dates outside Canvas draw
-    val precomputedAxisDates = remember(points, formatters, todayLabel) {
-        points.map { pt ->
+    val precomputedAxisDates = remember(safePoints, formatters, todayLabel) {
+        safePoints.map { pt ->
             if (pt.isToday) todayLabel else formatters.formatShortMonthDay(pt.timestamp)
         }
     }
-    val precomputedFullDates = remember(points, formatters, todayLabel) {
-        points.map { pt ->
+    val precomputedFullDates = remember(safePoints, formatters, todayLabel) {
+        safePoints.map { pt ->
             val medium = formatters.formatDateMedium(pt.timestamp)
             if (pt.isToday) "$todayLabel • $medium" else medium
         }
@@ -123,7 +124,10 @@ fun HistoryLineChart(
                 Column(horizontalAlignment = Alignment.Start) {
                     Text(lowLabel.uppercase(formatters.baseLocale), style = MaterialTheme.typography.labelSmall, color = TextMuted)
                     Text(
-                        text = formatters.formatRatePerUnit(BigDecimal.valueOf(minPrice), stringResource(R.string.unit_short_g)),
+                        text = formatters.formatRatePerUnit(
+                            if (minPrice.isFinite()) BigDecimal.valueOf(minPrice) else BigDecimal.ZERO,
+                            stringResource(R.string.unit_short_g)
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = AccentRed
@@ -132,7 +136,10 @@ fun HistoryLineChart(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(currentRateLabel.uppercase(formatters.baseLocale), style = MaterialTheme.typography.labelSmall, color = TextMuted)
                     Text(
-                        text = formatters.formatRatePerUnit(BigDecimal.valueOf(displayPrice), stringResource(R.string.unit_short_g)),
+                        text = formatters.formatRatePerUnit(
+                            if (displayPrice.isFinite()) BigDecimal.valueOf(displayPrice) else BigDecimal.ZERO,
+                            stringResource(R.string.unit_short_g)
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = lineColor
@@ -141,7 +148,10 @@ fun HistoryLineChart(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(highLabel.uppercase(formatters.baseLocale), style = MaterialTheme.typography.labelSmall, color = TextMuted)
                     Text(
-                        text = formatters.formatRatePerUnit(BigDecimal.valueOf(maxPrice), stringResource(R.string.unit_short_g)),
+                        text = formatters.formatRatePerUnit(
+                            if (maxPrice.isFinite()) BigDecimal.valueOf(maxPrice) else BigDecimal.ZERO,
+                            stringResource(R.string.unit_short_g)
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = AccentGreen
@@ -152,13 +162,13 @@ fun HistoryLineChart(
             Spacer(modifier = Modifier.height(14.dp))
         }
 
-        var selectedIndex by remember(points, selectedRange) { mutableStateOf<Int?>(null) }
+        var selectedIndex by remember(safePoints, selectedRange) { mutableStateOf<Int?>(null) }
 
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .pointerInput(points, selectedRange, isRtl) {
+                .pointerInput(safePoints, selectedRange, isRtl) {
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
@@ -166,7 +176,7 @@ fun HistoryLineChart(
                             if (change.pressed) {
                                 val position = change.position
                                 val width = size.width.toFloat()
-                                val numPoints = points.size
+                                val numPoints = safePoints.size
                                 val edgePad = 10.dp.toPx()
                                 val axisPad = 76.dp.toPx()
                                 val plotLeftBound = if (isRtl) axisPad else edgePad
@@ -191,7 +201,8 @@ fun HistoryLineChart(
         ) {
             val width = size.width
             val height = size.height
-            val numPoints = points.size
+            if (width <= 1f || height <= 1f) return@Canvas
+            val numPoints = safePoints.size
 
             val labelHeight = 24.dp.toPx()
             val chartHeight = (height - labelHeight).coerceAtLeast(10f)
@@ -264,7 +275,10 @@ fun HistoryLineChart(
                 )
                 drawText(
                     textLayoutResult = textResult,
-                    topLeft = Offset(yAxisLabelX, (yVal - textResult.size.height / 2f).coerceIn(0f, chartHeight - textResult.size.height))
+                    topLeft = Offset(
+                        yAxisLabelX,
+                        (yVal - textResult.size.height / 2f).coerceIn(0f, (chartHeight - textResult.size.height).coerceAtLeast(0f))
+                    )
                 )
             }
 
@@ -288,7 +302,7 @@ fun HistoryLineChart(
             }
 
             // Oldest (0) -> Newest (numPoints - 1): flows L->R in LTR and R->L in RTL
-            val screenPoints = points.mapIndexed { index, point ->
+            val screenPoints = safePoints.mapIndexed { index, point ->
                 val step = plotWidth / (numPoints - 1)
                 val x = if (isRtl) plotRight - index * step else plotLeft + index * step
                 val rawY = if (graphMax > graphMin) {
@@ -339,7 +353,7 @@ fun HistoryLineChart(
             )
 
             val labelIndices = if (numPoints <= 7) {
-                points.indices.toList()
+                safePoints.indices.toList()
             } else {
                 val count = if (selectedRange == "30D") 5 else 4
                 (0 until count).map { i -> (i * (numPoints - 1) / (count - 1)) }.distinct()
@@ -348,7 +362,7 @@ fun HistoryLineChart(
             labelIndices.forEach { index ->
                 if (index in 0 until numPoints) {
                     val x = screenPoints[index].x
-                    val point = points[index]
+                    val point = safePoints[index]
                     val dateText = precomputedAxisDates[index]
                     val dateTextLayoutResult = textMeasurer.measure(
                         text = AnnotatedString(dateText),
@@ -386,7 +400,7 @@ fun HistoryLineChart(
                 val highBadgeX = (highOffset.x - highBadgeW / 2f).coerceIn(plotLeft, (plotRight - highBadgeW).coerceAtLeast(plotLeft))
                 val highBadgeY = (highOffset.y - highBadgeH - 6.dp.toPx()).let {
                     if (it < 2.dp.toPx()) highOffset.y + 8.dp.toPx() else it
-                }.coerceIn(0f, chartHeight - highBadgeH)
+                }.coerceIn(0f, (chartHeight - highBadgeH).coerceAtLeast(0f))
 
                 drawRoundRect(
                     color = DarkSurface,
@@ -420,7 +434,7 @@ fun HistoryLineChart(
                 val lowBadgeX = (lowOffset.x - lowBadgeW / 2f).coerceIn(plotLeft, (plotRight - lowBadgeW).coerceAtLeast(plotLeft))
                 val lowBadgeY = (lowOffset.y + 8.dp.toPx()).let {
                     if (it + lowBadgeH > chartHeight - 2.dp.toPx()) lowOffset.y - lowBadgeH - 6.dp.toPx() else it
-                }.coerceIn(0f, chartHeight - lowBadgeH)
+                }.coerceIn(0f, (chartHeight - lowBadgeH).coerceAtLeast(0f))
 
                 drawRoundRect(
                     color = DarkSurface,
@@ -442,9 +456,9 @@ fun HistoryLineChart(
             }
 
             selectedIndex?.let { index ->
-                if (index in screenPoints.indices) {
+                if (index in screenPoints.indices && index in safePoints.indices) {
                     val selectedOffset = screenPoints[index]
-                    val selectedPoint = points[index]
+                    val selectedPoint = safePoints[index]
 
                     drawLine(
                         color = TextMuted.copy(alpha = 0.6f),
@@ -464,7 +478,7 @@ fun HistoryLineChart(
                     drawCircle(color = lineColor, radius = 12f, center = selectedOffset)
                     drawCircle(color = DarkBackground, radius = 6f, center = selectedOffset)
 
-                    val prevPoint = if (index > 0) points[index - 1] else null
+                    val prevPoint = if (index > 0) safePoints[index - 1] else null
                     val diff = prevPoint?.let { selectedPoint.price - it.price }
                     val diffPercent = if (prevPoint != null && prevPoint.price > 0) {
                         ((selectedPoint.price - prevPoint.price) / prevPoint.price) * 100.0

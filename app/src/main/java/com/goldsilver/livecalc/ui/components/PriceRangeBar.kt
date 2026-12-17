@@ -38,12 +38,12 @@ import kotlin.math.roundToInt
 
 /**
  * Price range fraction calculator.
- * fraction = (current - low) / (high - low), clamped to 0..1; if high == low, fraction = 0.5.
+ * fraction = (current - low) / (high - low), clamped to 0..1; if high <= low or non-finite, fraction = 0.5.
  */
 fun calculatePriceRangeFraction(current: Double, low: Double, high: Double): Float {
-    if (high <= low) return 0.5f
+    if (!current.isFinite() || !low.isFinite() || !high.isFinite() || high <= low) return 0.5f
     val f = (current - low) / (high - low)
-    return f.coerceIn(0.0, 1.0).toFloat()
+    return if (f.isFinite()) f.coerceIn(0.0, 1.0).toFloat() else 0.5f
 }
 
 enum class PriceRangeStatus {
@@ -94,7 +94,11 @@ fun PriceRangeBar(
     formatter: (Double) -> String,
     modifier: Modifier = Modifier
 ) {
-    val targetFraction = calculatePriceRangeFraction(current, low, high)
+    val safeLow = if (low.isFinite()) low else 0.0
+    val safeHigh = if (high.isFinite()) high else safeLow
+    val safeCurrent = if (current.isFinite()) current else safeLow
+
+    val targetFraction = calculatePriceRangeFraction(safeCurrent, safeLow, safeHigh)
     val animatedFraction by animateFloatAsState(
         targetValue = targetFraction,
         animationSpec = spring(
@@ -104,10 +108,11 @@ fun PriceRangeBar(
         label = "priceRangeFraction"
     )
 
+    val safeAnimatedFraction = if (animatedFraction.isFinite()) animatedFraction.coerceIn(0f, 1f) else 0.5f
     val percentInt = (targetFraction * 100f).roundToInt()
-    val formattedLow = formatter(low)
-    val formattedHigh = formatter(high)
-    val formattedCurrent = formatter(current)
+    val formattedLow = formatter(safeLow)
+    val formattedHigh = formatter(safeHigh)
+    val formattedCurrent = formatter(safeCurrent)
 
     val contentDesc = stringResource(
         R.string.range_content_desc,
@@ -178,10 +183,15 @@ fun PriceRangeBar(
 
             val usableWidth = (maxWidthPx - 2 * dotRadiusPx).coerceAtLeast(0f)
             // In RTL, Low sits on the right (maxWidthPx - dotRadiusPx) and High sits on the left
-            val dotXPx = if (isRtl) {
-                maxWidthPx - dotRadiusPx - animatedFraction * usableWidth
+            val rawDotXPx = if (isRtl) {
+                maxWidthPx - dotRadiusPx - safeAnimatedFraction * usableWidth
             } else {
-                dotRadiusPx + animatedFraction * usableWidth
+                dotRadiusPx + safeAnimatedFraction * usableWidth
+            }
+            val dotXPx = if (rawDotXPx.isFinite()) {
+                rawDotXPx.coerceIn(0f, maxWidthPx.coerceAtLeast(0f))
+            } else {
+                0f
             }
 
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -190,6 +200,8 @@ fun PriceRangeBar(
                         .fillMaxWidth()
                         .height(20.dp)
                 ) {
+                    if (size.width <= 1f || size.height <= 1f) return@Canvas
+                    val safeDotX = dotXPx.coerceIn(0f, size.width)
                     drawRoundRect(
                         color = onSurfaceColor.copy(alpha = 0.12f),
                         topLeft = Offset(0f, trackTop),
@@ -198,7 +210,7 @@ fun PriceRangeBar(
                     )
 
                     if (!isRtl) {
-                        val fillWidth = dotXPx.coerceIn(0f, size.width)
+                        val fillWidth = safeDotX.coerceIn(0f, size.width)
                         if (fillWidth > 0f) {
                             drawRoundRect(
                                 brush = Brush.horizontalGradient(
@@ -212,7 +224,7 @@ fun PriceRangeBar(
                             )
                         }
                     } else {
-                        val startFillX = dotXPx.coerceIn(0f, size.width)
+                        val startFillX = safeDotX.coerceIn(0f, size.width)
                         val fillWidth = (size.width - startFillX).coerceAtLeast(0f)
                         if (fillWidth > 0f) {
                             drawRoundRect(
@@ -231,17 +243,17 @@ fun PriceRangeBar(
                     drawCircle(
                         color = Color.Black.copy(alpha = 0.35f),
                         radius = dotRadiusPx + with(density) { 1.5.dp.toPx() },
-                        center = Offset(dotXPx, trackCenterY + with(density) { 1.dp.toPx() })
+                        center = Offset(safeDotX, trackCenterY + with(density) { 1.dp.toPx() })
                     )
                     drawCircle(
                         color = GoldPrimary,
                         radius = dotRadiusPx,
-                        center = Offset(dotXPx, trackCenterY)
+                        center = Offset(safeDotX, trackCenterY)
                     )
                     drawCircle(
                         color = DarkBackground,
                         radius = dotRadiusPx,
-                        center = Offset(dotXPx, trackCenterY),
+                        center = Offset(safeDotX, trackCenterY),
                         style = Stroke(width = with(density) { 2.dp.toPx() })
                     )
                 }

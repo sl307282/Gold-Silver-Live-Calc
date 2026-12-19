@@ -1315,3 +1315,299 @@ fun JewelleryEmiIcon(modifier: Modifier = Modifier) {
         )
     }
 }
+
+/**
+ * 13. Physical vs. Digital Gold: High-fill beveled physical gold bullion bar on the left,
+ * bold comparison swap arrows in the center, and digital coin/chip node on the right.
+ */
+@Composable
+fun PhysicalVsDigitalGoldIcon(modifier: Modifier = Modifier) {
+    val ingotTop = remember { Path() }
+    val ingotSide = remember { Path() }
+    Canvas(modifier = modifier.size(30.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = 1.85.dp.toPx()
+
+        // Left: Full-height 3D beveled physical gold bullion bar (fills 0.05..0.38 X, 0.11..0.89 Y)
+        ingotTop.reset()
+        ingotTop.moveTo(w * 0.09f, h * 0.11f)
+        ingotTop.lineTo(w * 0.34f, h * 0.11f)
+        ingotTop.lineTo(w * 0.38f, h * 0.77f)
+        ingotTop.lineTo(w * 0.05f, h * 0.77f)
+        ingotTop.close()
+
+        ingotSide.reset()
+        ingotSide.moveTo(w * 0.05f, h * 0.77f)
+        ingotSide.lineTo(w * 0.38f, h * 0.77f)
+        ingotSide.lineTo(w * 0.36f, h * 0.89f)
+        ingotSide.lineTo(w * 0.07f, h * 0.89f)
+        ingotSide.close()
+
+        drawPath(path = ingotSide, color = GoldSideBevel)
+        drawPath(
+            path = ingotTop,
+            brush = Brush.linearGradient(
+                colors = listOf(GoldHighlight, GoldWarm, GoldRich),
+                start = Offset(w * 0.05f, h * 0.11f),
+                end = Offset(w * 0.38f, h * 0.77f)
+            )
+        )
+        drawPath(
+            path = ingotTop,
+            color = GoldHighlight.copy(alpha = 0.55f),
+            style = Stroke(width = stroke * 0.40f, join = StrokeJoin.Round)
+        )
+        // Crisp dark hallmark stamp lines on physical ingot face
+        drawLine(
+            color = DarkCutout,
+            start = Offset(w * 0.14f, h * 0.36f),
+            end = Offset(w * 0.29f, h * 0.36f),
+            strokeWidth = stroke * 0.82f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = DarkCutout,
+            start = Offset(w * 0.14f, h * 0.51f),
+            end = Offset(w * 0.29f, h * 0.51f),
+            strokeWidth = stroke * 0.82f,
+            cap = StrokeCap.Round
+        )
+
+        // Center: Bold opposing exchange/comparison arrows (0.41..0.54 X)
+        drawLine(
+            color = GoldHighlight,
+            start = Offset(w * 0.41f, h * 0.40f),
+            end = Offset(w * 0.53f, h * 0.40f),
+            strokeWidth = stroke * 0.75f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = GoldHighlight,
+            start = Offset(w * 0.485f, h * 0.33f),
+            end = Offset(w * 0.535f, h * 0.40f),
+            strokeWidth = stroke * 0.75f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = GoldRich,
+            start = Offset(w * 0.415f, h * 0.60f),
+            end = Offset(w * 0.54f, h * 0.60f),
+            strokeWidth = stroke * 0.75f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = GoldRich,
+            start = Offset(w * 0.415f, h * 0.60f),
+            end = Offset(w * 0.465f, h * 0.67f),
+            strokeWidth = stroke * 0.75f,
+            cap = StrokeCap.Round
+        )
+
+        // Right: Bold digital gold coin & microchip node (0.56..0.96 X, 0.11..0.89 Y)
+        val nodeCenter = Offset(w * 0.76f, h * 0.50f)
+        val outerR = w * 0.205f
+        val pinStroke = stroke * 0.82f
+
+        // Vertical circuit pins + node pads reaching 0.12..0.88 Y to match full bullion height
+        drawLine(
+            color = GoldBrightTop,
+            start = Offset(nodeCenter.x, h * 0.14f),
+            end = Offset(nodeCenter.x, nodeCenter.y - outerR + stroke * 0.2f),
+            strokeWidth = pinStroke,
+            cap = StrokeCap.Round
+        )
+        drawCircle(
+            color = GoldHighlight,
+            radius = w * 0.042f,
+            center = Offset(nodeCenter.x, h * 0.13f)
+        )
+        drawLine(
+            color = GoldRich,
+            start = Offset(nodeCenter.x, nodeCenter.y + outerR - stroke * 0.2f),
+            end = Offset(nodeCenter.x, h * 0.86f),
+            strokeWidth = pinStroke,
+            cap = StrokeCap.Round
+        )
+        drawCircle(
+            color = GoldRich,
+            radius = w * 0.042f,
+            center = Offset(nodeCenter.x, h * 0.87f)
+        )
+
+        // Main outer digital coin body + subtle bevel
+        drawCircle(
+            color = GoldSideBevel,
+            radius = outerR,
+            center = Offset(nodeCenter.x, nodeCenter.y + h * 0.025f)
+        )
+        drawCircle(
+            brush = Brush.linearGradient(
+                colors = listOf(GoldHighlight, GoldWarm, GoldRich),
+                start = Offset(nodeCenter.x - outerR, nodeCenter.y - outerR),
+                end = Offset(nodeCenter.x + outerR, nodeCenter.y + outerR)
+            ),
+            radius = outerR,
+            center = nodeCenter
+        )
+        drawCircle(
+            color = DarkCutout,
+            radius = outerR * 0.58f,
+            center = nodeCenter
+        )
+        // Microchip center core inside dark ring
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(GoldHighlight, GoldWarm),
+                start = Offset(nodeCenter.x - w * 0.06f, nodeCenter.y - h * 0.06f),
+                end = Offset(nodeCenter.x + w * 0.06f, nodeCenter.y + h * 0.06f)
+            ),
+            topLeft = Offset(nodeCenter.x - w * 0.062f, nodeCenter.y - h * 0.062f),
+            size = Size(w * 0.124f, h * 0.124f),
+            cornerRadius = CornerRadius(w * 0.025f, w * 0.025f)
+        )
+    }
+}
+
+/**
+ * 14. Gold Goals: Concentric gold target rings with upward milestone flag & sparkle star.
+ */
+@Composable
+fun GoldGoalsIcon(modifier: Modifier = Modifier) {
+    val flagShape = remember { Path() }
+    Canvas(modifier = modifier.size(30.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = 1.85.dp.toPx()
+        val center = Offset(w * 0.44f, h * 0.56f)
+
+        // Outer target ring
+        drawCircle(
+            color = DarkCutout,
+            radius = w * 0.34f,
+            center = center
+        )
+        drawCircle(
+            brush = Brush.linearGradient(
+                colors = listOf(GoldHighlight, GoldRich),
+                start = Offset(w * 0.10f, h * 0.22f),
+                end = Offset(w * 0.78f, h * 0.90f)
+            ),
+            radius = w * 0.34f,
+            center = center,
+            style = Stroke(width = stroke)
+        )
+        // Inner ring
+        drawCircle(
+            color = GoldWarm,
+            radius = w * 0.19f,
+            center = center,
+            style = Stroke(width = stroke * 0.85f)
+        )
+        // Center gold dot
+        drawCircle(
+            brush = Brush.linearGradient(listOf(GoldHighlight, GoldRich)),
+            radius = w * 0.085f,
+            center = center
+        )
+
+        // Goal milestone mast + pennant rising toward top-right
+        val mastBase = center
+        val mastTop = Offset(w * 0.72f, h * 0.14f)
+        drawLine(
+            color = GoldHighlight,
+            start = mastBase,
+            end = mastTop,
+            strokeWidth = stroke * 0.95f,
+            cap = StrokeCap.Round
+        )
+        flagShape.reset()
+        flagShape.moveTo(mastTop.x, mastTop.y)
+        flagShape.lineTo(w * 0.94f, h * 0.22f)
+        flagShape.lineTo(mastTop.x, h * 0.34f)
+        flagShape.close()
+        drawPath(
+            path = flagShape,
+            brush = Brush.linearGradient(listOf(GoldHighlight, GoldWarm))
+        )
+
+        drawFourPointSparkle(
+            center = Offset(w * 0.20f, h * 0.20f),
+            radius = w * 0.085f,
+            color = GoldHighlight
+        )
+    }
+}
+
+/**
+ * 15. Ring & Bangle Size: Calibrated jewel ring circle with precision top ruler tick bar.
+ */
+@Composable
+fun RingBangleSizeIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(30.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = 1.85.dp.toPx()
+
+        // Top caliper / mm ruler bar
+        drawRoundRect(
+            color = DarkCutout,
+            topLeft = Offset(w * 0.08f, h * 0.11f),
+            size = Size(w * 0.84f, h * 0.20f),
+            cornerRadius = CornerRadius(w * 0.05f, w * 0.05f)
+        )
+        drawRoundRect(
+            brush = Brush.linearGradient(listOf(GoldHighlight, GoldRich)),
+            topLeft = Offset(w * 0.08f, h * 0.11f),
+            size = Size(w * 0.84f, h * 0.20f),
+            cornerRadius = CornerRadius(w * 0.05f, w * 0.05f),
+            style = Stroke(width = stroke * 0.78f)
+        )
+        val ticks = listOf(0.22f, 0.36f, 0.50f, 0.64f, 0.78f)
+        ticks.forEachIndexed { idx, frac ->
+            val len = if (idx % 2 == 0) h * 0.29f else h * 0.23f
+            drawLine(
+                color = GoldHighlight,
+                start = Offset(w * frac, h * 0.12f),
+                end = Offset(w * frac, len),
+                strokeWidth = stroke * 0.68f,
+                cap = StrokeCap.Round
+            )
+        }
+
+        // Real-size gold ring band centered below ruler
+        val ringCenter = Offset(w * 0.50f, h * 0.63f)
+        val outerR = w * 0.27f
+        drawCircle(
+            color = GoldSideBevel,
+            radius = outerR,
+            center = Offset(ringCenter.x, ringCenter.y + h * 0.025f),
+            style = Stroke(width = stroke * 1.35f)
+        )
+        drawCircle(
+            brush = Brush.linearGradient(
+                colors = listOf(GoldHighlight, GoldWarm, GoldRich),
+                start = Offset(ringCenter.x - outerR, ringCenter.y - outerR),
+                end = Offset(ringCenter.x + outerR, ringCenter.y + outerR)
+            ),
+            radius = outerR,
+            center = ringCenter,
+            style = Stroke(width = stroke * 1.25f)
+        )
+        // Crosshair ticks inside ring
+        drawLine(
+            color = GoldRich.copy(alpha = 0.75f),
+            start = Offset(ringCenter.x - outerR * 0.55f, ringCenter.y),
+            end = Offset(ringCenter.x + outerR * 0.55f, ringCenter.y),
+            strokeWidth = stroke * 0.55f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = GoldRich.copy(alpha = 0.75f),
+            start = Offset(ringCenter.x, ringCenter.y - outerR * 0.55f),
+            end = Offset(ringCenter.x, ringCenter.y + outerR * 0.55f),
+            strokeWidth = stroke * 0.55f,
+            cap = StrokeCap.Round
+        )
+    }
+}

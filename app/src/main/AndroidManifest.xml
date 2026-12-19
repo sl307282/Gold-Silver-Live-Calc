@@ -63,6 +63,17 @@
                 android:resource="@xml/file_provider_paths" />
         </provider>
 
+        <!-- FileProvider for sharing comparison card PNGs stored in cacheDir/shared/ -->
+        <provider
+            android:name=".util.AppShareFileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Per-app language service for AppCompatDelegate auto-storage on Android 12 and below -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

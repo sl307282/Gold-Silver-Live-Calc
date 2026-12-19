@@ -605,18 +605,19 @@ fun ToolsScreen(
                     }
                 }
 
-                // Section 2: Quick converters (Matching Spacious 2x2 Grid + Inline Panel)
+                // Section 2: Quick converters (Matching Spacious 2x2 Grid + ModalBottomSheet)
                 item(key = "quick_converters_section") {
+                    val quickHeaderColor = if (isSystemDarkThemeGlobal) Color(0xFF9E9DA6) else TextMuted
                     Column(
-                        modifier = Modifier.padding(top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.tools_quick_converters_title),
-                            color = titleColor,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = 2.dp)
+                            text = stringResource(R.string.tools_quick_converters_title).uppercase(),
+                            color = quickHeaderColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.2.sp
                         )
 
                         Row(

@@ -7,15 +7,24 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.goldsilver.livecalc.data.local.daos.AlertDao
+import com.goldsilver.livecalc.data.local.daos.GoalDao
 import com.goldsilver.livecalc.data.local.daos.RateDao
 import com.goldsilver.livecalc.data.local.daos.VerificationDao
 import com.goldsilver.livecalc.data.local.entities.AlertEntity
+import com.goldsilver.livecalc.data.local.entities.GoalContributionEntity
+import com.goldsilver.livecalc.data.local.entities.GoldGoalEntity
 import com.goldsilver.livecalc.data.local.entities.RateEntity
 import com.goldsilver.livecalc.data.local.entities.VerificationEntity
 
 @Database(
-    entities = [RateEntity::class, AlertEntity::class, VerificationEntity::class],
-    version = 6,
+    entities = [
+        RateEntity::class,
+        AlertEntity::class,
+        VerificationEntity::class,
+        GoldGoalEntity::class,
+        GoalContributionEntity::class
+    ],
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -23,6 +32,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun rateDao(): RateDao
     abstract fun alertDao(): AlertDao
     abstract fun verificationDao(): VerificationDao
+    abstract fun goalDao(): GoalDao
 
     companion object {
         @Volatile
@@ -36,6 +46,45 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `gold_goals` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `targetGrams` REAL NOT NULL,
+                        `purityCode` TEXT NOT NULL,
+                        `targetYear` INTEGER NOT NULL,
+                        `targetMonth` INTEGER NOT NULL,
+                        `plannedMonthlyRupees` REAL NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `deletedAtMillis` INTEGER,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `goal_contributions` (
+                        `id` TEXT NOT NULL,
+                        `goalId` TEXT NOT NULL,
+                        `timestampMillis` INTEGER NOT NULL,
+                        `amountInr` REAL NOT NULL,
+                        `grams` REAL NOT NULL,
+                        `ratePerGram` REAL NOT NULL,
+                        `purityCode` TEXT NOT NULL,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`goalId`) REFERENCES `gold_goals`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_goal_contributions_goalId` ON `goal_contributions` (`goalId`)"
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -43,7 +92,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gold_silver_calc_db"
                 )
-                    .addMigrations(MIGRATION_5_6)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                 INSTANCE = instance
                 instance

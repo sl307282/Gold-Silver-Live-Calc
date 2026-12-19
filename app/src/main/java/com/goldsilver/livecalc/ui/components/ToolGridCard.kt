@@ -133,6 +133,26 @@ object SmartToolsCatalog {
             route = "jewellery_emi",
             illustration = { JewelleryEmiIcon() }
         ),
+        SmartToolDescriptor(
+            id = "physical_vs_digital_gold",
+            titleRes = R.string.title_physical_vs_digital,
+            descriptionRes = R.string.tools_desc_physical_vs_digital,
+            category = SmartToolCategory.PLANNERS,
+            section = SmartToolSection.PLAN_COMPARE,
+            testTag = "tile_physical_vs_digital_gold",
+            route = "physical_vs_digital_gold",
+            illustration = { PhysicalVsDigitalGoldIcon() }
+        ),
+        SmartToolDescriptor(
+            id = "gold_goals",
+            titleRes = R.string.title_gold_goals,
+            descriptionRes = R.string.tools_desc_gold_goals,
+            category = SmartToolCategory.PLANNERS,
+            section = SmartToolSection.PLAN_COMPARE,
+            testTag = "tile_gold_goals",
+            route = "gold_goals",
+            illustration = { GoldGoalsIcon() }
+        ),
         // 3. VERIFY & LEARN
         SmartToolDescriptor(
             id = "verify_bill",
@@ -152,6 +172,16 @@ object SmartToolsCatalog {
             section = SmartToolSection.VERIFY_LEARN,
             route = "hallmark",
             illustration = { HallmarkGuideIcon() }
+        ),
+        SmartToolDescriptor(
+            id = "ring_bangle_size",
+            titleRes = R.string.title_ring_bangle_size,
+            descriptionRes = R.string.tools_desc_ring_bangle_size,
+            category = SmartToolCategory.GUIDES,
+            section = SmartToolSection.VERIFY_LEARN,
+            testTag = "tile_ring_bangle_size",
+            route = "ring_bangle_size",
+            illustration = { RingBangleSizeIcon() }
         ),
         // 4. QUICK ACCESS
         SmartToolDescriptor(
@@ -287,7 +317,8 @@ fun ToolGridCard(
                 color = titleColor,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                lineHeight = 18.sp,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

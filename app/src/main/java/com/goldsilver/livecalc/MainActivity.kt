@@ -42,6 +42,8 @@ import com.goldsilver.livecalc.ui.components.LocalTabReselectFlow
 import com.goldsilver.livecalc.ui.components.RootBottomSheetHostState
 import com.goldsilver.livecalc.ui.components.RootBottomSheetOverlayHost
 import kotlinx.coroutines.flow.MutableSharedFlow
+import com.goldsilver.livecalc.goals.GoalPlannerScreen
+import com.goldsilver.livecalc.sizer.SizeFinderScreen
 import com.goldsilver.livecalc.ui.screens.*
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
@@ -512,6 +514,23 @@ class MainActivity : AppCompatActivity() {
                         }
                         composable("jewellery_emi") {
                             JewelleryEmiScreen(
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("physical_vs_digital_gold") {
+                            PhysicalVsDigitalGoldScreen(
+                                viewModel = viewModel,
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("gold_goals") {
+                            GoalPlannerScreen(
+                                goldSilverViewModel = viewModel,
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("ring_bangle_size") {
+                            SizeFinderScreen(
                                 onBack = safeNavigateBack
                             )
                         }

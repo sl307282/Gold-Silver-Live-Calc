@@ -53,6 +53,9 @@ val DarkSurfaceElevated: Color
 val AccentGreen: Color
     get() = if (isSystemDarkThemeGlobal) Color(0xFF4ADE80) else Color(0xFF2E7D32)
 
+val AccentAmber: Color
+    get() = if (isSystemDarkThemeGlobal) Color(0xFFF59E0B) else Color(0xFFD97706)
+
 val AccentRed: Color
     get() = if (isSystemDarkThemeGlobal) Color(0xFFFF6B6B) else Color(0xFFC62828)
 

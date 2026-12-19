@@ -76,7 +76,8 @@ class GoalStore(
                         targetMonth = goal.targetMonth,
                         plannedMonthlyRupees = goal.plannedMonthlyRupees,
                         createdAtMillis = goal.createdAtMillis,
-                        deletedAtMillis = null
+                        deletedAtMillis = null,
+                        currencyCode = goal.currencyCode
                     )
                 }
                 val contributionEntities = legacyGoals.flatMap { goal ->
@@ -88,7 +89,8 @@ class GoalStore(
                             amountInr = c.amountInr,
                             grams = c.grams,
                             ratePerGram = c.ratePerGram,
-                            purityCode = goal.purity.code
+                            purityCode = goal.purity.code,
+                            currencyCode = c.currencyCode
                         )
                     }
                 }
@@ -110,7 +112,8 @@ class GoalStore(
                     amountInr = c.amountInr,
                     grams = c.grams,
                     ratePerGram = c.ratePerGram,
-                    purity = GoalPurity.fromCode(c.purityCode)
+                    purity = GoalPurity.fromCode(c.purityCode),
+                    currencyCode = c.currencyCode
                 )
             }
         return GoldGoal(
@@ -122,7 +125,8 @@ class GoalStore(
             targetMonth = goalEntity.targetMonth,
             plannedMonthlyRupees = goalEntity.plannedMonthlyRupees,
             contributions = sortedContribs,
-            createdAtMillis = goalEntity.createdAtMillis
+            createdAtMillis = goalEntity.createdAtMillis,
+            currencyCode = goalEntity.currencyCode
         )
     }
 
@@ -131,7 +135,8 @@ class GoalStore(
         targetGrams: Double,
         purity: GoalPurity,
         targetMonth: YearMonth,
-        plannedMonthlyRupees: Double
+        plannedMonthlyRupees: Double,
+        currencyCode: String
     ): GoldGoal {
         val id = UUID.randomUUID().toString()
         val now = System.currentTimeMillis()
@@ -147,7 +152,8 @@ class GoalStore(
             targetMonth = targetMonth.monthValue,
             plannedMonthlyRupees = safeMonthly,
             createdAtMillis = now,
-            deletedAtMillis = null
+            deletedAtMillis = null,
+            currencyCode = currencyCode
         )
         scope.launch {
             dao.upsertGoal(entity)
@@ -161,7 +167,8 @@ class GoalStore(
             targetMonth = targetMonth.monthValue,
             plannedMonthlyRupees = safeMonthly,
             contributions = emptyList(),
-            createdAtMillis = now
+            createdAtMillis = now,
+            currencyCode = currencyCode
         )
     }
 
@@ -171,7 +178,8 @@ class GoalStore(
         targetGrams: Double,
         purity: GoalPurity,
         targetMonth: YearMonth,
-        plannedMonthlyRupees: Double
+        plannedMonthlyRupees: Double,
+        currencyCode: String
     ) {
         val existing = goals.value.firstOrNull { it.id == goalId } ?: return
         val entity = GoldGoalEntity(
@@ -183,14 +191,15 @@ class GoalStore(
             targetMonth = targetMonth.monthValue,
             plannedMonthlyRupees = plannedMonthlyRupees.coerceAtLeast(0.0),
             createdAtMillis = existing.createdAtMillis,
-            deletedAtMillis = null
+            deletedAtMillis = null,
+            currencyCode = currencyCode
         )
         scope.launch {
             dao.upsertGoal(entity)
         }
     }
 
-    fun updatePlannedMonthly(goalId: String, plannedMonthlyRupees: Double) {
+    fun updatePlannedMonthly(goalId: String, plannedMonthlyRupees: Double, currencyCode: String) {
         val existing = goals.value.firstOrNull { it.id == goalId } ?: return
         updateGoalDetails(
             goalId = existing.id,
@@ -198,7 +207,8 @@ class GoalStore(
             targetGrams = existing.targetGrams,
             purity = existing.purity,
             targetMonth = existing.targetYearMonth,
-            plannedMonthlyRupees = plannedMonthlyRupees
+            plannedMonthlyRupees = plannedMonthlyRupees,
+            currencyCode = currencyCode
         )
     }
 
@@ -210,7 +220,8 @@ class GoalStore(
             targetGrams = existing.targetGrams,
             purity = existing.purity,
             targetMonth = targetMonth,
-            plannedMonthlyRupees = existing.plannedMonthlyRupees
+            plannedMonthlyRupees = existing.plannedMonthlyRupees,
+            currencyCode = existing.currencyCode
         )
     }
 
@@ -237,7 +248,8 @@ class GoalStore(
         amountInr: Double,
         grams: Double,
         ratePerGram: Double,
-        purity: GoalPurity
+        purity: GoalPurity,
+        currencyCode: String
     ) {
         if (grams <= 0.0 || !grams.isFinite()) return
         val entity = GoalContributionEntity(
@@ -247,7 +259,8 @@ class GoalStore(
             amountInr = if (amountInr.isFinite() && amountInr > 0.0) amountInr else 0.0,
             grams = grams,
             ratePerGram = if (ratePerGram.isFinite() && ratePerGram > 0.0) ratePerGram else 0.0,
-            purityCode = purity.code
+            purityCode = purity.code,
+            currencyCode = currencyCode
         )
         scope.launch {
             dao.insertContribution(entity)
@@ -276,8 +289,9 @@ class GoalsViewModel(private val store: GoalStore) : ViewModel() {
         targetGrams: Double,
         purity: GoalPurity,
         targetMonth: YearMonth,
-        plannedMonthlyRupees: Double
-    ): GoldGoal = store.createGoal(name, targetGrams, purity, targetMonth, plannedMonthlyRupees)
+        plannedMonthlyRupees: Double,
+        currencyCode: String
+    ): GoldGoal = store.createGoal(name, targetGrams, purity, targetMonth, plannedMonthlyRupees, currencyCode)
 
     fun updateGoal(
         goalId: String,
@@ -285,11 +299,12 @@ class GoalsViewModel(private val store: GoalStore) : ViewModel() {
         targetGrams: Double,
         purity: GoalPurity,
         targetMonth: YearMonth,
-        plannedMonthlyRupees: Double
-    ) = store.updateGoalDetails(goalId, name, targetGrams, purity, targetMonth, plannedMonthlyRupees)
+        plannedMonthlyRupees: Double,
+        currencyCode: String
+    ) = store.updateGoalDetails(goalId, name, targetGrams, purity, targetMonth, plannedMonthlyRupees, currencyCode)
 
-    fun updatePlannedMonthly(goalId: String, plannedMonthlyRupees: Double) =
-        store.updatePlannedMonthly(goalId, plannedMonthlyRupees)
+    fun updatePlannedMonthly(goalId: String, plannedMonthlyRupees: Double, currencyCode: String) =
+        store.updatePlannedMonthly(goalId, plannedMonthlyRupees, currencyCode)
 
     fun updateTargetMonth(goalId: String, targetMonth: YearMonth) =
         store.updateTargetMonth(goalId, targetMonth)
@@ -305,8 +320,9 @@ class GoalsViewModel(private val store: GoalStore) : ViewModel() {
         amountInr: Double,
         grams: Double,
         ratePerGram: Double,
-        purity: GoalPurity
-    ) = store.addContribution(goalId, amountInr, grams, ratePerGram, purity)
+        purity: GoalPurity,
+        currencyCode: String
+    ) = store.addContribution(goalId, amountInr, grams, ratePerGram, purity, currencyCode)
 
     fun deleteContribution(contributionId: String) =
         store.deleteContribution(contributionId)

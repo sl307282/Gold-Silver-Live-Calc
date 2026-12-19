@@ -1226,12 +1226,12 @@
     <string name="goals_step_minus_1m">−1m</string>
     <string name="goals_step_plus_1m">+1m</string>
     <string name="goals_step_plus_1y">+1y</string>
-    <string name="goals_editor_monthly_label">માસિક આયોજિત બચત (₹)</string>
+    <string name="goals_editor_monthly_label">માસિક આયોજિત બચત (%1$s)</string>
     <string name="goals_editor_base_hint_fmt">સામાન્ય પરિદ્રશ્ય: આશરે %1$s/મહિને જરૂરી</string>
     <string name="goals_add_dialog_title">બચત ઉમેરો</string>
-    <string name="goals_add_mode_money">બચાવેલી રકમ (₹)</string>
+    <string name="goals_add_mode_money">બચાવેલી રકમ (%1$s)</string>
     <string name="goals_add_mode_gold">મારી પાસે સોનું (g)</string>
-    <string name="goals_add_amount_label">બચાવેલી રકમ (₹)</string>
+    <string name="goals_add_amount_label">બચાવેલી રકમ (%1$s)</string>
     <string name="goals_add_grams_label">ઉમેરેલ સોનું (g)</string>
     <string name="goals_add_preview_money_fmt">= લાઇવ %2$s ભાવે %1$s (%3$s)</string>
     <string name="goals_add_preview_gold_fmt">આજની કિંમત %1$s (%2$s)</string>

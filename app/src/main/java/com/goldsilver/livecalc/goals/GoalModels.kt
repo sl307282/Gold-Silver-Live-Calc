@@ -1,6 +1,8 @@
 package com.goldsilver.livecalc.goals
 
 import androidx.compose.runtime.Immutable
+import com.goldsilver.livecalc.util.CurrencyConverter
+import com.goldsilver.livecalc.util.CurrencyFormatter
 import kotlinx.serialization.Serializable
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -43,10 +45,12 @@ enum class GoalStatusKind {
 data class GoalContribution(
     val id: String,
     val timestampMillis: Long,
+    /** In [currencyCode], like [ratePerGram]. */
     val amountInr: Double,
     val grams: Double,
     val ratePerGram: Double,
-    val purity: GoalPurity = GoalPurity.GOLD_22K
+    val purity: GoalPurity = GoalPurity.GOLD_22K,
+    val currencyCode: String = "INR"
 )
 
 @Serializable
@@ -58,15 +62,30 @@ data class GoldGoal(
     val purity: GoalPurity,
     val targetYear: Int,
     val targetMonth: Int,
+    /** In [currencyCode]. */
     val plannedMonthlyRupees: Double,
     val contributions: List<GoalContribution> = emptyList(),
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val currencyCode: String = "INR"
 ) {
     val targetYearMonth: YearMonth
         get() = YearMonth.of(targetYear.coerceIn(2024, 2100), targetMonth.coerceIn(1, 12))
 
     val savedGrams: Double
         get() = contributions.sumOf { if (it.grams.isFinite() && it.grams > 0.0) it.grams else 0.0 }
+
+    /**
+     * The goal with its monthly plan expressed in [targetCurrency], ready to be evaluated against
+     * rates in that currency. Contributions keep the currency they were paid in.
+     */
+    fun inCurrency(targetCurrency: String): GoldGoal {
+        val target = CurrencyFormatter.normalizeDisplayCurrency(targetCurrency)
+        if (target == currencyCode) return this
+        return copy(
+            plannedMonthlyRupees = CurrencyConverter.convertGoldAmount(plannedMonthlyRupees, currencyCode, target),
+            currencyCode = target
+        )
+    }
 }
 
 @Immutable
@@ -286,5 +305,5 @@ object GoalProjectionEngine {
         ).requiredMonthlyRupees
     }
 
-    fun formatRupeesIn(amount: Double): String = GoalFormatters.formatMoney(amount)
+    fun formatRupeesIn(amount: Double): String = GoalFormatters.formatMoney(amount, "INR")
 }

@@ -1226,12 +1226,12 @@
     <string name="goals_step_minus_1m">−1m</string>
     <string name="goals_step_plus_1m">+1m</string>
     <string name="goals_step_plus_1y">+1y</string>
-    <string name="goals_editor_monthly_label">মাসিক পরিকল্পিত সঞ্চয় (₹)</string>
+    <string name="goals_editor_monthly_label">মাসিক পরিকল্পিত সঞ্চয় (%1$s)</string>
     <string name="goals_editor_base_hint_fmt">সাধারণ দৃশ্যপট: প্রায় %1$s/মাস প্রয়োজন</string>
     <string name="goals_add_dialog_title">সঞ্চয় যোগ করুন</string>
-    <string name="goals_add_mode_money">টাকা সঞ্চয় (₹)</string>
+    <string name="goals_add_mode_money">টাকা সঞ্চয় (%1$s)</string>
     <string name="goals_add_mode_gold">আমার কাছে থাকা সোনা (g)</string>
-    <string name="goals_add_amount_label">সঞ্চিত পরিমাণ (₹)</string>
+    <string name="goals_add_amount_label">সঞ্চিত পরিমাণ (%1$s)</string>
     <string name="goals_add_grams_label">যোগ করা সোনা (g)</string>
     <string name="goals_add_preview_money_fmt">= লাইভ %2$s দরে %1$s (%3$s)</string>
     <string name="goals_add_preview_gold_fmt">আজকের মূল্য %1$s (%2$s)</string>

@@ -1226,12 +1226,12 @@
     <string name="goals_step_minus_1m">−1m</string>
     <string name="goals_step_plus_1m">+1m</string>
     <string name="goals_step_plus_1y">+1y</string>
-    <string name="goals_editor_monthly_label">मासिक योजना बचत (₹)</string>
+    <string name="goals_editor_monthly_label">मासिक योजना बचत (%1$s)</string>
     <string name="goals_editor_base_hint_fmt">सामान्य परिदृश्य: लगभग %1$s/माह आवश्यक</string>
     <string name="goals_add_dialog_title">बचत जोड़ें</string>
-    <string name="goals_add_mode_money">बचत राशि (₹)</string>
+    <string name="goals_add_mode_money">बचत राशि (%1$s)</string>
     <string name="goals_add_mode_gold">मेरे पास सोना (g)</string>
-    <string name="goals_add_amount_label">बचाई गई राशि (₹)</string>
+    <string name="goals_add_amount_label">बचाई गई राशि (%1$s)</string>
     <string name="goals_add_grams_label">जोड़ा गया सोना (g)</string>
     <string name="goals_add_preview_money_fmt">= लाइव %2$s भाव पर %1$s (%3$s)</string>
     <string name="goals_add_preview_gold_fmt">आज का मूल्य %1$s (%2$s)</string>

@@ -1,6 +1,8 @@
 package com.goldsilver.livecalc.goals
 
+import com.goldsilver.livecalc.util.CurrencyFormatter
 import com.goldsilver.livecalc.util.IndianCurrencyFormatter
+import com.goldsilver.livecalc.util.LocaleFormatters
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.YearMonth
@@ -40,7 +42,15 @@ object GoalFormatters {
         }
     }
 
-    fun formatMoney(amount: Double): String {
+    /** Whole units of [currencyCode]: "₹1,31,600" for INR, "AED 5,000" or "$1,200" otherwise. */
+    fun formatMoney(amount: Double, currencyCode: String): String =
+        if (currencyCode == "INR") {
+            formatRupees(amount)
+        } else {
+            LocaleFormatters.forTagAndCurrency("en", currencyCode).formatCurrency(amount, decimals = 0)
+        }
+
+    private fun formatRupees(amount: Double): String {
         val safe = if (amount.isFinite()) amount else 0.0
         val rounded = abs(safe).roundToLong()
         val sign = if (safe < -0.5) "-" else ""
@@ -59,7 +69,20 @@ object GoalFormatters {
         }
     }
 
-    fun formatRate(ratePerGram: Double): String = "${formatMoney(ratePerGram)}/g"
+    /** Gold costs far fewer dirhams or dollars per gram than rupees, so those rates keep 2 decimals. */
+    fun formatRate(ratePerGram: Double, currencyCode: String): String =
+        if (currencyCode == "INR") {
+            "${formatRupees(ratePerGram)}/g"
+        } else {
+            "${LocaleFormatters.forTagAndCurrency("en", currencyCode).formatCurrency(ratePerGram, decimals = 2)}/g"
+        }
+
+    /** [formatRate] without decimals, for narrow table columns. */
+    fun formatWholeRate(ratePerGram: Double, currencyCode: String): String =
+        "${formatMoney(ratePerGram, currencyCode)}/g"
+
+    /** Symbol for field labels, such as "₹" or "AED". */
+    fun currencyLabel(currencyCode: String): String = CurrencyFormatter.getCurrencySymbol(currencyCode).trim()
 
     fun formatYearMonth(ym: YearMonth): String = ym.format(monthYearFormatter)
 
@@ -72,6 +95,13 @@ object GoalFormatters {
         timestampMillis: Long,
         zoneId: ZoneId = ZoneId.systemDefault()
     ): String = Instant.ofEpochMilli(timestampMillis).atZone(zoneId).format(shortTimeFormatter)
+
+    /** Suggested monthly saving: rounded up to ₹100, or to 10 in currencies with larger units. */
+    fun suggestedMonthly(requiredMonthly: Double, currencyCode: String): Long {
+        if (currencyCode == "INR") return roundUpToNearestHundred(requiredMonthly).coerceAtLeast(100L)
+        if (!requiredMonthly.isFinite()) return 10L
+        return (ceil(requiredMonthly / 10.0).toLong() * 10L).coerceAtLeast(10L)
+    }
 
     fun roundUpToNearestHundred(amount: Double): Long {
         if (!amount.isFinite() || amount <= 0.0) return 0L

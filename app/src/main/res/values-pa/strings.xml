@@ -1226,12 +1226,12 @@
     <string name="goals_step_minus_1m">−1m</string>
     <string name="goals_step_plus_1m">+1m</string>
     <string name="goals_step_plus_1y">+1y</string>
-    <string name="goals_editor_monthly_label">ਮਹੀਨਾਵਾਰ ਯੋਜਨਾ ਬੱਚਤ (₹)</string>
+    <string name="goals_editor_monthly_label">ਮਹੀਨਾਵਾਰ ਯੋਜਨਾ ਬੱਚਤ (%1$s)</string>
     <string name="goals_editor_base_hint_fmt">ਆਮ ਹਾਲਾਤ: ਲਗਭਗ %1$s/ਮਹੀਨਾ ਲੋੜੀਂਦੇ</string>
     <string name="goals_add_dialog_title">ਬੱਚਤ ਜੋੜੋ</string>
-    <string name="goals_add_mode_money">ਬਚਾਏ ਪੈਸੇ (₹)</string>
+    <string name="goals_add_mode_money">ਬਚਾਏ ਪੈਸੇ (%1$s)</string>
     <string name="goals_add_mode_gold">ਮੇਰੇ ਕੋਲ ਸੋਨਾ (g)</string>
-    <string name="goals_add_amount_label">ਬਚਾਈ ਰਕਮ (₹)</string>
+    <string name="goals_add_amount_label">ਬਚਾਈ ਰਕਮ (%1$s)</string>
     <string name="goals_add_grams_label">ਜੋੜਿਆ ਸੋਨਾ (g)</string>
     <string name="goals_add_preview_money_fmt">= ਲਾਈਵ %2$s ਰੇਟ ਤੇ %1$s (%3$s)</string>
     <string name="goals_add_preview_gold_fmt">ਅੱਜ ਦੀ ਕੀਮਤ %1$s (%2$s)</string>

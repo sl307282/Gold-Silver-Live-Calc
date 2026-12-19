@@ -34,7 +34,7 @@ class SchemeDatabaseTest {
         SchemePaymentEntity(id, "s1", number, 20_000L, 5_000.0, 0.0, 0.0)
 
     private fun open() = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-        .addMigrations(AppDatabase.MIGRATION_7_8)
+        .addMigrations(AppDatabase.MIGRATION_8_9)
         .build()
 
     @Before
@@ -44,22 +44,23 @@ class SchemeDatabaseTest {
     }
 
     @Test
-    fun migration7To8_keepsGoalsAndCreatesSchemeTables() = runBlocking {
+    fun migration8To9_keepsGoalsAndCreatesSchemeTables() = runBlocking {
         open().apply {
-            goalDao().upsertGoal(GoldGoalEntity("g1", "Wedding", 50.0, "22K", 2030, 1, 5_000.0, 1L))
+            goalDao().upsertGoal(GoldGoalEntity("g1", "Wedding", 50.0, "22K", 2030, 1, 5_000.0, 1L, currencyCode = "AED"))
             goalDao().insertContribution(GoalContributionEntity("c1", "g1", 1L, 5_000.0, 0.5, 10_000.0, "22K"))
             close()
         }
-        // Version 7 is version 8 without the scheme tables.
+        // Version 8 is version 9 without the scheme tables.
         SQLiteDatabase.openDatabase(context.getDatabasePath(dbName).path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("DROP TABLE scheme_payments")
             it.execSQL("DROP TABLE jeweller_schemes")
-            it.version = 7
+            it.version = 8
         }
 
         val db = open() // Room validates the migrated schema against the entities here.
         val goal = db.goalDao().getActiveGoalsWithContributions().single()
         assertEquals("Wedding", goal.goal.name)
+        assertEquals("AED", goal.goal.currencyCode)
         assertEquals(1, goal.contributions.size)
         db.schemeDao().upsertScheme(scheme)
         assertEquals(1, db.schemeDao().getActiveSchemesFlow().first().size)

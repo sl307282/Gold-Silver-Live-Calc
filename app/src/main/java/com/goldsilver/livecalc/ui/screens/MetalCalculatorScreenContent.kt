@@ -111,7 +111,7 @@ import com.goldsilver.livecalc.ui.components.CalculatorMakingChargeSection
 import com.goldsilver.livecalc.ui.components.CalculatorPurityCard
 import com.goldsilver.livecalc.ui.components.CalculatorRateUsSection
 import com.goldsilver.livecalc.ui.components.CalculatorTotalCard
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
+import com.goldsilver.livecalc.ui.components.AmountVisualTransformation
 import com.goldsilver.livecalc.ui.components.LiveRateCard
 import com.goldsilver.livecalc.ui.components.PurityChipOption
 import com.goldsilver.livecalc.ui.components.StickyCalculatorRateBar
@@ -126,7 +126,6 @@ import com.goldsilver.livecalc.ui.theme.TextPrimary
 import com.goldsilver.livecalc.ui.theme.TextSecondary
 import com.goldsilver.livecalc.ui.theme.isSystemDarkThemeGlobal
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
-import com.goldsilver.livecalc.util.CurrencyFormatter
 import com.goldsilver.livecalc.util.LocalLocaleFormatters
 import com.goldsilver.livecalc.util.MetalType
 import com.goldsilver.livecalc.util.RateAppHelper
@@ -353,11 +352,7 @@ fun MetalCalculatorScreenContent(
     }
     val onCustomRateChange = remember(viewModel, metal) {
         { input: String ->
-            val curr = viewModel.getCalculatorStateFlow(metal).value.currency
-            viewModel.updateCalculatorCustomRateInput(
-                metal,
-                CurrencyFormatter.formatInput(input, curr)
-            )
+            viewModel.updateCalculatorCustomRateInput(metal, input)
         }
     }
     val onConfirmRateEdit = remember(viewModel, metal) {
@@ -962,7 +957,7 @@ private fun WeightInputField(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val formatters = LocalLocaleFormatters.current
-    val weightVisualTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
+    val weightVisualTransformation = remember(formatters) { AmountVisualTransformation(formatters) }
     OutlinedTextField(
         value = weightInput,
         onValueChange = onWeightChange,

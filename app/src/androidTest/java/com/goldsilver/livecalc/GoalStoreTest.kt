@@ -41,7 +41,7 @@ class GoalStoreTest {
     private val month = YearMonth.of(2030, 1)
 
     private fun openDatabase() = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-        .addMigrations(AppDatabase.MIGRATION_7_8)
+        .addMigrations(AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9)
         .build()
 
     private fun GoalStore.awaitGoal(condition: (GoldGoal) -> Boolean): GoldGoal = runBlocking {
@@ -85,13 +85,15 @@ class GoalStoreTest {
     }
 
     @Test
-    fun migration7To8_keepsGoalsAndHistoryAsRupees() {
+    fun upgradeFromVersion7_keepsGoalsAndHistoryAsRupees() {
         openDatabase().apply {
             openHelper.writableDatabase
             close()
         }
-        // Rebuild the two goal tables exactly as version 7 had them.
+        // Rebuild version 7: no scheme tables, and goal tables without a currency.
         SQLiteDatabase.openDatabase(realContext.getDatabasePath(dbName).path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("DROP TABLE scheme_payments")
+            it.execSQL("DROP TABLE jeweller_schemes")
             it.execSQL("ALTER TABLE gold_goals DROP COLUMN currencyCode")
             it.execSQL("ALTER TABLE goal_contributions DROP COLUMN currencyCode")
             it.execSQL("INSERT INTO gold_goals VALUES ('g1', 'Wedding', 50.0, '22K', 2030, 1, 5000.0, 1, NULL)")

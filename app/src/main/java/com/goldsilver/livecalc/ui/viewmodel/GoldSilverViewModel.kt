@@ -1118,7 +1118,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
             val prefill = if (state.isCustomRate && state.customRateInput.isNotBlank()) {
                 state.customRateInput
             } else {
-                state.formattedLiveRateNumber
+                CurrencyFormatter.cleanInput(state.formattedLiveRateNumber)
             }
             state.copy(isEditingRate = true, customRateInput = prefill)
         }
@@ -1126,15 +1126,15 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
 
     fun updateCalculatorCustomRateInput(
         metal: MetalType,
-        formattedInput: String
+        rateInput: String
     ) {
         var didChange = false
         calculatorFlowFor(metal).update { state ->
-            if (state.customRateInput == formattedInput) {
+            if (state.customRateInput == rateInput) {
                 state
             } else {
                 didChange = true
-                val parsed = MetalCalculator.parseDecimalInput(formattedInput)
+                val parsed = MetalCalculator.parseDecimalInput(rateInput)
                 val liveRate = state.liveRatePerGram
                 val isCustom = parsed != null &&
                     parsed > BigDecimal.ZERO &&
@@ -1142,7 +1142,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
 
                 withPrecomputedDisplayFields(
                     state.copy(
-                        customRateInput = formattedInput,
+                        customRateInput = rateInput,
                         isCustomRate = isCustom,
                         calculationResult = if (state.isLiveMode) state.calculationResult else null
                     )
@@ -1156,7 +1156,6 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
 
     fun confirmCalculatorRateEdit(metal: MetalType) {
         calculatorFlowFor(metal).update { state ->
-            val curr = state.currency
             val liveScaled = state.liveRatePerGram.setScale(2, RoundingMode.HALF_UP)
             val parsed = MetalCalculator.parseDecimalInput(state.customRateInput)
             val next = if (parsed != null && parsed > BigDecimal.ZERO) {
@@ -1171,7 +1170,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
                     state.copy(
                         isEditingRate = false,
                         isCustomRate = true,
-                        customRateInput = MetalCalculator.formatMoneyNumber(parsedScaled, curr)
+                        customRateInput = parsedScaled.toPlainString()
                     )
                 }
             } else {
@@ -1306,7 +1305,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
                     isEditingRate = false,
                     isCustomRate = computed.isCustomRate,
                     customRateInput = if (computed.isCustomRate) {
-                        MetalCalculator.formatMoneyNumber(computed.effectiveRate, computed.result.currency)
+                        computed.effectiveRate.setScale(2, RoundingMode.HALF_UP).toPlainString()
                     } else {
                         ""
                     },
@@ -1434,7 +1433,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
                     if (!silent && context != null) {
                         android.widget.Toast.makeText(
                             context,
-                            context.getString(R.string.latest_version_toast, currentName, currentCode, latestCode),
+                            context.getString(R.string.latest_version_toast, currentName, currentCode.toString(), latestCode.toString()),
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                     }
@@ -1477,7 +1476,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
                 is OtaResult.Error -> {
                     val activeLocalized = LocalizedContextProvider.createLocalizedContext(app, userPrefs.value.languageTag)
                     _otaError.value = when (result.code) {
-                        OtaErrorCode.HTTP_ERROR -> activeLocalized.getString(R.string.ota_error_http_fmt, result.httpCode ?: 0)
+                        OtaErrorCode.HTTP_ERROR -> activeLocalized.getString(R.string.ota_error_http_fmt, (result.httpCode ?: 0).toString())
                         OtaErrorCode.EMPTY_BODY -> activeLocalized.getString(R.string.ota_error_empty_body)
                         OtaErrorCode.NETWORK_OR_UNKNOWN -> result.detail?.takeIf { it.isNotBlank() }
                             ?: activeLocalized.getString(R.string.ota_error_unknown)

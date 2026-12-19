@@ -96,7 +96,7 @@
     <string name="range_near_low">قريب من الأدنى</string>
     <string name="range_mid">منتصف النطاق</string>
     <string name="range_near_high">قريب من الأعلى</string>
-    <string name="range_content_desc">السعر الحالي عند %1$d%% بين الأدنى %2$s %3$s والأعلى %4$s</string>
+    <string name="range_content_desc">السعر الحالي عند %1$s%% بين الأدنى %2$s %3$s والأعلى %4$s</string>
     <string name="gold_calculator">حاسبة الذهب</string>
     <string name="silver_calculator">حاسبة الفضة</string>
     <string name="weight_label">الوزن</string>
@@ -182,7 +182,7 @@
     <string name="target_price_format">السعر المستهدف (%1$s/غرام)</string>
     <string name="enter_target_price">أدخل السعر المستهدف للغرام</string>
     <string name="btn_set_alert">تعيين التنبيه</string>
-    <string name="active_alerts_count">التنبيهات النشطة (%1$d)</string>
+    <string name="active_alerts_count">التنبيهات النشطة (%1$s)</string>
     <string name="no_active_alerts">لا توجد تنبيهات نشطة. سنراقب الأسعار في الخلفية وسنعلمك حين تبلغ أهدافك.</string>
     <string name="alert_duplicate_toast">السعر المستهدف محدد مسبقاً</string>
     <string name="alert_duplicate_title">السعر المستهدف محدد مسبقاً</string>
@@ -234,7 +234,7 @@
     <string name="check_for_updates">التحقق من التحديثات</string>
     <string name="check_for_updates_cd">التحقق من التحديثات</string>
     <string name="notifications_cd">الإشعارات</string>
-    <string name="latest_version_toast">أنت على أحدث إصدار (v%1$s • بناء %2$d / خادم %3$d)</string>
+    <string name="latest_version_toast">أنت على أحدث إصدار (v%1$s • بناء %2$s / خادم %3$s)</string>
     <string name="update_check_error_toast">تعذّر التحقق من التحديثات: %1$s</string>
     <string name="update_check_unknown_error">خطأ غير معروف</string>
     <string name="update_available">تحديث متاح</string>
@@ -358,6 +358,7 @@
     <string name="shagun_preset_coin">عملة / سبيكة ذهب</string>
     <string name="shagun_preset_silver_coin">عملة / سبيكة فضة</string>
     <string name="shagun_preset_silver">فضة / خلخال</string>
+    <string name="shagun_sample_gold_chain">سلسلة ذهب</string>
     <string name="shagun_preset_custom">+ عنصر مخصص</string>
     <string name="shagun_item_name_placeholder">اسم القطعة</string>
     <string name="shagun_weight_per_pc_label">وزن القطعة (جرام)</string>
@@ -374,7 +375,7 @@
     <string name="shagun_export_empty_toast">أضف قطعة واحدة على الأقل قبل التصدير</string>
     <string name="tools_tab_title">الأدوات</string>
     <string name="smart_jewellery_tools_title">أدوات المجوهرات الذكية</string>
-    <string name="tools_filter_all">الكل (%1$d)</string>
+    <string name="tools_filter_all">الكل (%1$s)</string>
     <string name="tools_filter_calculators">الحاسبات</string>
     <string name="tools_filter_planners">المخططات</string>
     <string name="tools_filter_guides">الأدلة</string>
@@ -548,7 +549,7 @@
     <string name="planner_coin_combo_title">أفضل تشكيلة عملات ضمن الميزانية</string>
     <string name="planner_total_coin_cost">إجمالي تكلفة العملات</string>
     <string name="planner_remaining_cash">الرصيد النقدي المتبقي</string>
-    <string name="planner_alt_split_fmt">تقسيم بديل: %1$d × %2$s عملات = %3$s (%4$s)</string>
+    <string name="planner_alt_split_fmt">تقسيم بديل: %1$s × %2$s عملات = %3$s (%4$s)</string>
     <string name="planner_below_smallest_coin_fmt">ميزانيتك الحالية تشتري %1$s، وهو أقل من أصغر عملة قياسية (%2$s).</string>
     <string name="planner_upgrade_title">اقتراحات الترقية للعملة التالية</string>
     <string name="planner_upgrade_add_fmt">أضف %1$s لشراء عملة %2$s واحدة</string>
@@ -556,7 +557,7 @@
     <string name="planner_upgrade_max_reached">ميزانيتك تغطي بالفعل جميع أحجام العملات القياسية في هذه الفئة.</string>
     <string name="planner_jewellery_selected_title">السعر المختار (%1$s%% مصنعية)</string>
     <string name="planner_compare_mc_title">مقارنة المصنعية وأفضل قيمة</string>
-    <string name="planner_best_value_badge">أفضل قيمة (+%1$s g زيادة %2$s)</string>
+    <string name="planner_best_value_badge">أفضل قيمة (+%1$s جم زيادة %2$s)</string>
     <string name="planner_best_value_short">أفضل قيمة</string>
     <string name="planner_your_selection">المحدد</string>
     <string name="planner_metal_value">قيمة المعدن</string>
@@ -564,7 +565,7 @@
     <string name="planner_total_budget_used">إجمالي المستحق</string>
     <string name="title_best_deal_finder">باحث أفضل عرض</string>
     <string name="subtitle_best_deal_finder">قارن عروض الصاغة ووفّر</string>
-    <string name="deal_shop_label_fmt">متجر %1$d</string>
+    <string name="deal_shop_label_fmt">متجر %1$s</string>
     <string name="deal_cheapest_badge">الأرخص</string>
     <string name="deal_remove_shop_cd">حذف المتجر</string>
     <string name="deal_shop_name_placeholder">اسم الصائغ / المتجر (اختياري)</string>
@@ -588,7 +589,7 @@
     <string name="loan_rbi_subtitle">توجيهات RBI للضمانات (سارية 1 أبريل 2026)</string>
     <string name="loan_max_eligible_title">الحد الأقصى المؤهل للقرض</string>
     <string name="loan_assessed_value_label">قيمة المعدن المقدرة</string>
-    <string name="loan_ltv_tier_badge">%1$d%% LTV • الفئة %2$d</string>
+    <string name="loan_ltv_tier_badge">%1$s%% LTV • الفئة %2$s</string>
     <string name="loan_ltv_ceiling_capped">مقيد بالسقف</string>
     <string name="loan_compliance_fast_track">≤ %1$s: معالجة سريعة، غالباً دون إثبات دخل</string>
     <string name="loan_compliance_credit_check">&gt; %1$s: يتطلب بنك الاحتياطي الهندي RBI فحص الائتمان والقدرة على السداد</string>
@@ -609,7 +610,7 @@
     <string name="loan_silver_900_chip">900</string>
     <string name="loan_net_weight_compact_label">وزن المعدن الصافي (g)</string>
     <string name="loan_weight_label">الوزن الصافي دون الأحجار والفصوص</string>
-    <string name="loan_weight_cap_warning">الحد الأقصى للرهن لدى RBI هو %1$s g لكل مقترض؛ الحسبة مقيدة عند %1$s g</string>
+    <string name="loan_weight_cap_warning">الحد الأقصى للرهن لدى RBI هو %1$s جم لكل مقترض؛ الحسبة مقيدة عند %1$s جم</string>
     <string name="loan_rate_per_gram_label">السعر المطبق (%1$s / جرام)</string>
     <string name="loan_rate_label">السعر المطبق (%1$s / %2$s)</string>
     <string name="loan_rate_helper_note">تعتمد البنوك الأقل بين إغلاق الأمس أو متوسط IBJA لـ 30 يوماً</string>
@@ -622,9 +623,9 @@
     <string name="loan_mode_emi">قسط شهري EMI</string>
     <string name="loan_mode_bullet">سداد دفعة واحدة (حد أقصى 12 شهر)</string>
     <string name="loan_mode_bullet_short">دفعة واحدة</string>
-    <string name="loan_terms_summary">%1$s • %2$d شهر @ %3$s%% سنوياً</string>
+    <string name="loan_terms_summary">%1$s • %2$s شهر @ %3$s%% سنوياً</string>
     <string name="loan_tenure_label">مدة القرض</string>
-    <string name="loan_tenure_value">%1$d شهر</string>
+    <string name="loan_tenure_value">%1$s شهر</string>
     <string name="loan_interest_label">معدل الفائدة (سنوياً)</string>
     <string name="loan_interest_value">%1$s%% سنوياً</string>
     <string name="loan_section_breakdown">تفاصيل السداد</string>
@@ -654,13 +655,13 @@
     <string name="emi_down_payment_mode_amount">%1$s</string>
     <string name="emi_down_payment_mode_percent">%</string>
     <string name="emi_tenure_label">المدة (بالأشهر)</string>
-    <string name="emi_tenure_months_short">%1$d شهر</string>
+    <string name="emi_tenure_months_short">%1$s شهر</string>
     <string name="emi_interest_label">معدل الفائدة (% سنوياً)</string>
     <string name="emi_no_cost_badge">EMI بدون فوائد</string>
     <string name="emi_interest_rate_summary">%1$s%% سنوياً</string>
     <string name="emi_optional_fee_toggle">اختياري: رسوم المعالجة</string>
     <string name="emi_processing_fee_label">رسوم المعالجة (%1$s)</string>
-    <string name="emi_hero_monthly_headline">%1$s / شهر لمدة %2$d شهر</string>
+    <string name="emi_hero_monthly_headline">%1$s / شهر لمدة %2$s شهر</string>
     <string name="emi_hero_no_emi_needed">لا حاجة لقسط — مغطى بالكامل بالدفعة المقدمة</string>
     <string name="emi_hero_sub_cash_price">السعر النقدي %1$s</string>
     <string name="emi_breakdown_title">تفاصيل التكلفة</string>
@@ -674,10 +675,10 @@
     <string name="emi_row_total_pay">إجمالي ما تدفعه</string>
     <string name="emi_extra_over_cash">الزيادة عن السعر النقدي: %1$s (%2$s)</string>
     <string name="emi_compare_tenures_title">مقارنة المدد</string>
-    <string name="emi_compare_months_label">%1$d شهر</string>
+    <string name="emi_compare_months_label">%1$s شهر</string>
     <string name="emi_budget_monthly_label">الادخار / الميزانية الشهرية (%1$s)</string>
     <string name="emi_budget_months_label">مدة الادخار</string>
-    <string name="emi_budget_months_value">%1$d شهر</string>
+    <string name="emi_budget_months_value">%1$s شهر</string>
     <string name="emi_budget_starting_label">مبلغ ابتدائي / دفعة (%1$s، اختياري)</string>
     <string name="emi_budget_making_label">المصنعية المقدرة (%)</string>
     <string name="emi_budget_headline">حوالي %1$s من مجوهرات %2$s</string>
@@ -776,7 +777,7 @@
     <string name="silver_purity_900_coin">900 (عملة)</string>
     <string name="metal_purity_chip_fmt">%1$s %2$s</string>
     <string name="karat_fineness_chip_fmt">%1$s (%2$s)</string>
-    <string name="karat_short_fmt">عيار %1$d</string>
+    <string name="karat_short_fmt">عيار %1$s</string>
     <string name="hallmark_sample_purity_code">22K916</string>
     <string name="hallmark_sample_huid_code">AB12CD</string>
     <string name="hallmark_bis_label">BIS</string>
@@ -790,7 +791,7 @@
     <string name="alerts_gold_24k_label">ذهب 24K</string>
     <string name="alerts_target_fmt">%1$s %2$s %3$s</string>
     <string name="alerts_diff_pct_fmt">%1$s %2$s · %3$s</string>
-    <string name="deal_rank_fmt">%1$d.</string>
+    <string name="deal_rank_fmt">%1$s.</string>
     <string name="deal_extra_fmt">+%1$s</string>
     <string name="planner_chip_summary_fmt">%1$s • %2$s</string>
     <string name="planner_making_charges_fmt">المصنعية (%1$s)</string>
@@ -798,7 +799,7 @@
     <string name="planner_coin_label_silver">عملة فضية</string>
     <string name="planner_combo_summary_fmt">%1$s = الإجمالي %2$s</string>
     <string name="planner_coin_count_item_fmt">%1$s %2$s</string>
-    <string name="planner_coin_times_fmt">%1$d×</string>
+    <string name="planner_coin_times_fmt">%1$s×</string>
     <string name="planner_upgrade_coin_meta_fmt">%1$s • %2$s</string>
     <string name="planner_incl_tax_fmt">شامل %1$s %2$s</string>
     <string name="planner_excl_tax_fmt">بدون %1$s</string>
@@ -867,9 +868,9 @@
     <string name="share_budget_coin_fmt">كعملة 24K (بدون مصنعية، شامل %1$s): %2$s</string>
     <string name="share_budget_footer">بناءً على السعر الحالي • يعتمد الوزن النهائي على سعر يوم الشراء</string>
     <string name="error_invalid_firestore_doc">بنية مستند Firestore غير صالحة</string>
-    <string name="error_firebase_http_fmt">خطأ في الخادم: HTTP %1$d</string>
+    <string name="error_firebase_http_fmt">خطأ في الخادم: HTTP %1$s</string>
     <string name="error_no_data_currency_fmt">لم يتم العثور على بيانات أسعار لـ %1$s</string>
-    <string name="error_ota_http_fmt">فشل التنزيل: HTTP %1$d</string>
+    <string name="error_ota_http_fmt">فشل التنزيل: HTTP %1$s</string>
     <string name="error_ota_empty_body">استجابة فارغة من خادم التحديثات</string>
     <string name="error_ota_unknown">خطأ تنزيل غير معروف</string>
     <string name="error_ota_no_url">لا يتوفر ملف تحديث. يرجى التحديث عبر متجر Play.</string>
@@ -886,57 +887,57 @@
     <string name="tts_speed_normal_label">1.0x</string>
     <string name="tts_speed_fast_label">1.15x</string>
     <plurals name="emi_tenure_months_plurals">
-        <item quantity="zero">%1$d شهر</item>
+        <item quantity="zero">%1$s شهر</item>
         <item quantity="one">شهر واحد</item>
         <item quantity="two">شهران</item>
-        <item quantity="few">%1$d أشهر</item>
-        <item quantity="many">%1$d شهراً</item>
-        <item quantity="other">%1$d شهر</item>
+        <item quantity="few">%1$s أشهر</item>
+        <item quantity="many">%1$s شهراً</item>
+        <item quantity="other">%1$s شهر</item>
     </plurals>
     <plurals name="shagun_items_count_plurals">
         <item quantity="zero">لا عناصر</item>
         <item quantity="one">عنصر واحد</item>
         <item quantity="two">عنصران</item>
-        <item quantity="few">%1$d عناصر</item>
-        <item quantity="many">%1$d عنصراً</item>
-        <item quantity="other">%1$d عنصر</item>
+        <item quantity="few">%1$s عناصر</item>
+        <item quantity="many">%1$s عنصراً</item>
+        <item quantity="other">%1$s عنصر</item>
     </plurals>
     <plurals name="shagun_checklist_header_plurals">
         <item quantity="zero">قائمة التسوق (0 عناصر)</item>
         <item quantity="one">قائمة التسوق (عنصر واحد)</item>
         <item quantity="two">قائمة التسوق (عنصران)</item>
-        <item quantity="few">قائمة التسوق (%1$d عناصر)</item>
-        <item quantity="many">قائمة التسوق (%1$d عنصراً)</item>
-        <item quantity="other">قائمة التسوق (%1$d عنصر)</item>
+        <item quantity="few">قائمة التسوق (%1$s عناصر)</item>
+        <item quantity="many">قائمة التسوق (%1$s عنصراً)</item>
+        <item quantity="other">قائمة التسوق (%1$s عنصر)</item>
     </plurals>
     <plurals name="coins_count_plurals">
         <item quantity="zero">0 عملة</item>
         <item quantity="one">عملة واحدة</item>
         <item quantity="two">عملتان</item>
-        <item quantity="few">%1$d عملات</item>
-        <item quantity="many">%1$d عملة</item>
-        <item quantity="other">%1$d عملة</item>
+        <item quantity="few">%1$s عملات</item>
+        <item quantity="many">%1$s عملة</item>
+        <item quantity="other">%1$s عملة</item>
     </plurals>
     <plurals name="deal_shop_count_plurals">
         <item quantity="zero">لم تتم مقارنة متاجر</item>
         <item quantity="one">مقارنة متجر واحد</item>
         <item quantity="two">مقارنة متجرين</item>
-        <item quantity="few">مقارنة %1$d متاجر</item>
-        <item quantity="many">مقارنة %1$d متجراً</item>
-        <item quantity="other">مقارنة %1$d متجر</item>
+        <item quantity="few">مقارنة %1$s متاجر</item>
+        <item quantity="many">مقارنة %1$s متجراً</item>
+        <item quantity="other">مقارنة %1$s متجر</item>
     </plurals>
     <plurals name="trend_days_count_plurals">
         <item quantity="zero">0 يوم</item>
         <item quantity="one">يوم واحد</item>
         <item quantity="two">يومان</item>
-        <item quantity="few">%1$d أيام</item>
-        <item quantity="many">%1$d يوماً</item>
-        <item quantity="other">%1$d يوم</item>
+        <item quantity="few">%1$s أيام</item>
+        <item quantity="many">%1$s يوماً</item>
+        <item quantity="other">%1$s يوم</item>
     </plurals>
     <string name="metal_gold_24k_short">ذهب (24 قيراط)</string>
     <string name="error_network_fetch_rates">تعذر تحديث الأسعار المباشرة. يتم عرض آخر الأسعار المحفوظة.</string>
     <string name="ota_error_no_url">لم يتم إعداد رابط تنزيل. يرجى التحديث عبر متجر Play.</string>
-    <string name="ota_error_http_fmt">فشل التنزيل (HTTP %1$d)</string>
+    <string name="ota_error_http_fmt">فشل التنزيل (HTTP %1$s)</string>
     <string name="ota_error_empty_body">تم استلام استجابة فارغة من خادم التحديث.</string>
     <string name="ota_error_unknown">تعذر إكمال تنزيل التحديث.</string>
     <string name="currency_sheet_title">اختر عملة العرض</string>
@@ -1001,7 +1002,7 @@
     <string name="feedback_submit_btn">إرسال الملاحظات</string>
     <string name="feedback_submit_success">شكراً لك! تم إرسال ملاحظاتك.</string>
     <string name="feedback_submit_error_fmt">تعذر إرسال الملاحظات: %1$s</string>
-    <string name="feedback_char_count_fmt">%1$d/1000</string>
+    <string name="feedback_char_count_fmt">%1$s/1000</string>
     <string name="tools_section_calculators">الحاسبات</string>
     <string name="tools_section_plan_compare">التخطيط والمقارنة</string>
     <string name="tools_section_verify_learn">التحقق والتعلم</string>
@@ -1034,7 +1035,7 @@
     <string name="deal_joint_winner_singular">فائز مشترك</string>
     <string name="deal_lowest_bill_tie_title">تعادل أقل فاتورة</string>
     <string name="deal_identical_both_shops">كلا المتجرين يقدمان عرضاً متطابقاً.</string>
-    <string name="deal_identical_n_shops_fmt">جميع المتاجر (%1$d) تقدم عروضاً متطابقة.</string>
+    <string name="deal_identical_n_shops_fmt">جميع المتاجر (%1$s) تقدم عروضاً متطابقة.</string>
     <string name="deal_tied_lowest_effective_fmt">أقل سعر فعلي متعادل بين %1$s</string>
     <string name="deal_tied_lowest_effective_vs_fmt">أقل سعر فعلي متعادل بين %1$s (أقل بـ %2$s/جم من %3$s)</string>
     <string name="deal_lowest_tie_best_diff_fmt">تتعادل أقل فاتورة لدى %1$s، لكن %2$s يقدم أفضل قيمة فعلية لـ %3$s لكل وحدة عملة.</string>
@@ -1044,9 +1045,9 @@
     <string name="deal_same_budget_all_tied_fmt">تعادل عند نفس الميزانية — يحقق %1$s نفس المكافئ الصافي لـ %2$s (%3$s جم).</string>
     <string name="deal_best_value_tagline">أفضل قيمة مقابل أموالك.</string>
     <string name="deal_effective_pure_price_label">السعر الفعلي لـ %1$s الصافي (مكافئ 999)</string>
-    <string name="deal_purity_weight_row_fmt">%1$s (%2$d) • الصافي %3$s جم (%4$s جم نقي)</string>
+    <string name="deal_purity_weight_row_fmt">%1$s (%2$s) • الصافي %3$s جم (%4$s جم نقي)</string>
     <string name="deal_final_payable_label">المبلغ النهائي المستحق</string>
-    <string name="deal_why_wins_fmt">أقل تكلفة فعلية لكل جرام صافي بعد احتساب نقاء %1$d ووزن %2$s جم والمصنعية والرسوم الأخرى والضريبة.</string>
+    <string name="deal_why_wins_fmt">أقل تكلفة فعلية لكل جرام صافي بعد احتساب نقاء %1$s ووزن %2$s جم والمصنعية والرسوم الأخرى والضريبة.</string>
     <string name="deal_winner_value_advantage_fmt">يقدم %1$s قيمة أفضل بنحو %2$s%% مقارنةً بـ %3$s (سعر صافي أقل بمقدار %4$s/جم).</string>
     <string name="deal_winner_value_tie_fmt">يقدم %1$s و%2$s قيمة معدن صافي متطابقة تقريباً (فرق %3$s/جم).</string>
     <string name="deal_winner_pill">الفائز</string>
@@ -1114,8 +1115,8 @@
     <string name="pvd_vault_fee_pct_label">رسوم الحفظ السنوية (%)</string>
     <string name="pvd_vault_fee_hint">بعد الفترة المجانية</string>
     <string name="pvd_holding_period_label">مدة الاحتفاظ</string>
-    <string name="pvd_year_single_fmt">%1$d سنة</string>
-    <string name="pvd_year_plural_fmt">%1$d سنوات</string>
+    <string name="pvd_year_single_fmt">%1$s سنة</string>
+    <string name="pvd_year_plural_fmt">%1$s سنوات</string>
     <string name="pvd_expected_return_label">العائد السنوي المتوقع (% سنويًا)</string>
     <string name="pvd_gst_label_fmt">يشمل %1$s (%2$s%%) على كلا الخيارين</string>
     <string name="pvd_verdict_badge">الخلاصة الذكية</string>
@@ -1142,7 +1143,7 @@
     <string name="pvd_row_upfront_making">المصنعية الأولية</string>
     <string name="pvd_row_upfront_spread">تكلفة الفارق الأولية</string>
     <string name="pvd_row_total_cash_paid">إجمالي المدفوع نقدًا</string>
-    <string name="pvd_row_locker_fee_total">رسوم الخزينة (%1$d سنوات)</string>
+    <string name="pvd_row_locker_fee_total">رسوم الخزينة (%1$s سنوات)</string>
     <string name="pvd_row_projected_exit">القيمة المتوقعة عند البيع</string>
     <string name="pvd_row_resale_deduction">خصم إعادة البيع (%1$s%%)</string>
     <string name="pvd_row_vault_fee_total">رسوم الحفظ (%1$s%%/سنة)</string>
@@ -1150,9 +1151,9 @@
     <string name="pvd_row_net_sell_value">صافي قيمة البيع</string>
     <string name="pvd_row_net_wealth_after_locker">بعد رسوم الخزينة</string>
     <string name="pvd_row_net_gain">صافي الربح التقديري</string>
-    <string name="pvd_chip_plus_10k_inr">+₹10k</string>
-    <string name="pvd_chip_plus_50k_inr">+₹50k</string>
-    <string name="pvd_chip_plus_1l_inr">+₹1L</string>
+    <string name="pvd_chip_plus_10k_inr">\u2066+₹10\u2069 ألف</string>
+    <string name="pvd_chip_plus_50k_inr">\u2066+₹50\u2069 ألف</string>
+    <string name="pvd_chip_plus_1l_inr">\u2066+₹100\u2069 ألف</string>
     <string name="pvd_share_result_btn">مشاركة النتيجة</string>
     <string name="pvd_share_preparing">جاري تجهيز الصورة…</string>
     <string name="pvd_share_chooser_title">مشاركة مقارنة الذهب الفعلي والرقمي</string>
@@ -1164,7 +1165,7 @@
     <string name="pvd_insight_digital_more_both_fmt">الذهب الرقمي يمنحك %1$s جم ذهبًا إضافيًا و%2$s أكثر عند البيع.</string>
     <string name="pvd_insight_physical_more_both_fmt">الذهب الفعلي يمنحك %1$s جم ذهبًا إضافيًا و%2$s أكثر عند البيع.</string>
     <string name="pvd_insight_digital_upfront_physical_exit_fmt">الذهب الرقمي يمنحك %1$s جم أكثر بدايةً، بينما يحقق الفعلي %2$s أكثر عند البيع.</string>
-    <string name="pvd_row_vault_fees_fmt">رسوم الحفظ (%1$d سنوات)</string>
+    <string name="pvd_row_vault_fees_fmt">رسوم الحفظ (%1$s سنوات)</string>
     <string name="pvd_row_locker_fees_label">رسوم الخزينة</string>
     <string name="pvd_disclaimer_note">تقدير محلي 100% دون إنترنت. لا يشمل ضرائب الأرباح الرأسمالية أو ضريبة الخزينة البنكية أو سياسات إعادة الشراء الخاصة بالتاجر.</string>
 
@@ -1187,7 +1188,7 @@
     <string name="goals_status_on_track">على المسار</string>
     <string name="goals_status_off_track">متأخر عن الخطة</string>
     <string name="goals_status_off_track_one_month">متأخر · شهر واحد</string>
-    <string name="goals_status_off_track_months_fmt">متأخر · %1$d أشهر</string>
+    <string name="goals_status_off_track_months_fmt">متأخر · %1$s أشهر</string>
     <string name="goals_status_off_track_far">متأخر · &gt; 50 سنة</string>
     <string name="goals_status_short_fmt">نقص ~%1$s جم</string>
     <string name="goals_target_reached_by_fmt">يتحقق الهدف بحلول %1$s</string>
@@ -1271,9 +1272,9 @@
     <string name="sizer_mode_bangle">سوار</string>
     <string name="sizer_bangle_instructions">طابق الحافة الداخلية العليا والسفلى، فقد تخرج الجوانب خارج الشاشة.</string>
     <string name="sizer_approx_label">جميع المقاسات تقريبية.</string>
-    <string name="sizer_ring_indian_fmt">IN %1$d (تقريبي)</string>
+    <string name="sizer_ring_indian_fmt">IN %1$s (تقريبي)</string>
     <string name="sizer_ring_us_fmt">US %1$s (تقريبي)</string>
-    <string name="sizer_ring_iso_fmt">ISO %1$d (تقريبي)</string>
+    <string name="sizer_ring_iso_fmt">ISO %1$s (تقريبي)</string>
     <string name="sizer_diameter_circum_fmt">القطر: %1$s مم · المحيط: %2$s مم (تقريبي)</string>
     <string name="sizer_bangle_size_fmt">مقاس %1$s (تقريبي)</string>
     <string name="sizer_bangle_diameter_fmt">القطر الداخلي: %1$s مم · نحو %2$s بوصة</string>
@@ -1287,4 +1288,98 @@
     <string name="sizer_thread_error_range_fmt">يجب أن يكون القطر %1$s مم بين %2$s و%3$s مم</string>
     <string name="sizer_thread_error_invalid">أدخل محيطًا صحيحًا بالمليمتر</string>
     <string name="sizer_apply_btn">تطبيق</string>
+
+    <!-- Jeweller Schemes -->
+    <string name="title_jeweller_schemes">خطط ادخار الصاغة</string>
+    <string name="tools_desc_jeweller_schemes">تابع الأقساط وقارن العروض</string>
+    <string name="schemes_tab_goals">الأهداف</string>
+    <string name="schemes_tab_schemes">خطط الادخار</string>
+    <string name="schemes_empty_title">تابع خطط الادخار لدى الصاغة</string>
+    <string name="schemes_empty_body">أضف خطة ذهب شهرية لمتابعة أقساطها، أو افحص العرض قبل الاشتراك.</string>
+    <string name="schemes_add_first_btn">أضف خطة</string>
+    <string name="schemes_add_fab">خطة جديدة</string>
+    <string name="schemes_compare_title">قارن الخطط</string>
+    <string name="schemes_compare_body">الترتيب حسب مقدار المجوهرات الإضافية لكل روبية مقارنة بادخار المبلغ نفسه نقدًا والشراء مرة واحدة.</string>
+    <string name="schemes_type_label">نوع الخطة</string>
+    <string name="schemes_type_bonus">نقد + مكافأة</string>
+    <string name="schemes_type_gold">وزن الذهب</string>
+    <string name="schemes_type_bonus_desc">تتجمع أقساطك بالروبية ويضيف الصائغ مكافأة في النهاية.</string>
+    <string name="schemes_type_gold_desc">يشتري كل قسط ذهباً بسعر ذلك اليوم.</string>
+    <string name="schemes_status_considering">قيد الدراسة</string>
+    <string name="schemes_type_and_monthly_fmt">%1$s · %2$s شهرياً</string>
+    <string name="schemes_progress_fmt">تم دفع %1$s من %2$s من الأقساط</string>
+    <string name="schemes_next_due_fmt">التالي: القسط %1$s، يستحق في %2$s</string>
+    <string name="schemes_total_paid">المدفوع حتى الآن</string>
+    <string name="schemes_gold_saved">الذهب المدّخر</string>
+    <string name="schemes_matures_on">تاريخ الاستحقاق</string>
+    <string name="schemes_expected_value">القيمة المتوقعة عند الاستحقاق</string>
+    <string name="schemes_expected_gold">الذهب المتوقع عند الاستحقاق</string>
+    <string name="schemes_expected_note">يفترض دفع جميع الأقساط والحصول على المكافأة كاملة وارتفاع الذهب بالمعدل السنوي المختار أدناه.</string>
+    <string name="schemes_start_tracking_btn">لقد اشتركت</string>
+    <string name="schemes_record_btn">سجّل دفعة</string>
+    <string name="schemes_instalment_fmt">القسط %1$s</string>
+    <string name="schemes_amount_label">المبلغ المدفوع (₹)</string>
+    <string name="schemes_rate_label_fmt">سعر %1$s لدى الصائغ (₹ للجرام)</string>
+    <string name="schemes_rate_hint">استخدم السعر المدوّن في إيصالك</string>
+    <string name="schemes_date_label">تاريخ الدفع</string>
+    <string name="schemes_grams_preview_fmt">= %1$s من الذهب %2$s</string>
+    <string name="schemes_payments_title">سجل الدفعات</string>
+    <string name="schemes_payments_empty">لم تُسجَّل أي دفعات بعد.</string>
+    <string name="schemes_delete_payment_cd">حذف الدفعة</string>
+    <string name="schemes_edit_cd">تعديل الخطة</string>
+    <string name="schemes_delete_cd">حذف الخطة</string>
+    <string name="schemes_editor_new_title">خطة جديدة</string>
+    <string name="schemes_editor_edit_title">تعديل الخطة</string>
+    <string name="schemes_name_label">اسم الصائغ أو الخطة</string>
+    <string name="schemes_monthly_label">القسط الشهري (₹)</string>
+    <string name="schemes_months_label">عدد الأقساط التي تدفعها</string>
+    <string name="schemes_bonus_label" formatted="false">مكافأة الصائغ (% من قسط واحد)</string>
+    <string name="schemes_bonus_hint" formatted="false">100% تعني شهراً مجانياً</string>
+    <string name="schemes_making_label" formatted="false">أجور الصياغة المعتادة (%)</string>
+    <string name="schemes_making_discount_label" formatted="false">خصم أجور الصياغة (%)</string>
+    <string name="schemes_making_discount_hint" formatted="false">100% تعني بلا أجور صياغة</string>
+    <string name="schemes_start_label">تاريخ القسط الأول</string>
+    <string name="schemes_joined_label">أنا مشترك في هذه الخطة</string>
+    <string name="schemes_joined_desc">أوقف الخيار للاكتفاء بمقارنة العرض.</string>
+    <string name="schemes_locked_note">لا يمكن تغيير نوع الخطة أو العيار بعد تسجيل دفعة.</string>
+    <string name="schemes_range_fmt">أدخل رقماً من %1$s إلى %2$s</string>
+    <string name="schemes_vs_title">الخطة مقابل الادخار بنفسك</string>
+    <string name="schemes_col_scheme">الخطة</string>
+    <string name="schemes_col_diy">شراء شهري</string>
+    <string name="schemes_row_pay">ما تدفعه</string>
+    <string name="schemes_row_bonus">المكافأة أو الفائدة</string>
+    <string name="schemes_row_making">أجور الصياغة</string>
+    <string name="schemes_row_jewellery">المجوهرات التي تحصل عليها</string>
+    <string name="schemes_rate_today_fmt">سعر %1$s اليوم</string>
+    <string name="schemes_rate_maturity_fmt">سعر %1$s التقديري عند الاستحقاق</string>
+    <string name="schemes_assumptions" formatted="false">تستخدم كل الخيارات المبلغ الشهري نفسه كما لو بدأت اليوم. ادخار النقد: تكسب أقساطك فائدة بنكية (قبل الضريبة)، ثم تشتري المجوهرات مرة واحدة مع دفع أجرة الصياغة المعتادة وضريبة GST بنسبة 3%. الشراء الشهري: تدفع ضريبة GST بنسبة 3% على الذهب كل شهر، ثم تستبدله بمجوهرات بأجرة الصياغة المعتادة وضريبة الاستبدال التي تحددها.</string>
+    <string name="schemes_col_cash">ادخار النقد</string>
+    <string name="schemes_row_gst">ضريبة GST على المجوهرات</string>
+    <string name="schemes_option_cash">إذا ادخرت النقد واشتريت مرة واحدة</string>
+    <string name="schemes_option_monthly">إذا اشتريت الذهب شهريًا ثم استبدلته</string>
+    <string name="schemes_bank_rate_label" formatted="false">سعر الفائدة البنكية (% سنويًا)</string>
+    <string name="schemes_exchange_gst_label" formatted="false">ضريبة GST عند استبدال الذهب (%)</string>
+    <string name="schemes_exchange_gst_hint">اخفضها إذا كان الصائغ يفرض ضريبة GST على فرق السعر فقط</string>
+    <string name="amount_words_thousand_fmt">%1$s ألف</string>
+    <string name="amount_words_lakh_fmt">%1$s لك</string>
+    <string name="amount_words_crore_fmt">%1$s كرور</string>
+    <string name="amount_words_million_fmt">%1$s مليون</string>
+    <string name="amount_words_per_month_fmt">%1$s شهريًا</string>
+    <string name="schemes_monthly_too_high">يبدو هذا المبلغ مرتفعًا جدًا لقسط شهري</string>
+    <string name="schemes_monthly_too_low_fmt">أدخل %1$s على الأقل</string>
+    <string name="schemes_disclaimer">هذه ليست نصيحة مالية. هذه تقديرات، لذا راجع شروط الصائغ. الأموال في خطط الصاغة غير مشمولة بتأمين الودائع المصرفية.</string>
+    <string name="schemes_best_value">أفضل قيمة</string>
+    <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
+    <string name="schemes_result_same">مماثل تقريبًا لادخار النقد والشراء مرة واحدة</string>
+    <string name="schemes_result_better_fmt">مجوهرات أكثر بنحو %1$s من ادخار النقد والشراء مرة واحدة (%2$s)</string>
+    <string name="schemes_result_worse_fmt">مجوهرات أقل بنحو %1$s من ادخار النقد والشراء مرة واحدة (%2$s)</string>
+    <string name="schemes_scenario_label">إذا ارتفع الذهب سنوياً بنسبة</string>
+    <plurals name="schemes_overdue_plurals">
+        <item quantity="zero">لا أقساط متأخرة</item>
+        <item quantity="one">قسط واحد متأخر (%1$s)</item>
+        <item quantity="two">قسطان متأخران (%1$s)</item>
+        <item quantity="few">%1$s أقساط متأخرة</item>
+        <item quantity="many">%1$s قسطاً متأخراً</item>
+        <item quantity="other">%1$s قسط متأخر</item>
+    </plurals>
 </resources>

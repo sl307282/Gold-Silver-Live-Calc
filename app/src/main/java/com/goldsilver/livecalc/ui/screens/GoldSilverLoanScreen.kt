@@ -97,6 +97,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.goldsilver.livecalc.ui.components.AmountInput
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.data.repository.PriceRepository
 import com.goldsilver.livecalc.domain.loan.LoanCalculationResult
@@ -104,7 +108,6 @@ import com.goldsilver.livecalc.domain.loan.LoanCalculator
 import com.goldsilver.livecalc.domain.loan.LoanCollateralForm
 import com.goldsilver.livecalc.domain.loan.LoanInputValidationError
 import com.goldsilver.livecalc.domain.loan.LoanRepaymentMode
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.components.IndiaSpecificBadge
 import com.goldsilver.livecalc.ui.components.RateAppPromptCard
 import com.goldsilver.livecalc.ui.theme.DarkBackground
@@ -549,11 +552,14 @@ private fun LoanHeroResultCard(
     ) + if (estimate.isCeilingCapped) " • ${stringResource(R.string.loan_ltv_ceiling_capped)}" else ""
 
     val complianceAccent = if (estimate.requiresCreditAssessment) amberAccent else emeraldAccent
-    val complianceText = if (estimate.requiresCreditAssessment) {
-        stringResource(R.string.loan_compliance_credit_check)
-    } else {
-        stringResource(R.string.loan_compliance_fast_track)
-    }
+    val complianceText = stringResource(
+        if (estimate.requiresCreditAssessment) {
+            R.string.loan_compliance_credit_check
+        } else {
+            R.string.loan_compliance_fast_track
+        },
+        inrFormatters.formatCurrency(LoanCalculator.TIER_1_CEILING, decimals = 0)
+    )
 
     Column(
         modifier = modifier
@@ -718,7 +724,6 @@ private fun LoanCollateralInputCard(
 ) {
     val inputBg = if (isSystemDarkThemeGlobal) Color(0xFF141418) else recessedSurface
     val valueColor = if (isSystemDarkThemeGlobal) Color.White else primaryText
-    val commaTransformation = remember(inrFormatters) { CurrencyNumberVisualTransformation(inrFormatters) }
 
     val pillUnselectedBg = if (isSystemDarkThemeGlobal) Color(0xFF16181C) else recessedSurface
     val pillSelectedBg = if (isSystemDarkThemeGlobal) Color(0xFF332A14) else goldAccent.copy(alpha = 0.16f)
@@ -969,19 +974,19 @@ private fun LoanCollateralInputCard(
                             BasicTextField(
                                 value = rateFieldValue,
                                 onValueChange = { updated ->
-                                    rateFieldValue = updated
-                                    onRateChanged(updated.text)
+                                    rateFieldValue = AmountInput.edit(updated, rateFieldValue)
+                                    onRateChanged(rateFieldValue.text)
                                 },
                                 readOnly = !isRateEditable,
                                 singleLine = true,
-                                visualTransformation = commaTransformation,
+                                visualTransformation = rememberAmountTransformation(inrFormatters),
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Decimal,
                                     imeAction = ImeAction.Done
                                 ),
                                 keyboardActions = KeyboardActions(onDone = { onDoneKeyboard() }),
                                 cursorBrush = SolidColor(activeAccent),
-                                textStyle = rateTextStyle,
+                                textStyle = rateTextStyle.forAmountInput(),
                                 modifier = Modifier
                                     .weight(1f)
                                     .focusRequester(rateFocusRequester)
@@ -1012,6 +1017,7 @@ private fun LoanCollateralInputCard(
                             )
                         }
                     }
+                    AmountInWords(rateFieldValue.text, formatters = inrFormatters)
                 }
             }
 

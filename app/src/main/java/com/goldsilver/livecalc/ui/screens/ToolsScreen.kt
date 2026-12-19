@@ -93,7 +93,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.goldsilver.livecalc.R
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
+import com.goldsilver.livecalc.ui.components.AmountVisualTransformation
 import com.goldsilver.livecalc.ui.components.HearRatesBottomSheet
 import com.goldsilver.livecalc.ui.components.LocalRootBottomSheetHost
 import com.goldsilver.livecalc.ui.components.LocalTabReselectFlow
@@ -1574,7 +1574,7 @@ private fun ToolsNumericField(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val formatters = LocalLocaleFormatters.current
-    val numberVisualTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
+    val numberVisualTransformation = remember(formatters) { AmountVisualTransformation(formatters) }
     Box(
         modifier = Modifier
             .fillMaxWidth()

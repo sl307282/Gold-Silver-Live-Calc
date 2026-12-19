@@ -96,7 +96,7 @@
     <string name="range_near_low">किमान दराजवळ</string>
     <string name="range_mid">मध्यम श्रेणीत</string>
     <string name="range_near_high">उच्च दराजवळ</string>
-    <string name="range_content_desc">सध्याचा दर %2$s च्या किमान %3$s आणि उच्च %4$s दरम्यान %1$d%% वर आहे</string>
+    <string name="range_content_desc">सध्याचा दर %2$s च्या किमान %3$s आणि उच्च %4$s दरम्यान %1$s%% वर आहे</string>
     <string name="gold_calculator">गोल्ड कॅल्क्युलेटर</string>
     <string name="silver_calculator">सिल्व्हर कॅल्क्युलेटर</string>
     <string name="weight_label">वजन</string>
@@ -215,7 +215,7 @@
     <string name="target_price_format">लक्ष्य दर (%1$s/ग्रॅम)</string>
     <string name="enter_target_price">प्रति ग्रॅम लक्ष्य दर टाका</string>
     <string name="btn_set_alert">अलर्ट लावा</string>
-    <string name="active_alerts_count">सक्रिय अलर्ट (%1$d)</string>
+    <string name="active_alerts_count">सक्रिय अलर्ट (%1$s)</string>
     <string name="no_active_alerts">कोणताही सक्रिय अलर्ट नाही. आम्ही पार्श्वभूमीत दरांवर लक्ष ठेवून लक्ष्य गाठताच तुम्हाला कळवू.</string>
     <string name="alert_duplicate_toast">लक्ष्य दर आधीच सेट आहे</string>
     <string name="alert_duplicate_title">लक्ष्य दर आधीच सेट आहे</string>
@@ -267,7 +267,7 @@
     <string name="check_for_updates">अपडेट्स तपासा</string>
     <string name="check_for_updates_cd">अपडेट्स तपासा</string>
     <string name="notifications_cd">सूचना</string>
-    <string name="latest_version_toast">तुम्ही नवीनतम आवृत्तीवर आहात (v%1$s • Build %2$d / Server %3$d)</string>
+    <string name="latest_version_toast">तुम्ही नवीनतम आवृत्तीवर आहात (v%1$s • Build %2$s / Server %3$s)</string>
     <string name="update_check_error_toast">अपडेट तपासता आले नाही: %1$s</string>
     <string name="update_check_unknown_error">अज्ञात त्रुटी</string>
     <string name="update_available">नवीन अपडेट उपलब्ध</string>
@@ -375,7 +375,7 @@
     <string name="planner_coin_combo_title">बजेटमधील सर्वोत्तम नाणे संयोजन</string>
     <string name="planner_total_coin_cost">नाण्यांची एकूण किंमत</string>
     <string name="planner_remaining_cash">उरलेली रोख रक्कम</string>
-    <string name="planner_alt_split_fmt">पर्यायी विभागणी: %1$d × %2$s नाणी = %3$s (%4$s)</string>
+    <string name="planner_alt_split_fmt">पर्यायी विभागणी: %1$s × %2$s नाणी = %3$s (%4$s)</string>
     <string name="planner_below_smallest_coin_fmt">सध्याच्या बजेटमध्ये %1$s घेता येते, जे सर्वात लहान स्टँडर्ड %2$s नाण्यापेक्षा कमी आहे.</string>
     <string name="planner_upgrade_title">पुढील अपग्रेड नाणे सूचना</string>
     <string name="planner_upgrade_add_fmt">एक %2$s नाणे घेण्यासाठी %1$s अधिक जोडा</string>
@@ -391,7 +391,7 @@
     <string name="planner_total_budget_used">एकूण देय रक्कम</string>
     <string name="title_best_deal_finder">सर्वोत्तम डील शोधक</string>
     <string name="subtitle_best_deal_finder">सराफांच्या कोटेशनची तुलना करा व बचत करा</string>
-    <string name="deal_shop_label_fmt">दुकान %1$d</string>
+    <string name="deal_shop_label_fmt">दुकान %1$s</string>
     <string name="deal_cheapest_badge">सर्वात स्वस्त</string>
     <string name="deal_remove_shop_cd">दुकान हटवा</string>
     <string name="deal_shop_name_placeholder">सराफ / दुकानाचे नाव (पर्यायी)</string>
@@ -488,6 +488,7 @@
     <string name="shagun_preset_coin">सोन्याचे नाणे / बार</string>
     <string name="shagun_preset_silver_coin">चांदीचे नाणे / बार</string>
     <string name="shagun_preset_silver">चांदीचे पैंजण / भांडी</string>
+    <string name="shagun_sample_gold_chain">सोन्याची चेन</string>
     <string name="shagun_preset_custom">+ इतर दागिना</string>
     <string name="shagun_item_name_placeholder">दागिन्याचे नाव</string>
     <string name="shagun_weight_per_pc_label">वजन / नग (g)</string>
@@ -504,7 +505,7 @@
     <string name="shagun_export_empty_toast">एक्सपोर्ट करण्यापूर्वी किमान एक दागिना जोडा</string>
     <string name="tools_tab_title">साधने</string>
     <string name="smart_jewellery_tools_title">स्मार्ट दागिने साधने</string>
-    <string name="tools_filter_all">सर्व (%1$d)</string>
+    <string name="tools_filter_all">सर्व (%1$s)</string>
     <string name="tools_filter_calculators">कॅल्क्युलेटर</string>
     <string name="tools_filter_planners">प्लॅनर</string>
     <string name="tools_filter_guides">मार्गदर्शक</string>
@@ -586,7 +587,7 @@
     <string name="loan_rbi_subtitle">RBI कोलॅटरल निर्देश (लागू 1 एप्रिल 2026)</string>
     <string name="loan_max_eligible_title">कमाल पात्र कर्ज रक्कम</string>
     <string name="loan_assessed_value_label">मूल्यांकित धातू मूल्य</string>
-    <string name="loan_ltv_tier_badge">%1$d%% LTV • टियर %2$d</string>
+    <string name="loan_ltv_tier_badge">%1$s%% LTV • टियर %2$s</string>
     <string name="loan_ltv_ceiling_capped">मर्यादा कॅप्ड</string>
     <string name="loan_compliance_fast_track">≤ %1$s: जलद प्रक्रिया, सहसा उत्पन्नाचा पुरावा लागत नाही</string>
     <string name="loan_compliance_credit_check">&gt; %1$s: RBI नियमानुसार क्रेडिट व परतफेड क्षमता तपासणी आवश्यक</string>
@@ -620,9 +621,9 @@
     <string name="loan_mode_emi">मासिक EMI</string>
     <string name="loan_mode_bullet">बुलेट (कमाल 12 म.)</string>
     <string name="loan_mode_bullet_short">बुलेट</string>
-    <string name="loan_terms_summary">%1$s • %2$d म. @ %3$s%% वार्षिक</string>
+    <string name="loan_terms_summary">%1$s • %2$s म. @ %3$s%% वार्षिक</string>
     <string name="loan_tenure_label">कर्ज मुदत</string>
-    <string name="loan_tenure_value">%1$d म.</string>
+    <string name="loan_tenure_value">%1$s म.</string>
     <string name="loan_interest_label">व्याज दर (वार्षिक)</string>
     <string name="loan_interest_value">%1$s%% वार्षिक</string>
     <string name="loan_section_breakdown">परतफेड तपशील</string>
@@ -654,13 +655,13 @@
     <string name="emi_down_payment_mode_amount">%1$s</string>
     <string name="emi_down_payment_mode_percent">%</string>
     <string name="emi_tenure_label">मुदत (महिने)</string>
-    <string name="emi_tenure_months_short">%1$d म.</string>
+    <string name="emi_tenure_months_short">%1$s म.</string>
     <string name="emi_interest_label">व्याज दर (% वार्षिक)</string>
     <string name="emi_no_cost_badge">No-cost EMI</string>
     <string name="emi_interest_rate_summary">%1$s%% वार्षिक</string>
     <string name="emi_optional_fee_toggle">पर्यायी: प्रोसेसिंग फी</string>
     <string name="emi_processing_fee_label">प्रोसेसिंग फी (%1$s)</string>
-    <string name="emi_hero_monthly_headline">%2$d महिन्यांसाठी %1$s / महिना</string>
+    <string name="emi_hero_monthly_headline">%2$s महिन्यांसाठी %1$s / महिना</string>
     <string name="emi_hero_no_emi_needed">EMI ची गरज नाही — डाउन पेमेंटने पूर्ण कव्हर</string>
     <string name="emi_hero_sub_cash_price">रोख किंमत %1$s</string>
     <string name="emi_breakdown_title">खर्चाचा तपशील</string>
@@ -674,10 +675,10 @@
     <string name="emi_row_total_pay">तुम्ही भरणारी एकूण रक्कम</string>
     <string name="emi_extra_over_cash">रोख किमतीपेक्षा जास्त खर्च: %1$s (%2$s)</string>
     <string name="emi_compare_tenures_title">मुदत तुलना</string>
-    <string name="emi_compare_months_label">%1$d महिने</string>
+    <string name="emi_compare_months_label">%1$s महिने</string>
     <string name="emi_budget_monthly_label">मासिक बचत / बजेट (%1$s)</string>
     <string name="emi_budget_months_label">बचतीचा कालावधी</string>
-    <string name="emi_budget_months_value">%1$d महिने</string>
+    <string name="emi_budget_months_value">%1$s महिने</string>
     <string name="emi_budget_starting_label">सुरुवातीची / एकरकमी रक्कम (%1$s, पर्यायी)</string>
     <string name="emi_budget_making_label">अंदाजित मजुरी (%)</string>
     <string name="emi_budget_headline">%2$s चे सुमारे %1$s दागिने</string>
@@ -776,7 +777,7 @@
     <string name="silver_purity_900_coin">900 (नाणे)</string>
     <string name="metal_purity_chip_fmt">%1$s %2$s</string>
     <string name="karat_fineness_chip_fmt">%1$s (%2$s)</string>
-    <string name="karat_short_fmt">%1$dK</string>
+    <string name="karat_short_fmt">%1$sK</string>
     <string name="hallmark_sample_purity_code">22K916</string>
     <string name="hallmark_sample_huid_code">AB12CD</string>
     <string name="hallmark_bis_label">BIS</string>
@@ -790,7 +791,7 @@
     <string name="alerts_gold_24k_label">सोने 24K</string>
     <string name="alerts_target_fmt">%1$s %2$s %3$s</string>
     <string name="alerts_diff_pct_fmt">%1$s %2$s · %3$s</string>
-    <string name="deal_rank_fmt">%1$d.</string>
+    <string name="deal_rank_fmt">%1$s.</string>
     <string name="deal_extra_fmt">+%1$s</string>
     <string name="planner_chip_summary_fmt">%1$s • %2$s</string>
     <string name="planner_making_charges_fmt">घडणावळ (%1$s)</string>
@@ -798,7 +799,7 @@
     <string name="planner_coin_label_silver">चांदीचे नाणे</string>
     <string name="planner_combo_summary_fmt">%1$s = एकूण %2$s</string>
     <string name="planner_coin_count_item_fmt">%1$s %2$s</string>
-    <string name="planner_coin_times_fmt">%1$d×</string>
+    <string name="planner_coin_times_fmt">%1$s×</string>
     <string name="planner_upgrade_coin_meta_fmt">%1$s • %2$s</string>
     <string name="planner_incl_tax_fmt">%1$s %2$s सह</string>
     <string name="planner_excl_tax_fmt">%1$s शिवाय</string>
@@ -867,9 +868,9 @@
     <string name="share_budget_coin_fmt">24K नाणे म्हणून (घडणावळ नाही, %1$s सह): %2$s</string>
     <string name="share_budget_footer">सध्याच्या दरावर आधारित • अंतिम वजन खरेदीच्या दिवशीच्या दरावर अवलंबून असते</string>
     <string name="error_invalid_firestore_doc">अवैध Firestore दस्तऐवज रचना</string>
-    <string name="error_firebase_http_fmt">सर्व्हर त्रुटी: HTTP %1$d</string>
+    <string name="error_firebase_http_fmt">सर्व्हर त्रुटी: HTTP %1$s</string>
     <string name="error_no_data_currency_fmt">%1$s साठी थेट दर डेटा आढळला नाही</string>
-    <string name="error_ota_http_fmt">डाउनलोड अयशस्वी: HTTP %1$d</string>
+    <string name="error_ota_http_fmt">डाउनलोड अयशस्वी: HTTP %1$s</string>
     <string name="error_ota_empty_body">अपडेट सर्व्हरकडून रिकामा प्रतिसाद</string>
     <string name="error_ota_unknown">अज्ञात डाउनलोड त्रुटी</string>
     <string name="error_ota_no_url">अपडेट पॅकेज उपलब्ध नाही. कृपया Play Store वरून अपडेट करा.</string>
@@ -886,33 +887,33 @@
     <string name="tts_speed_normal_label">1.0x</string>
     <string name="tts_speed_fast_label">1.15x</string>
     <plurals name="emi_tenure_months_plurals">
-        <item quantity="one">%1$d महिना</item>
-        <item quantity="other">%1$d महिने</item>
+        <item quantity="one">%1$s महिना</item>
+        <item quantity="other">%1$s महिने</item>
     </plurals>
     <plurals name="shagun_items_count_plurals">
-        <item quantity="one">%1$d वस्तू</item>
-        <item quantity="other">%1$d वस्तू</item>
+        <item quantity="one">%1$s वस्तू</item>
+        <item quantity="other">%1$s वस्तू</item>
     </plurals>
     <plurals name="shagun_checklist_header_plurals">
-        <item quantity="one">खरेदी यादी (%1$d वस्तू)</item>
-        <item quantity="other">खरेदी यादी (%1$d वस्तू)</item>
+        <item quantity="one">खरेदी यादी (%1$s वस्तू)</item>
+        <item quantity="other">खरेदी यादी (%1$s वस्तू)</item>
     </plurals>
     <plurals name="coins_count_plurals">
-        <item quantity="one">%1$d नाणे</item>
-        <item quantity="other">%1$d नाणी</item>
+        <item quantity="one">%1$s नाणे</item>
+        <item quantity="other">%1$s नाणी</item>
     </plurals>
     <plurals name="deal_shop_count_plurals">
-        <item quantity="one">%1$d दुकानाची तुलना</item>
-        <item quantity="other">%1$d दुकानांची तुलना</item>
+        <item quantity="one">%1$s दुकानाची तुलना</item>
+        <item quantity="other">%1$s दुकानांची तुलना</item>
     </plurals>
     <plurals name="trend_days_count_plurals">
-        <item quantity="one">%1$d दिवस</item>
-        <item quantity="other">%1$d दिवस</item>
+        <item quantity="one">%1$s दिवस</item>
+        <item quantity="other">%1$s दिवस</item>
     </plurals>
     <string name="metal_gold_24k_short">सोने (24K)</string>
     <string name="error_network_fetch_rates">लाइव्ह दर अपडेट होऊ शकले नाहीत. शेवटचे जतन केलेले दर दिसत आहेत.</string>
     <string name="ota_error_no_url">डाउनलोड URL उपलब्ध नाही. कृपया Play Store वरून अपडेट करा.</string>
-    <string name="ota_error_http_fmt">डाउनलोड अयशस्वी (HTTP %1$d)</string>
+    <string name="ota_error_http_fmt">डाउनलोड अयशस्वी (HTTP %1$s)</string>
     <string name="ota_error_empty_body">अपडेट सर्व्हरवरून रिकामा प्रतिसाद मिळाला.</string>
     <string name="ota_error_unknown">अपडेट डाउनलोड पूर्ण होऊ शकले नाही.</string>
     <string name="currency_sheet_title">डिस्प्ले चलन निवडा</string>
@@ -977,7 +978,7 @@
     <string name="feedback_submit_btn">अभिप्राय सबमिट करा</string>
     <string name="feedback_submit_success">धन्यवाद! तुमचा अभिप्राय सबमिट झाला आहे.</string>
     <string name="feedback_submit_error_fmt">अभिप्राय पाठवता आला नाही: %1$s</string>
-    <string name="feedback_char_count_fmt">%1$d/1000</string>
+    <string name="feedback_char_count_fmt">%1$s/1000</string>
     <string name="tools_section_calculators">कॅल्क्युलेटर</string>
     <string name="tools_section_plan_compare">प्लॅन आणि तुलना</string>
     <string name="tools_section_verify_learn">पडताळा आणि शिका</string>
@@ -1010,7 +1011,7 @@
     <string name="deal_joint_winner_singular">संयुक्त विजेता</string>
     <string name="deal_lowest_bill_tie_title">सर्वात कमी बिल टाय</string>
     <string name="deal_identical_both_shops">दोन्ही दुकाने एकसारखी डील देतात.</string>
-    <string name="deal_identical_n_shops_fmt">सर्व %1$d दुकाने एकसारखी डील देतात.</string>
+    <string name="deal_identical_n_shops_fmt">सर्व %1$s दुकाने एकसारखी डील देतात.</string>
     <string name="deal_tied_lowest_effective_fmt">%1$s मध्ये सर्वात कमी प्रभावी दर समान आहे</string>
     <string name="deal_tied_lowest_effective_vs_fmt">%1$s मध्ये सर्वात कमी प्रभावी दर समान (%3$s पेक्षा %2$s/ग्रॅम कमी)</string>
     <string name="deal_lowest_tie_best_diff_fmt">%1$s वर सर्वात कमी बिल समान आहे, पण %2$s प्रत्येक रुपयामागे सर्वोत्तम वास्तविक %3$s मूल्य देते.</string>
@@ -1020,9 +1021,9 @@
     <string name="deal_same_budget_all_tied_fmt">समान बजेटवर टाय — %1$s समान शुद्ध %2$s प्रमाण (%3$s g) देतात.</string>
     <string name="deal_best_value_tagline">तुमच्या पैशाचे सर्वोत्तम मूल्य.</string>
     <string name="deal_effective_pure_price_label">प्रभावी शुद्ध %1$s दर (999 समतुल्य)</string>
-    <string name="deal_purity_weight_row_fmt">%1$s (%2$d) • निव्वळ %3$s g (%4$s g शुद्ध)</string>
+    <string name="deal_purity_weight_row_fmt">%1$s (%2$s) • निव्वळ %3$s g (%4$s g शुद्ध)</string>
     <string name="deal_final_payable_label">अंतिम देय रक्कम</string>
-    <string name="deal_why_wins_fmt">%1$d फाइननेस, %2$s g निव्वळ वजन, मेकिंग, इतर शुल्क आणि GST नंतर प्रति शुद्ध ग्रॅम सर्वात कमी प्रभावी दर.</string>
+    <string name="deal_why_wins_fmt">%1$s फाइननेस, %2$s g निव्वळ वजन, मेकिंग, इतर शुल्क आणि GST नंतर प्रति शुद्ध ग्रॅम सर्वात कमी प्रभावी दर.</string>
     <string name="deal_winner_value_advantage_fmt">%1$s हे %3$s पेक्षा अंदाजे %2$s%% चांगले मूल्य देते (%4$s/g कमी शुद्ध दर).</string>
     <string name="deal_winner_value_tie_fmt">%1$s आणि %2$s जवळजवळ समान शुद्ध धातू मूल्य देतात (%3$s/g फरक).</string>
     <string name="deal_winner_pill">विजेता</string>
@@ -1090,8 +1091,8 @@
     <string name="pvd_vault_fee_pct_label">वार्षिक व्हॉल्ट शुल्क (%)</string>
     <string name="pvd_vault_fee_hint">मोफत कालावधीनंतर</string>
     <string name="pvd_holding_period_label">होल्डिंग कालावधी</string>
-    <string name="pvd_year_single_fmt">%1$d वर्ष</string>
-    <string name="pvd_year_plural_fmt">%1$d वर्षे</string>
+    <string name="pvd_year_single_fmt">%1$s वर्ष</string>
+    <string name="pvd_year_plural_fmt">%1$s वर्षे</string>
     <string name="pvd_expected_return_label">अपेक्षित वार्षिक परतावा (% प्रति वर्ष)</string>
     <string name="pvd_gst_label_fmt">दोन्ही खरेदीवर %1$s (%2$s%%) समाविष्ट</string>
     <string name="pvd_verdict_badge">स्मार्ट निर्णय</string>
@@ -1118,7 +1119,7 @@
     <string name="pvd_row_upfront_making">सुरुवातीचा मेकिंग चार्ज</string>
     <string name="pvd_row_upfront_spread">सुरुवातीचा स्प्रेड खर्च</string>
     <string name="pvd_row_total_cash_paid">एकूण भरलेली रक्कम</string>
-    <string name="pvd_row_locker_fee_total">लॉकर शुल्क (%1$d वर्षे)</string>
+    <string name="pvd_row_locker_fee_total">लॉकर शुल्क (%1$s वर्षे)</string>
     <string name="pvd_row_projected_exit">अपेक्षित विक्री मूल्य</string>
     <string name="pvd_row_resale_deduction">रीसेल वजावट (%1$s%%)</string>
     <string name="pvd_row_vault_fee_total">व्हॉल्ट शुल्क (%1$s%%/वर्ष)</string>
@@ -1140,7 +1141,7 @@
     <string name="pvd_insight_digital_more_both_fmt">डिजिटलमध्ये %1$s g जास्त सोने आणि विक्रीवेळी %2$s अधिक मिळतात.</string>
     <string name="pvd_insight_physical_more_both_fmt">फिजिकलमध्ये %1$s g जास्त सोने आणि विक्रीवेळी %2$s अधिक मिळतात.</string>
     <string name="pvd_insight_digital_upfront_physical_exit_fmt">डिजिटलमध्ये सुरुवातीस %1$s g जास्त सोने, पण अंतिमतः फिजिकल %2$s पुढे राहते.</string>
-    <string name="pvd_row_vault_fees_fmt">व्हॉल्ट शुल्क (%1$d वर्षे)</string>
+    <string name="pvd_row_vault_fees_fmt">व्हॉल्ट शुल्क (%1$s वर्षे)</string>
     <string name="pvd_row_locker_fees_label">लॉकर शुल्क</string>
     <string name="pvd_disclaimer_note">100% ऑफलाइन अंदाज. यामध्ये भांडवली नफा कर, बँक लॉकर GST किंवा सराफांची बायबॅक धोरणे समाविष्ट नाहीत.</string>
 
@@ -1163,7 +1164,7 @@
     <string name="goals_status_on_track">योग्य मार्गावर</string>
     <string name="goals_status_off_track">मागे आहात</string>
     <string name="goals_status_off_track_one_month">मागे · 1 महिना उशीर</string>
-    <string name="goals_status_off_track_months_fmt">मागे · %1$d महिने उशीर</string>
+    <string name="goals_status_off_track_months_fmt">मागे · %1$s महिने उशीर</string>
     <string name="goals_status_off_track_far">मागे · &gt; 50 वर्षे</string>
     <string name="goals_status_short_fmt">~%1$s g कमी</string>
     <string name="goals_target_reached_by_fmt">%1$s पर्यंत ध्येय पूर्ण</string>
@@ -1247,9 +1248,9 @@
     <string name="sizer_mode_bangle">बांगडी</string>
     <string name="sizer_bangle_instructions">आतील कडेचा वरचा व खालचा भाग जुळवा, कारण बाजू स्क्रीनबाहेर जाऊ शकतात.</string>
     <string name="sizer_approx_label">सर्व मापे अंदाजे आहेत.</string>
-    <string name="sizer_ring_indian_fmt">IN %1$d (अंदाजे)</string>
+    <string name="sizer_ring_indian_fmt">IN %1$s (अंदाजे)</string>
     <string name="sizer_ring_us_fmt">US %1$s (अंदाजे)</string>
-    <string name="sizer_ring_iso_fmt">ISO %1$d (अंदाजे)</string>
+    <string name="sizer_ring_iso_fmt">ISO %1$s (अंदाजे)</string>
     <string name="sizer_diameter_circum_fmt">व्यास: %1$s mm · परीघ: %2$s mm (अंदाजे)</string>
     <string name="sizer_bangle_size_fmt">माप %1$s (अंदाजे)</string>
     <string name="sizer_bangle_diameter_fmt">आतील व्यास: %1$s mm · अंदाजे %2$s इंच</string>
@@ -1263,4 +1264,94 @@
     <string name="sizer_thread_error_range_fmt">व्यास %1$s mm हा %2$s–%3$s mm मर्यादेत असावा</string>
     <string name="sizer_thread_error_invalid">mm मध्ये वैध परीघ प्रविष्ट करा</string>
     <string name="sizer_apply_btn">लागू करा</string>
+
+    <!-- Jeweller Schemes -->
+    <string name="title_jeweller_schemes">ज्वेलर योजना</string>
+    <string name="tools_desc_jeweller_schemes">हप्ते नोंदवा, ऑफरची तुलना करा</string>
+    <string name="schemes_tab_goals">ध्येये</string>
+    <string name="schemes_tab_schemes">योजना</string>
+    <string name="schemes_empty_title">तुमच्या ज्वेलर योजना नोंदवा</string>
+    <string name="schemes_empty_body">मासिक सोने योजना जोडून तिचे हप्ते नोंदवा, किंवा सहभागी होण्यापूर्वी ऑफर तपासा.</string>
+    <string name="schemes_add_first_btn">योजना जोडा</string>
+    <string name="schemes_add_fab">नवीन योजना</string>
+    <string name="schemes_compare_title">योजनांची तुलना करा</string>
+    <string name="schemes_compare_body">तेवढीच रोख बचत करून एकदाच खरेदी करण्याच्या तुलनेत प्रति रुपया किती जास्त दागिने मिळतात यानुसार क्रम.</string>
+    <string name="schemes_type_label">योजनेचा प्रकार</string>
+    <string name="schemes_type_bonus">रोख + बोनस</string>
+    <string name="schemes_type_gold">सोन्याचे वजन</string>
+    <string name="schemes_type_bonus_desc">तुमचे हप्ते रुपयांमध्ये जमा होतात आणि शेवटी ज्वेलर बोनस देतो.</string>
+    <string name="schemes_type_gold_desc">प्रत्येक हप्त्यातून त्या दिवसाच्या दराने सोने घेतले जाते.</string>
+    <string name="schemes_status_considering">विचाराधीन</string>
+    <string name="schemes_type_and_monthly_fmt">%1$s · %2$s/महिना</string>
+    <string name="schemes_progress_fmt">%2$s पैकी %1$s हप्ते भरले</string>
+    <string name="schemes_next_due_fmt">पुढील: हप्ता %1$s, देय तारीख %2$s</string>
+    <string name="schemes_total_paid">आतापर्यंत भरले</string>
+    <string name="schemes_gold_saved">जमा सोने</string>
+    <string name="schemes_matures_on">परिपक्वता तारीख</string>
+    <string name="schemes_expected_value">परिपक्वतेवेळी अंदाजे मूल्य</string>
+    <string name="schemes_expected_gold">परिपक्वतेवेळी अंदाजे सोने</string>
+    <string name="schemes_expected_note">गृहीत: सर्व हप्ते भरले जातील, पूर्ण बोनस मिळेल आणि सोने खाली निवडलेल्या वार्षिक दराने वाढेल.</string>
+    <string name="schemes_start_tracking_btn">मी सहभागी झालो/झाले</string>
+    <string name="schemes_record_btn">पेमेंट नोंदवा</string>
+    <string name="schemes_instalment_fmt">हप्ता %1$s</string>
+    <string name="schemes_amount_label">भरलेली रक्कम (₹)</string>
+    <string name="schemes_rate_label_fmt">ज्वेलरचा %1$s दर (₹ प्रति ग्रॅम)</string>
+    <string name="schemes_rate_hint">तुमच्या पावतीवरील दर लिहा</string>
+    <string name="schemes_date_label">पेमेंटची तारीख</string>
+    <string name="schemes_grams_preview_fmt">= %1$s %2$s सोने</string>
+    <string name="schemes_payments_title">पेमेंट इतिहास</string>
+    <string name="schemes_payments_empty">अद्याप कोणतेही पेमेंट नोंदवलेले नाही.</string>
+    <string name="schemes_delete_payment_cd">पेमेंट हटवा</string>
+    <string name="schemes_edit_cd">योजना संपादित करा</string>
+    <string name="schemes_delete_cd">योजना हटवा</string>
+    <string name="schemes_editor_new_title">नवीन योजना</string>
+    <string name="schemes_editor_edit_title">योजना संपादित करा</string>
+    <string name="schemes_name_label">ज्वेलर किंवा योजनेचे नाव</string>
+    <string name="schemes_monthly_label">मासिक हप्ता (₹)</string>
+    <string name="schemes_months_label">तुम्ही भरायच्या हप्त्यांची संख्या</string>
+    <string name="schemes_bonus_label" formatted="false">ज्वेलरचा बोनस (एका हप्त्याच्या %)</string>
+    <string name="schemes_bonus_hint" formatted="false">100% म्हणजे एक महिना मोफत</string>
+    <string name="schemes_making_label" formatted="false">नेहमीची मजुरी (%)</string>
+    <string name="schemes_making_discount_label" formatted="false">मजुरीवरील सूट (%)</string>
+    <string name="schemes_making_discount_hint" formatted="false">100% म्हणजे मजुरी नाही</string>
+    <string name="schemes_start_label">पहिल्या हप्त्याची तारीख</string>
+    <string name="schemes_joined_label">मी या योजनेत सहभागी आहे</string>
+    <string name="schemes_joined_desc">फक्त ऑफरची तुलना करण्यासाठी बंद करा.</string>
+    <string name="schemes_locked_note">पेमेंट नोंदवल्यानंतर योजनेचा प्रकार आणि शुद्धता बदलता येत नाही.</string>
+    <string name="schemes_range_fmt">%1$s ते %2$s मधील संख्या लिहा</string>
+    <string name="schemes_vs_title">योजना विरुद्ध स्वतः बचत</string>
+    <string name="schemes_col_scheme">योजना</string>
+    <string name="schemes_col_diy">दरमहा खरेदी</string>
+    <string name="schemes_row_pay">तुम्ही भरता</string>
+    <string name="schemes_row_bonus">बोनस किंवा व्याज</string>
+    <string name="schemes_row_making">मजुरी</string>
+    <string name="schemes_row_jewellery">तुम्हाला मिळणारे दागिने</string>
+    <string name="schemes_rate_today_fmt">आजचा %1$s दर</string>
+    <string name="schemes_rate_maturity_fmt">परिपक्वतेवेळी अंदाजे %1$s दर</string>
+    <string name="schemes_assumptions" formatted="false">प्रत्येक पर्यायात समान मासिक रक्कम धरली आहे, जणू सर्व आज सुरू झाले. रोख बचत: तुमच्या हप्त्यांवर बँक व्याज (करापूर्वी) मिळते, नंतर तुम्ही नेहमीची मजुरी आणि 3% GST भरून एकदाच दागिने घेता. दरमहा खरेदी: तुम्ही दर महिन्याला सोन्यावर 3% GST भरता, नंतर नेहमीची मजुरी आणि तुम्ही ठरवलेल्या एक्सचेंज GST वर ते दागिन्यांशी बदलता.</string>
+    <string name="schemes_col_cash">रोख बचत</string>
+    <string name="schemes_row_gst">दागिन्यांवरील GST</string>
+    <string name="schemes_option_cash">रोख बचत करून एकदाच घेतल्यास</string>
+    <string name="schemes_option_monthly">दरमहा सोने घेऊन बदलल्यास</string>
+    <string name="schemes_bank_rate_label" formatted="false">बँक व्याज दर (% प्रति वर्ष)</string>
+    <string name="schemes_exchange_gst_label" formatted="false">सोने बदलताना GST (%)</string>
+    <string name="schemes_exchange_gst_hint">ज्वेलर फक्त किमतीतील फरकावर GST घेत असल्यास हे कमी करा</string>
+    <string name="amount_words_thousand_fmt">%1$s हजार</string>
+    <string name="amount_words_lakh_fmt">%1$s लाख</string>
+    <string name="amount_words_crore_fmt">%1$s कोटी</string>
+    <string name="amount_words_million_fmt">%1$s दशलक्ष</string>
+    <string name="amount_words_per_month_fmt">दरमहा %1$s</string>
+    <string name="schemes_monthly_too_high">मासिक हप्त्यासाठी ही रक्कम खूप जास्त वाटते</string>
+    <string name="schemes_monthly_too_low_fmt">किमान %1$s भरा</string>
+    <string name="schemes_disclaimer">हा आर्थिक सल्ला नाही. हे अंदाज आहेत, त्यामुळे ज्वेलरच्या अटी तपासा. ज्वेलर योजनेतील पैशांना बँक ठेव विमा लागू नाही.</string>
+    <string name="schemes_best_value">सर्वाधिक फायदेशीर</string>
+    <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
+    <string name="schemes_result_same">रोख बचत करून एकदाच खरेदी करण्याइतकेच</string>
+    <string name="schemes_result_better_fmt">रोख बचत करून एकदाच घेण्यापेक्षा सुमारे %1$s जास्त दागिने (%2$s)</string>
+    <string name="schemes_result_worse_fmt">रोख बचत करून एकदाच घेण्यापेक्षा सुमारे %1$s कमी दागिने (%2$s)</string>
+    <string name="schemes_scenario_label">सोने दरवर्षी इतके वाढल्यास</string>
+    <plurals name="schemes_overdue_plurals">
+        <item quantity="one">%1$s हप्ता थकीत</item>
+        <item quantity="other">%1$s हप्ते थकीत</item>
+    </plurals>
 </resources>

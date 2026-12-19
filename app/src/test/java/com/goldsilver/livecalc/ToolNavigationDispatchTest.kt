@@ -17,6 +17,7 @@ class ToolNavigationDispatchTest {
             "jewellery_emi",
             "physical_vs_digital_gold",
             "gold_goals",
+            "jeweller_schemes",
             "ring_bangle_size",
             "purchase_planner",
             "best_deal_finder",
@@ -86,7 +87,7 @@ class ToolNavigationDispatchTest {
     fun smartToolsCatalog_positionsFourSectionsAndTracksDynamicCount() {
         val toolsOrder = SmartToolsCatalog.orderedDescriptors().map { it.id }
         assertEquals(SmartToolsCatalog.totalCount, toolsOrder.size)
-        assertEquals(15, SmartToolsCatalog.totalCount)
+        assertEquals(16, SmartToolsCatalog.totalCount)
 
         assertEquals(
             listOf(
@@ -98,6 +99,7 @@ class ToolNavigationDispatchTest {
                 "jewellery_emi",
                 "physical_vs_digital_gold",
                 "gold_goals",
+                "jeweller_schemes",
                 "verify_bill",
                 "hallmark",
                 "ring_bangle_size",

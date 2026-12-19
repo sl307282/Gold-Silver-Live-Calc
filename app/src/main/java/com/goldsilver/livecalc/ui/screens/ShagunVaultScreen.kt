@@ -106,8 +106,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goldsilver.livecalc.ui.components.AmountInput
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.ui.components.AmountTextField
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.components.IndiaSpecificBadge
 import com.goldsilver.livecalc.ui.components.RateAppPromptCard
 import com.goldsilver.livecalc.ui.components.taxBreakdownLabel
@@ -169,6 +173,10 @@ fun ShagunVaultScreen(
 
     val activePlan = remember(vaultState) {
         vaultState.plans.firstOrNull { it.id == vaultState.activePlanId } ?: vaultState.plans.first()
+    }
+
+    val displayedItems = remember(activePlan, context) {
+        activePlan.items.map { it.copy(name = displayItemName(context, it.id, it.name)) }
     }
 
     // Transient UI states (dialogs, per-item manual rate edit trigger)
@@ -283,7 +291,12 @@ fun ShagunVaultScreen(
                 onDoneKeyboard()
                 val shareText = ShareFormatter.buildShagunPlanShareText(
                     context = context,
-                    summary = currentSummary,
+                    summary = currentSummary.copy(
+                        planName = displayPlanName(context, currentSummary.planId, currentSummary.planName),
+                        itemResults = currentSummary.itemResults.map {
+                            it.copy(name = displayItemName(context, it.itemId, it.name))
+                        }
+                    ),
                     currency = currency,
                     formatters = shagunFormatters
                 )
@@ -513,7 +526,7 @@ fun ShagunVaultScreen(
                 }
             } else {
                 itemsIndexed(
-                    items = activePlan.items,
+                    items = displayedItems,
                     key = { _, item -> item.id }
                 ) { index, item ->
                     val itemResult = planSummary.itemResults.getOrNull(index)?.takeIf { it.itemId == item.id }
@@ -626,10 +639,11 @@ fun ShagunVaultScreen(
 
     // Rename Plan Dialog
     renamePlanTarget?.let { targetPlan ->
+        val shownName = displayPlanName(context, targetPlan.id, targetPlan.name)
         PlanNameDialog(
             title = stringResource(R.string.shagun_rename_plan_dialog_title),
             confirmLabel = stringResource(R.string.shagun_save),
-            initialName = targetPlan.name,
+            initialName = shownName,
             hint = stringResource(R.string.shagun_plan_name_hint),
             cardSurface = cardSurface,
             goldAccent = goldAccent,
@@ -637,7 +651,8 @@ fun ShagunVaultScreen(
             mutedText = mutedText,
             onDismiss = { renamePlanTarget = null },
             onConfirm = { newName ->
-                viewModel.renameShagunPlan(targetPlan.id, newName)
+                // An unchanged sample name stays translatable.
+                if (newName != shownName) viewModel.renameShagunPlan(targetPlan.id, newName)
                 renamePlanTarget = null
             }
         )
@@ -687,17 +702,8 @@ private fun ShagunPlanSwitcherRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val localizedPlanName = when {
-                    plan.id == "plan_bride" || plan.name == "Bride Jewellery" ->
-                        stringResource(R.string.shagun_default_plan_bride)
-                    plan.id == "plan_groom" || plan.name == "Groom & Family Gifts" ->
-                        stringResource(R.string.shagun_default_plan_groom)
-                    plan.id == "plan_dhanteras" || plan.name == "Festive Gold Plan 2026" ->
-                        stringResource(R.string.shagun_default_plan_dhanteras)
-                    else -> plan.name
-                }
                 Text(
-                    text = localizedPlanName,
+                    text = displayPlanName(LocalContext.current, plan.id, plan.name),
                     color = if (isSelected) goldAccent else secondaryText,
                     fontSize = 12.5.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -775,7 +781,6 @@ private fun ShagunBudgetSummaryCard(
     val formatters = LocalLocaleFormatters.current
     val taxConfig = remember(currency) { TaxConfig.forCurrency(currency) }
     val unitG = stringResource(R.string.unit_short_g)
-    val budgetTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
     var isBudgetFocused by remember { mutableStateOf(false) }
     val heroFill = if (isSystemDarkThemeGlobal) Color(0xFF232018) else recessedSurface
     val budgetBorder = if (isBudgetFocused) goldAccent else goldAccent.copy(alpha = 0.55f)
@@ -831,14 +836,10 @@ private fun ShagunBudgetSummaryCard(
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    BasicTextField(
+                    AmountTextField(
                         value = plan.targetBudgetInput,
-                        onValueChange = { raw ->
-                            val digitsOnly = raw.filter { it.isDigit() }.take(10)
-                            onTargetBudgetChanged(digitsOnly)
-                        },
-                        singleLine = true,
-                        visualTransformation = budgetTransformation,
+                        onValueChange = onTargetBudgetChanged,
+                        maxDecimals = 0,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Done
@@ -857,6 +858,7 @@ private fun ShagunBudgetSummaryCard(
                     )
                 }
             }
+            AmountInWords(plan.targetBudgetInput)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1514,7 +1516,9 @@ private fun ShagunItemCard(
                     val isSelected = item.purity == purityOpt
                     val activeFill = if (isSystemDarkThemeGlobal) Color(0xFF2B261A) else goldAccent.copy(alpha = 0.16f)
                     VaultPurityChip(
-                        label = "Gold ${purityOpt.purityCode}",
+                        label = stringResource(
+                            R.string.metal_purity_chip_fmt, stringResource(R.string.metal_gold), purityOpt.purityCode
+                        ),
                         isSelected = isSelected,
                         activeColor = goldAccent,
                         activeFill = activeFill,
@@ -1538,7 +1542,9 @@ private fun ShagunItemCard(
                 silverPurities.forEach { purityOpt ->
                     val isSelected = item.purity == purityOpt
                     VaultPurityChip(
-                        label = "Silver ${purityOpt.purityCode}",
+                        label = stringResource(
+                            R.string.metal_purity_chip_fmt, stringResource(R.string.metal_silver), purityOpt.purityCode
+                        ),
                         isSelected = isSelected,
                         activeColor = silverAccent,
                         activeFill = silverAccent.copy(alpha = 0.16f),
@@ -1693,7 +1699,8 @@ private fun ShagunItemCard(
                     .border(
                         BorderStroke(1.dp, if (isRateFocused) goldAccent else goldAccent.copy(alpha = 0.34f)),
                         VaultChipShape
-                    )
+                    ),
+                contentAlignment = Alignment.CenterStart
             ) {
                 Row(
                     modifier = Modifier
@@ -1704,12 +1711,10 @@ private fun ShagunItemCard(
                     BasicTextField(
                         value = rateFieldValue,
                         onValueChange = { incoming ->
-                            val sanitized = sanitizeVaultDecimal(incoming.text)
-                            val s = incoming.selection.start.coerceIn(0, sanitized.length)
-                            val e = incoming.selection.end.coerceIn(0, sanitized.length)
-                            rateFieldValue = incoming.copy(text = sanitized, selection = TextRange(s, e))
-                            onUpdateItem(itemId) { it.copy(rateOverrideInput = sanitized) }
+                            rateFieldValue = AmountInput.edit(incoming, rateFieldValue)
+                            onUpdateItem(itemId) { it.copy(rateOverrideInput = rateFieldValue.text) }
                         },
+                        visualTransformation = rememberAmountTransformation(),
                         readOnly = !isRateEditable,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -1723,7 +1728,7 @@ private fun ShagunItemCard(
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum"
-                        ),
+                        ).forAmountInput(),
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(rateFocusRequester)
@@ -1756,6 +1761,7 @@ private fun ShagunItemCard(
                     )
                 }
             }
+            AmountInWords(rateFieldValue.text)
         }
 
         // Row 4: Making Charge (% vs ₹/g) & Stone Cost (₹)
@@ -1764,7 +1770,7 @@ private fun ShagunItemCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1.25f),
@@ -1799,6 +1805,7 @@ private fun ShagunItemCard(
                         } else {
                             stringResource(R.string.emi_making_mode_per_gram, currencySymbol, unitG)
                         },
+                        isAmount = !item.isMakingPercent,
                         onDoneKeyboard = onDoneKeyboard,
                         modifier = Modifier.weight(1f)
                     )
@@ -1859,6 +1866,7 @@ private fun ShagunItemCard(
                         }
                     }
                 }
+                if (!item.isMakingPercent) AmountInWords(item.makingChargeInput)
             }
 
             Column(
@@ -1886,8 +1894,10 @@ private fun ShagunItemCard(
                     textColor = valueColor,
                     mutedText = mutedText,
                     prefixText = currencySymbol,
+                    isAmount = true,
                     onDoneKeyboard = onDoneKeyboard
                 )
+                AmountInWords(item.stoneCostInput)
             }
         }
 
@@ -1955,6 +1965,34 @@ private fun ShagunItemCard(
     }
 }
 
+/** The sample plans are stored in English; translate one until the user renames it. */
+private fun displayPlanName(context: Context, planId: String, name: String): String {
+    val nameRes = when {
+        planId == "plan_bride" && name == "Bride Jewellery" -> R.string.shagun_default_plan_bride
+        planId == "plan_groom" && name == "Groom & Family Gifts" -> R.string.shagun_default_plan_groom
+        planId == "plan_dhanteras" && (name == "Dhanteras 2026" || name == "Festive Gold Plan 2026") ->
+            R.string.shagun_default_plan_dhanteras
+        else -> return name
+    }
+    return context.getString(nameRes)
+}
+
+/** The sample items are stored in English; translate one until the user renames it. */
+private fun displayItemName(context: Context, itemId: String, name: String): String {
+    if (!itemId.startsWith("seed_")) return name
+    val nameRes = when (name) {
+        "Necklace / Haar" -> R.string.shagun_preset_necklace
+        "Bangles / Kangan" -> R.string.shagun_preset_bangles
+        "Mangalsutra / Chain" -> R.string.shagun_preset_mangalsutra
+        "Gold Chain" -> R.string.shagun_sample_gold_chain
+        "Ring / Earring" -> R.string.shagun_preset_ring
+        "Gold Coin / Bar" -> R.string.shagun_preset_coin
+        "Silver Payal / Utensil" -> R.string.shagun_preset_silver
+        else -> return name
+    }
+    return context.getString(nameRes)
+}
+
 @Composable
 private fun VaultPurityChip(
     label: String,
@@ -2008,7 +2046,8 @@ private fun VaultSmallNumericBox(
     onDoneKeyboard: () -> Unit,
     modifier: Modifier = Modifier,
     prefixText: String? = null,
-    trailingUnit: String? = null
+    trailingUnit: String? = null,
+    isAmount: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -2036,10 +2075,10 @@ private fun VaultSmallNumericBox(
                     fontWeight = FontWeight.Bold
                 )
             }
-            BasicTextField(
+            AmountTextField(
                 value = value,
                 onValueChange = onValueChange,
-                singleLine = true,
+                isAmount = isAmount,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done

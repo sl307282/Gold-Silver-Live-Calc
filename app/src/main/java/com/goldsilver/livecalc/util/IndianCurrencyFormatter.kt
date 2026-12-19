@@ -73,43 +73,6 @@ object IndianCurrencyFormatter {
     }
 
     /**
-     * Formats user input dynamically in real-time as they type into a TextField.
-     * Preserves single decimal points and trailing dots during typing.
-     * e.g., "1000" -> "1,000"
-     * e.g., "100000" -> "1,00,000"
-     * e.g., "14748." -> "14,748."
-     * e.g., "14748.96" -> "14,748.96"
-     */
-    fun formatInput(input: String): String {
-        val clean = cleanInput(input)
-        if (clean.isEmpty()) return ""
-        
-        val isNegative = clean.startsWith("-")
-        val numberPart = if (isNegative) clean.substring(1) else clean
-
-        val parts = numberPart.split(".", limit = 2)
-        val intPartString = parts[0]
-        val hasDecimal = parts.size > 1 || numberPart.endsWith(".")
-        val decimalPartString = if (parts.size > 1) parts[1] else ""
-
-        val formattedInt = if (intPartString.isNotEmpty()) {
-            formatIndianIntegerString(intPartString)
-        } else {
-            "0"
-        }
-
-        val result = StringBuilder()
-        if (isNegative) result.append("-")
-        result.append(formattedInt)
-        if (hasDecimal) {
-            result.append(".")
-            result.append(decimalPartString)
-        }
-
-        return result.toString()
-    }
-
-    /**
      * Strips all commas and whitespace from an input string for calculations / API calls.
      */
     fun cleanInput(input: String): String {

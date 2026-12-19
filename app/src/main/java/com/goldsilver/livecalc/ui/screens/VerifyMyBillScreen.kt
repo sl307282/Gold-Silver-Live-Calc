@@ -90,14 +90,17 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goldsilver.livecalc.ui.components.AmountInput
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.ui.components.AmountTextField
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.components.IndiaSpecificBadge
 import com.goldsilver.livecalc.ui.components.RateAppPromptCard
 import com.goldsilver.livecalc.ui.components.taxBreakdownLabel
@@ -568,7 +571,6 @@ private fun VerifyBillInputsCard(
     val valueColor = if (isSystemDarkThemeGlobal) Color.White else primaryText
     val formatters = LocalLocaleFormatters.current
     val taxConfig = remember(formatters.currencyCode) { TaxConfig.forCurrency(formatters.currencyCode) }
-    val commaTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
 
     Column(
         modifier = Modifier
@@ -698,7 +700,7 @@ private fun VerifyBillInputsCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Top
         ) {
             // Board Rate
             Column(
@@ -756,7 +758,8 @@ private fun VerifyBillInputsCard(
                         .heightIn(min = 48.dp)
                         .clip(fieldShape)
                         .background(inputBg)
-                        .border(BorderStroke(1.2.dp, rateBorderColor), fieldShape)
+                        .border(BorderStroke(1.2.dp, rateBorderColor), fieldShape),
+                    contentAlignment = Alignment.CenterStart
                 ) {
                     Row(
                         modifier = Modifier
@@ -767,12 +770,10 @@ private fun VerifyBillInputsCard(
                         BasicTextField(
                             value = rateFieldValue,
                             onValueChange = { incoming ->
-                                val sanitized = sanitizeBillDecimal(incoming.text)
-                                val s = incoming.selection.start.coerceIn(0, sanitized.length)
-                                val e = incoming.selection.end.coerceIn(0, sanitized.length)
-                                rateFieldValue = incoming.copy(text = sanitized, selection = TextRange(s, e))
-                                onRateChanged(sanitized)
+                                rateFieldValue = AmountInput.edit(incoming, rateFieldValue)
+                                onRateChanged(rateFieldValue.text)
                             },
+                            visualTransformation = rememberAmountTransformation(),
                             readOnly = !isRateEditable,
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
@@ -786,7 +787,7 @@ private fun VerifyBillInputsCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.5.sp,
                                 fontFeatureSettings = "tnum"
-                            ),
+                            ).forAmountInput(),
                             modifier = Modifier
                                 .weight(1f)
                                 .focusRequester(rateFocusRequester)
@@ -830,6 +831,7 @@ private fun VerifyBillInputsCard(
                         )
                     }
                 }
+                AmountInWords(rateFieldValue.text)
             }
 
             // Net Metal Weight (g)
@@ -894,13 +896,11 @@ private fun VerifyBillInputsCard(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    BasicTextField(
+                    AmountTextField(
                         value = quotedBillInput,
                         onValueChange = { raw ->
                             onQuotedBillChanged(sanitizeBillDecimal(raw, maxDecimals = 2))
                         },
-                        singleLine = true,
-                        visualTransformation = commaTransformation,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             imeAction = ImeAction.Done
@@ -930,6 +930,7 @@ private fun VerifyBillInputsCard(
                     )
                 }
             }
+            AmountInWords(quotedBillInput)
         }
 
         // GST Included Switch (3% GST)
@@ -1029,7 +1030,7 @@ private fun VerifyBillInputsCard(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Bottom
+                        verticalAlignment = Alignment.Top
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
@@ -1056,8 +1057,9 @@ private fun VerifyBillInputsCard(
                                 mutedText = mutedText,
                                 onDoneKeyboard = onDoneKeyboard,
                                 prefixText = currencySymbol,
-                                visualTransformation = commaTransformation
+                                isAmount = true
                             )
+                            AmountInWords(stoneValueInput)
                         }
 
                         Column(
@@ -1093,8 +1095,10 @@ private fun VerifyBillInputsCard(
                                 textColor = valueColor,
                                 mutedText = mutedText,
                                 onDoneKeyboard = onDoneKeyboard,
-                                prefixText = currencySymbol
+                                prefixText = currencySymbol,
+                                isAmount = true
                             )
+                            AmountInWords(huidFeeInput)
                         }
                     }
                 }
@@ -1534,7 +1538,7 @@ private fun BillNumericField(
     modifier: Modifier = Modifier,
     prefixText: String? = null,
     trailingUnit: String? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None
+    isAmount: Boolean = false
 ) {
     val borderColor = if (isFocused) borderAccent else borderAccent.copy(alpha = 0.34f)
     Box(
@@ -1560,11 +1564,10 @@ private fun BillNumericField(
                     fontWeight = FontWeight.Bold
                 )
             }
-            BasicTextField(
+            AmountTextField(
                 value = value,
                 onValueChange = onValueChange,
-                singleLine = true,
-                visualTransformation = visualTransformation,
+                isAmount = isAmount,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done

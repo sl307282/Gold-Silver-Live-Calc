@@ -189,7 +189,7 @@ class PriceCalculatorTest {
 
     @Test
     fun validationAndHelperMath_enforceBoundsAndDecimalPrecision() {
-        assertEquals("50,000", PriceCalculator.filterMakingChargeInput("50000", isPercentage = false))
+        assertEquals("50000", PriceCalculator.filterMakingChargeInput("50000", isPercentage = false))
         assertEquals("500.25", PriceCalculator.filterMakingChargeInput("500.25", isPercentage = false))
         assertNull(PriceCalculator.filterMakingChargeInput("500.256", isPercentage = false))
         assertNull(PriceCalculator.filterMakingChargeInput("-10", isPercentage = false))

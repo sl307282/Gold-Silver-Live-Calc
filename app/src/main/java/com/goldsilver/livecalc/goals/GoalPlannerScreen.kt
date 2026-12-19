@@ -101,6 +101,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,6 +110,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountInput
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.util.LocaleFormatters
+import com.goldsilver.livecalc.util.LocalLocaleFormatters
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.theme.AccentAmber
 import com.goldsilver.livecalc.ui.theme.AccentGreen
@@ -140,7 +147,8 @@ private val TabularNumStyle = TextStyle(fontFeatureSettings = "tnum")
 fun GoalPlannerScreen(
     goldSilverViewModel: GoldSilverViewModel,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    headerTabs: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -373,6 +381,7 @@ fun GoalPlannerScreen(
                         }
                     }
                 }
+                if (selectedGoal == null) headerTabs()
                 HorizontalDivider(thickness = 1.dp, color = subtleBorder)
             }
         },
@@ -2168,13 +2177,23 @@ private fun GoalEditorBottomSheet(
                 )
             }
 
+            val amountFormatters = LocaleFormatters.forLocaleAndCurrency(
+                LocalLocaleFormatters.current.baseLocale, currencyCode
+            )
+            val monthlyInput = rememberAmountInput(
+                plannedMonthlyText, onPlannedMonthlyChange, maxDecimals = 0, maxIntegerDigits = 9
+            )
             OutlinedTextField(
-                value = plannedMonthlyText,
-                onValueChange = onPlannedMonthlyChange,
+                value = monthlyInput.value,
+                onValueChange = monthlyInput.onValueChange,
+                visualTransformation = rememberAmountTransformation(amountFormatters),
+                supportingText = {
+                    AmountInWords(plannedMonthlyText, perMonth = true, formatters = amountFormatters, color = mutedText)
+                },
                 label = { Text(stringResource(R.string.goals_editor_monthly_label, GoalFormatters.currencyLabel(currencyCode))) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                textStyle = TabularNumStyle,
+                textStyle = TabularNumStyle.forAmountInput(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = goldAccent,
                     focusedLabelColor = goldAccent,
@@ -2358,9 +2377,22 @@ private fun AddSavingsDialog(
                     }
                 }
 
+                val amountFormatters = LocaleFormatters.forLocaleAndCurrency(
+                    LocalLocaleFormatters.current.baseLocale, goal.currencyCode
+                )
+                val savingsInput = rememberAmountInput(
+                    inputText, onInputChange, maxDecimals = if (byMoneyMode) 0 else 2, maxIntegerDigits = 9
+                )
+                val grouping = rememberAmountTransformation(amountFormatters)
                 OutlinedTextField(
-                    value = inputText,
-                    onValueChange = onInputChange,
+                    value = savingsInput.value,
+                    onValueChange = savingsInput.onValueChange,
+                    visualTransformation = if (byMoneyMode) grouping else VisualTransformation.None,
+                    supportingText = if (byMoneyMode) {
+                        { AmountInWords(inputText, formatters = amountFormatters, color = mutedText) }
+                    } else {
+                        null
+                    },
                     label = {
                         Text(
                             if (byMoneyMode) {
@@ -2374,8 +2406,10 @@ private fun AddSavingsDialog(
                         )
                     },
                     singleLine = true,
-                    textStyle = TabularNumStyle,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    textStyle = TabularNumStyle.forAmountInput(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (byMoneyMode) KeyboardType.Number else KeyboardType.Decimal
+                    ),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = goldAccent,
                         focusedLabelColor = goldAccent,

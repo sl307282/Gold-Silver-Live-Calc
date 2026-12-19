@@ -79,6 +79,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goldsilver.livecalc.ui.components.AmountInput
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.ui.components.AmountTextField
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.components.taxBreakdownLabel
 import com.goldsilver.livecalc.ui.components.taxPercentLabel
@@ -947,7 +952,7 @@ private fun ShopQuoteCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(0.82f),
@@ -1037,7 +1042,8 @@ private fun ShopQuoteCard(
                         .heightIn(min = 48.dp)
                         .clip(DealFieldShape)
                         .background(inputBg)
-                        .border(BorderStroke(1.2.dp, rateBorderColor), DealFieldShape)
+                        .border(BorderStroke(1.2.dp, rateBorderColor), DealFieldShape),
+                    contentAlignment = Alignment.CenterStart
                 ) {
                     Row(
                         modifier = Modifier
@@ -1048,15 +1054,10 @@ private fun ShopQuoteCard(
                         BasicTextField(
                             value = rateFieldValue,
                             onValueChange = { incoming ->
-                                val sanitized = sanitizeDecimal(incoming.text)
-                                val start = incoming.selection.start.coerceIn(0, sanitized.length)
-                                val end = incoming.selection.end.coerceIn(0, sanitized.length)
-                                rateFieldValue = incoming.copy(
-                                    text = sanitized,
-                                    selection = TextRange(start, end)
-                                )
-                                onUpdateShop(shopId) { it.copy(rateOverrideInput = sanitized) }
+                                rateFieldValue = AmountInput.edit(incoming, rateFieldValue)
+                                onUpdateShop(shopId) { it.copy(rateOverrideInput = rateFieldValue.text) }
                             },
+                            visualTransformation = rememberAmountTransformation(),
                             readOnly = !shopInput.isRateEditable,
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
@@ -1070,7 +1071,7 @@ private fun ShopQuoteCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.5.sp,
                                 fontFeatureSettings = "tnum"
-                            ),
+                            ).forAmountInput(),
                             modifier = Modifier
                                 .weight(1f)
                                 .focusRequester(rateFocusRequester)
@@ -1124,6 +1125,7 @@ private fun ShopQuoteCard(
                         )
                     }
                 }
+                AmountInWords(rateFieldValue.text)
             }
         }
 
@@ -1180,6 +1182,7 @@ private fun ShopQuoteCard(
                     },
                     onDoneKeyboard = onDoneKeyboard,
                     modifier = Modifier.weight(1f),
+                    isAmount = !isMakingPercent,
                     inputModifier = Modifier.focusRequester(makingFocusRequester)
                 )
 
@@ -1226,6 +1229,7 @@ private fun ShopQuoteCard(
                     )
                 }
             }
+            if (!isMakingPercent) AmountInWords(shopInput.makingChargeInput)
 
             if (highlightMissingMaking) {
                 Text(
@@ -1294,7 +1298,7 @@ private fun ShopQuoteCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1f),
@@ -1323,8 +1327,10 @@ private fun ShopQuoteCard(
                     textColor = inputValueColor,
                     mutedText = mutedText,
                     prefixText = currencySymbol,
+                    isAmount = true,
                     onDoneKeyboard = onDoneKeyboard
                 )
+                AmountInWords(shopInput.otherChargesInput)
             }
 
             Column(
@@ -1418,7 +1424,8 @@ private fun NumericDealBox(
     inputModifier: Modifier = Modifier,
     errorBorderColor: Color? = null,
     prefixText: String? = null,
-    trailingUnit: String? = null
+    trailingUnit: String? = null,
+    isAmount: Boolean = false
 ) {
     val borderColor = errorBorderColor ?: if (isFocused) goldAccent else goldAccent.copy(alpha = 0.34f)
     val borderWidth = if (errorBorderColor != null) 1.4.dp else 1.2.dp
@@ -1445,10 +1452,10 @@ private fun NumericDealBox(
                     fontWeight = FontWeight.Bold
                 )
             }
-            BasicTextField(
+            AmountTextField(
                 value = value,
                 onValueChange = onValueChange,
-                singleLine = true,
+                isAmount = isAmount,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done

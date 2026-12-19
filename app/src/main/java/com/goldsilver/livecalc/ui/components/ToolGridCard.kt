@@ -153,6 +153,16 @@ object SmartToolsCatalog {
             route = "gold_goals",
             illustration = { GoldGoalsIcon() }
         ),
+        SmartToolDescriptor(
+            id = "jeweller_schemes",
+            titleRes = R.string.title_jeweller_schemes,
+            descriptionRes = R.string.tools_desc_jeweller_schemes,
+            category = SmartToolCategory.PLANNERS,
+            section = SmartToolSection.PLAN_COMPARE,
+            testTag = "tile_jeweller_schemes",
+            route = "jeweller_schemes",
+            illustration = { JewellerSchemesIcon() }
+        ),
         // 3. VERIFY & LEARN
         SmartToolDescriptor(
             id = "verify_bill",

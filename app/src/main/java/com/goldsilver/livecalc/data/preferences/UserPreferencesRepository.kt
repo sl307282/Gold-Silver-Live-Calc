@@ -7,10 +7,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.goldsilver.livecalc.schemes.ComparisonSettings
 import com.goldsilver.livecalc.util.CurrencyFormatter
 import com.goldsilver.livecalc.util.ShareHearGoldUnit
 import com.goldsilver.livecalc.util.ShareHearSilverUnit
@@ -18,15 +20,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.util.Locale
@@ -61,7 +60,8 @@ data class UserPrefs(
     val firebaseDatabaseUrl: String = DEFAULT_FIREBASE_DB_URL,
     val pureRealDataMigrated: Boolean = false,
     val pendingAlertConvertFromCurrency: String? = null,
-    val pendingAlertConvertToCurrency: String? = null
+    val pendingAlertConvertToCurrency: String? = null,
+    val schemeComparison: ComparisonSettings = ComparisonSettings()
 )
 
 /**
@@ -85,7 +85,10 @@ class UserPreferencesRepository internal constructor(
     private val _prefsLoaded = MutableStateFlow(false)
     val prefsLoaded: StateFlow<Boolean> = _prefsLoaded.asStateFlow()
 
-    val userPrefs: StateFlow<UserPrefs> = dataStore.data
+    private val _userPrefs = MutableStateFlow(UserPrefs())
+    val userPrefs: StateFlow<UserPrefs> = _userPrefs.asStateFlow()
+
+    private val storedPrefs = dataStore.data
         .catch { exception ->
             if (exception is IOException) {
                 emit(emptyPreferences())
@@ -95,14 +98,15 @@ class UserPreferencesRepository internal constructor(
         }
         .map { prefs -> mapPreferences(prefs) }
         .distinctUntilChanged()
-        .onEach { _prefsLoaded.value = true }
-        .stateIn(
-            scope = appScope,
-            started = SharingStarted.Eagerly,
-            initialValue = UserPrefs()
-        )
 
     init {
+        appScope.launch {
+            storedPrefs.collect { prefs ->
+                // Publish the values first, so nobody sees "loaded" while still reading the defaults.
+                _userPrefs.value = prefs
+                _prefsLoaded.value = true
+            }
+        }
         appScope.launch {
             runOneTimeMigrationsAndSync()
         }
@@ -140,9 +144,6 @@ class UserPreferencesRepository internal constructor(
                 }
             }
         }
-        // Guarantee loaded flag flips even if value matched initial state cleanly
-        userPrefs.first()
-        _prefsLoaded.value = true
     }
 
     private fun mapPreferences(prefs: Preferences): UserPrefs {
@@ -185,7 +186,12 @@ class UserPreferencesRepository internal constructor(
             firebaseDatabaseUrl = firebaseUrl,
             pureRealDataMigrated = pureRealMigrated,
             pendingAlertConvertFromCurrency = pendingFrom,
-            pendingAlertConvertToCurrency = pendingTo
+            pendingAlertConvertToCurrency = pendingTo,
+            schemeComparison = ComparisonSettings(
+                bankRatePercent = prefs[KEY_SCHEME_BANK_RATE] ?: ComparisonSettings.DEFAULT_BANK_RATE_PERCENT,
+                exchangeGstPercent = prefs[KEY_SCHEME_EXCHANGE_GST]
+                    ?: ComparisonSettings.DEFAULT_EXCHANGE_GST_PERCENT
+            )
         )
     }
 
@@ -263,6 +269,15 @@ class UserPreferencesRepository internal constructor(
         }
     }
 
+    /** [latest] is read inside the write, so quick successive edits always end on the newest value. */
+    suspend fun setSchemeComparison(latest: () -> ComparisonSettings) {
+        dataStore.edit { prefs ->
+            val settings = latest()
+            prefs[KEY_SCHEME_BANK_RATE] = settings.bankRatePercent
+            prefs[KEY_SCHEME_EXCHANGE_GST] = settings.exchangeGstPercent
+        }
+    }
+
     suspend fun setFirebaseDatabaseUrl(url: String) {
         dataStore.edit { prefs ->
             prefs[KEY_FIREBASE_DB_URL] = url
@@ -296,6 +311,8 @@ class UserPreferencesRepository internal constructor(
         val KEY_PURE_REAL_DATA_V1 = booleanPreferencesKey("pure_real_data_v1")
         val KEY_PENDING_ALERT_CONVERT_FROM = stringPreferencesKey("pending_alert_convert_from")
         val KEY_PENDING_ALERT_CONVERT_TO = stringPreferencesKey("pending_alert_convert_to")
+        val KEY_SCHEME_BANK_RATE = doublePreferencesKey("scheme_bank_rate_percent")
+        val KEY_SCHEME_EXCHANGE_GST = doublePreferencesKey("scheme_exchange_gst_percent")
 
         val MIGRATED_SHARED_PREF_KEYS: Set<String> = setOf(
             "currency",

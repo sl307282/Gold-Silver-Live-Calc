@@ -1540,6 +1540,52 @@ fun GoldGoalsIcon(modifier: Modifier = Modifier) {
 }
 
 /**
+ * Jeweller Schemes: instalment calendar with a gold coin completing the last cell.
+ */
+@Composable
+fun JewellerSchemesIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(30.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = 1.85.dp.toPx()
+        val gold = Brush.linearGradient(listOf(GoldHighlight, GoldRich))
+        val cardTopLeft = Offset(w * 0.10f, h * 0.18f)
+        val cardSize = Size(w * 0.70f, h * 0.66f)
+        val corner = CornerRadius(w * 0.09f, w * 0.09f)
+
+        drawRoundRect(color = DarkCutout, topLeft = cardTopLeft, size = cardSize, cornerRadius = corner)
+        drawRoundRect(
+            brush = gold,
+            topLeft = cardTopLeft,
+            size = cardSize,
+            cornerRadius = corner,
+            style = Stroke(width = stroke)
+        )
+        drawLine(
+            color = GoldWarm,
+            start = Offset(w * 0.10f, h * 0.37f),
+            end = Offset(w * 0.80f, h * 0.37f),
+            strokeWidth = stroke * 0.85f
+        )
+        listOf(0.28f, 0.62f).forEach { x ->
+            drawLine(
+                color = GoldHighlight,
+                start = Offset(w * x, h * 0.10f),
+                end = Offset(w * x, h * 0.25f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round
+            )
+        }
+        listOf(0.26f to 0.51f, 0.45f to 0.51f, 0.64f to 0.51f, 0.26f to 0.69f, 0.45f to 0.69f).forEach { (x, y) ->
+            drawCircle(color = GoldWarm, radius = w * 0.042f, center = Offset(w * x, h * y))
+        }
+        val coin = Offset(w * 0.76f, h * 0.76f)
+        drawCircle(color = DarkCutout, radius = w * 0.22f, center = coin)
+        drawCircle(brush = gold, radius = w * 0.17f, center = coin)
+    }
+}
+
+/**
  * 15. Ring & Bangle Size: Calibrated jewel ring circle with precision top ruler tick bar.
  */
 @Composable

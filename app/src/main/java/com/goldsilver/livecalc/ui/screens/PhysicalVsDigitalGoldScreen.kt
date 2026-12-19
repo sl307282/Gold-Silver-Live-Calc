@@ -95,10 +95,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.AmountTextField
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.components.AnimatedGramsText
 import com.goldsilver.livecalc.ui.components.AnimatedRupeeText
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.components.RateAppPromptCard
 import com.goldsilver.livecalc.ui.components.rememberAnimatedDouble
 import com.goldsilver.livecalc.ui.components.taxBreakdownLabel
@@ -620,7 +621,6 @@ private fun ComparisonInputsCard(
     mutedText: Color,
     subtleBorder: Color
 ) {
-    val currencyVisualTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
     val selectedBg = if (isSystemDarkThemeGlobal) Color(0xFF2B261A) else goldAccent.copy(alpha = 0.16f)
     val unselectedBg = if (isSystemDarkThemeGlobal) Color(0xFF15161A) else recessedSurface
     val unselectedBorder = if (isSystemDarkThemeGlobal) Color.White.copy(alpha = 0.08f) else subtleBorder
@@ -702,11 +702,11 @@ private fun ComparisonInputsCard(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                BasicTextField(
+                AmountTextField(
                     value = investmentInput,
                     onValueChange = onInvestmentChange,
-                    singleLine = true,
-                    visualTransformation = currencyVisualTransformation,
+                    maxDecimals = 0,
+                    maxIntegerDigits = 8,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Done
@@ -735,6 +735,7 @@ private fun ComparisonInputsCard(
                     }
                 )
             }
+            AmountInWords(investmentInput)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -820,8 +821,10 @@ private fun ComparisonInputsCard(
                     textColor = primaryText,
                     mutedText = mutedText,
                     onDoneKeyboard = onDoneKeyboard,
+                    isAmount = true,
                     inputModifier = Modifier.focusRequester(rateFocusRequester)
                 )
+                AmountInWords(effectiveRateText)
             } else {
                 Row(
                     modifier = Modifier
@@ -946,6 +949,7 @@ private fun ComparisonInputsCard(
                     value = physicalLockerInput,
                     onValueChange = onPhysicalLockerChange,
                     prefixText = currencySymbol,
+                    isAmount = true,
                     recessedSurface = cardSurface,
                     goldAccent = goldAccent,
                     textColor = primaryText,
@@ -1943,9 +1947,9 @@ private fun buildShareCaption(
 ): String {
     if (!result.isValid) return PLAY_STORE_URL
     val durationText = if (result.holdingPeriodYears == 1) {
-        context.getString(R.string.pvd_year_single_fmt, result.holdingPeriodYears)
+        context.getString(R.string.pvd_year_single_fmt, result.holdingPeriodYears.toString())
     } else {
-        context.getString(R.string.pvd_year_plural_fmt, result.holdingPeriodYears)
+        context.getString(R.string.pvd_year_plural_fmt, result.holdingPeriodYears.toString())
     }
     val winnerLabel = when (result.exitWinner) {
         ComparisonWinner.DIGITAL -> context.getString(R.string.pvd_verdict_digital_label)
@@ -2013,7 +2017,8 @@ private fun PvdCompactFieldColumn(
     mutedText: Color,
     onDoneKeyboard: () -> Unit,
     prefixText: String? = null,
-    trailingUnit: String? = null
+    trailingUnit: String? = null,
+    isAmount: Boolean = false
 ) {
     var isFocused by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2038,8 +2043,10 @@ private fun PvdCompactFieldColumn(
             textColor = textColor,
             mutedText = mutedText,
             onDoneKeyboard = onDoneKeyboard,
+            isAmount = isAmount,
             minHeightDp = 40
         )
+        if (isAmount) AmountInWords(value)
     }
 }
 
@@ -2125,7 +2132,8 @@ private fun PvdNumericInputBox(
     inputModifier: Modifier = Modifier,
     prefixText: String? = null,
     trailingUnit: String? = null,
-    minHeightDp: Int = 46
+    minHeightDp: Int = 46,
+    isAmount: Boolean = false
 ) {
     val borderColor = if (isFocused) goldAccent else goldAccent.copy(alpha = 0.34f)
     val borderWidth = if (isFocused) 1.4.dp else 1.1.dp
@@ -2152,10 +2160,11 @@ private fun PvdNumericInputBox(
                     fontWeight = FontWeight.Bold
                 )
             }
-            BasicTextField(
+            AmountTextField(
                 value = value,
                 onValueChange = onValueChange,
-                singleLine = true,
+                isAmount = isAmount,
+                maxIntegerDigits = 8,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done

@@ -19,10 +19,10 @@ enum class NumberGroupingStyle {
 }
 
 /**
- * Currency- and locale-aware [VisualTransformation] that applies digit grouping (3-2-2 for INR,
+ * The one [VisualTransformation] for money fields. Applies digit grouping (3-2-2 for INR,
  * 3-3 for AED/USD) and exact bidirectional cursor offset mapping without mutating underlying state.
  */
-class CurrencyNumberVisualTransformation(
+class AmountVisualTransformation(
     private val groupingStyle: NumberGroupingStyle = NumberGroupingStyle.INDIAN,
     private val groupingSeparator: Char = ',',
     private val decimalSeparator: Char = '.'
@@ -131,13 +131,4 @@ class CurrencyNumberVisualTransformation(
             transformedToOriginal = transToOrig.toIntArray()
         )
     }
-}
-
-/**
- * Backwards-compatible INR Indian 3-2-2 transformation; prefer [CurrencyNumberVisualTransformation]
- * bound to [com.goldsilver.livecalc.util.LocalLocaleFormatters].
- */
-class IndianNumberVisualTransformation : VisualTransformation {
-    private val delegate = CurrencyNumberVisualTransformation(groupingStyle = NumberGroupingStyle.INDIAN)
-    override fun filter(text: AnnotatedString): TransformedText = delegate.filter(text)
 }

@@ -9,11 +9,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.goldsilver.livecalc.data.local.daos.AlertDao
 import com.goldsilver.livecalc.data.local.daos.GoalDao
 import com.goldsilver.livecalc.data.local.daos.RateDao
+import com.goldsilver.livecalc.data.local.daos.SchemeDao
 import com.goldsilver.livecalc.data.local.daos.VerificationDao
 import com.goldsilver.livecalc.data.local.entities.AlertEntity
 import com.goldsilver.livecalc.data.local.entities.GoalContributionEntity
 import com.goldsilver.livecalc.data.local.entities.GoldGoalEntity
 import com.goldsilver.livecalc.data.local.entities.RateEntity
+import com.goldsilver.livecalc.data.local.entities.SchemeEntity
+import com.goldsilver.livecalc.data.local.entities.SchemePaymentEntity
 import com.goldsilver.livecalc.data.local.entities.VerificationEntity
 
 @Database(
@@ -22,9 +25,11 @@ import com.goldsilver.livecalc.data.local.entities.VerificationEntity
         AlertEntity::class,
         VerificationEntity::class,
         GoldGoalEntity::class,
-        GoalContributionEntity::class
+        GoalContributionEntity::class,
+        SchemeEntity::class,
+        SchemePaymentEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,6 +38,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun alertDao(): AlertDao
     abstract fun verificationDao(): VerificationDao
     abstract fun goalDao(): GoalDao
+    abstract fun schemeDao(): SchemeDao
 
     companion object {
         @Volatile
@@ -92,6 +98,50 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `jeweller_schemes` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `typeCode` TEXT NOT NULL,
+                        `monthlyInr` REAL NOT NULL,
+                        `instalments` INTEGER NOT NULL,
+                        `bonusPercent` REAL NOT NULL,
+                        `makingPercent` REAL NOT NULL,
+                        `makingDiscountPercent` REAL NOT NULL,
+                        `purityCode` TEXT NOT NULL,
+                        `startEpochDay` INTEGER NOT NULL,
+                        `isJoined` INTEGER NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `deletedAtMillis` INTEGER,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `scheme_payments` (
+                        `id` TEXT NOT NULL,
+                        `schemeId` TEXT NOT NULL,
+                        `instalmentNumber` INTEGER NOT NULL,
+                        `paidEpochDay` INTEGER NOT NULL,
+                        `amountInr` REAL NOT NULL,
+                        `ratePerGram` REAL NOT NULL,
+                        `grams` REAL NOT NULL,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`schemeId`) REFERENCES `jeweller_schemes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_scheme_payments_schemeId_instalmentNumber` " +
+                        "ON `scheme_payments` (`schemeId`, `instalmentNumber`)"
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -99,7 +149,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gold_silver_calc_db"
                 )
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build()
                 INSTANCE = instance
                 instance

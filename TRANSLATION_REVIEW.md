@@ -39,3 +39,30 @@ All 6 Android CLDR `<plurals>` items (`emi_tenure_months_plurals`, `shagun_items
 
 - Templates `tts_gold_rate_fmt`, `tts_silver_rate_excl_tax_fmt`, and `tts_silver_rate_incl_tax_fmt` pair with `TtsSpan.MoneyBuilder` and `TtsSpan.MeasureBuilder`.
 - **Verify:** Test spoken cadence on Google Speech Services (`com.google.android.tts`) in `hi-IN`, `gu-IN`, `mr-IN`, `bn-IN`, `pa-IN`, and `ar-AE` / `ar-SA` to ensure `TtsSpan.MoneyBuilder` reads AED (`د.إ` / `AED`) and USD (`$`) naturally alongside `INR` (`₹`).
+
+## 6. Jeweller Schemes (added December 2026, not yet reviewed)
+
+All `schemes_*` strings, plus `title_jeweller_schemes` and `tools_desc_jeweller_schemes`, are new in `hi`, `gu`, `mr`, `bn`, `pa` and `ar` and need native-speaker review. Please check these first:
+
+| Concept | String Key(s) | Locale | Review Question / Note |
+| :--- | :--- | :--- | :--- |
+| Scheme | `title_jeweller_schemes`, `schemes_tab_schemes` | `mr`, `ar` | `mr` uses `योजना` while `hi`/`gu`/`bn`/`pa` transliterate "scheme"; `ar` uses `خطط الادخار` (savings plans). Confirm these match what jewellers call them. |
+| Instalment | `schemes_instalment_fmt`, `schemes_progress_fmt` | all | `किस्त`, `હપ્તો`, `हप्ता`, `কিস্তি`, `ਕਿਸ਼ਤ`, `القسط`. |
+| Maturity | `schemes_matures_on`, `schemes_expected_*` | all | Formal banking terms such as `परिपक्वता`; confirm they are familiar to retail buyers. |
+| Making charge | `schemes_making_*`, `schemes_row_making` | `gu`, `mr`, `bn`, `pa` | Short forms (`ઘડામણ`, `मजुरी`, `মজুরি`, `ਘੜਾਈ`) are used without the "making charge" gloss from `making_charges`. |
+| Gendered phrasing | `schemes_start_tracking_btn`, `schemes_joined_label` | `hi`, `gu`, `mr`, `pa` | Uses slash forms such as `जुड़ गया/गई`; suggest a neutral alternative if one reads better. |
+| Overdue count | `schemes_overdue_plurals` | `ar` | All 6 CLDR forms are present; check the `few` and `many` forms and the badge width. |
+| Save cash and buy once | `schemes_col_cash`, `schemes_option_cash`, `schemes_result_*` | all | The main comparison. Must read as keeping money in a bank, then buying the jewellery in one purchase. |
+| Exchange GST | `schemes_exchange_gst_*`, `schemes_row_gst` | all | GST charged when old gold is swapped for jewellery. The hint must clearly say "only on the price difference". |
+| Legal text | `schemes_disclaimer`, `schemes_assumptions` | all | "Not financial advice", the GST wording and the deposit insurance warning must keep their exact meaning. |
+
+## 7. Amounts in words (added December 2026, not yet reviewed)
+
+| Concept | String Key(s) | Locale | Review Question / Note |
+| :--- | :--- | :--- | :--- |
+| Lakh and crore | `amount_words_lakh_fmt`, `amount_words_crore_fmt` | `ar` | Never shown: Arabic uses `ألف` and `مليون` for every currency, including ₹. The strings exist only because every key needs a translation. |
+| Million | `amount_words_million_fmt` | `mr` | `दशलक्ष` is used; confirm it reads better than `मिलियन`. |
+| Per month | `amount_words_per_month_fmt` | all | Word order differs: `gu`, `mr`, `bn` and `pa` put "per month" first. |
+| Instalment limits | `schemes_monthly_too_high`, `schemes_monthly_too_low_fmt` | all | Friendly wording, not an error code. |
+| Sample item | `shagun_sample_gold_chain` | all | "Gold Chain" in the Shagun Vault sample plan. |
+| Quick-add amounts | `pvd_chip_plus_10k_inr`, `pvd_chip_plus_50k_inr`, `pvd_chip_plus_1l_inr` | `ar` | Uses `ألف` (10, 50 and 100 thousand), never lakh. |

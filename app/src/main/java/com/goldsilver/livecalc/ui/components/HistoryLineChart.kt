@@ -486,7 +486,7 @@ fun HistoryLineChart(
 
                     val tooltipDate = precomputedFullDates[index]
                     val pricePart = formatters.formatCurrency(selectedPoint.price, decimals = 2, isolateRtl = false)
-                    val tooltipRate = formatters.isolateLtrIfRtl("$pricePart $unitPerGram")
+                    val tooltipRate = formatters.withUnit(pricePart, " $unitPerGram")
 
                     val dateResult = textMeasurer.measure(
                         text = AnnotatedString(tooltipDate),

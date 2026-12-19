@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.goldsilver.livecalc.data.preferences.UserPreferencesRepository
+import com.goldsilver.livecalc.schemes.ComparisonSettings
 import com.goldsilver.livecalc.util.ShareHearGoldUnit
 import com.goldsilver.livecalc.util.ShareHearSilverUnit
 import kotlinx.coroutines.CoroutineScope
@@ -61,7 +62,8 @@ class UserPreferencesRepositoryTest {
                 it.languageTag == "mr" &&
                     it.currencyCode == "AED" &&
                     it.goldUnit == ShareHearGoldUnit.ONE_TOLA &&
-                    it.backgroundTheme == "Ivory"
+                    it.backgroundTheme == "Ivory" &&
+                    it.hasClickedRate
             }
             assertEquals(ShareHearSilverUnit.HUNDRED_GRAMS, updated.silverUnit)
             assertFalse(updated.alertsEnabled)
@@ -76,6 +78,23 @@ class UserPreferencesRepositoryTest {
             val fallback = repo.userPrefs.first { it.languageTag == "en" && it.currencyCode == "INR" }
             assertEquals("en", fallback.languageTag)
             assertEquals("INR", fallback.currencyCode)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun schemeComparison_isSavedAndDefaultsToSixAndAHalfPercent() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val dataStore = PreferenceDataStoreFactory.create(scope = scope) {
+                File(tempFolder.newFolder(), "test_scheme_prefs.preferences_pb")
+            }
+            val repo = UserPreferencesRepository(dataStore, scope, systemLocaleProvider = { "en" })
+            assertEquals(6.5, repo.userPrefs.value.schemeComparison.bankRatePercent, 0.0)
+            val edited = ComparisonSettings(bankRatePercent = 7.25, exchangeGstPercent = 0.0)
+            repo.setSchemeComparison { edited }
+            assertEquals(edited, repo.userPrefs.first { it.schemeComparison == edited }.schemeComparison)
         } finally {
             scope.cancel()
         }

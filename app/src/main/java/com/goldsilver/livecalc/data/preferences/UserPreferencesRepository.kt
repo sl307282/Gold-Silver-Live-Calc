@@ -20,15 +20,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.util.Locale
@@ -88,7 +85,10 @@ class UserPreferencesRepository internal constructor(
     private val _prefsLoaded = MutableStateFlow(false)
     val prefsLoaded: StateFlow<Boolean> = _prefsLoaded.asStateFlow()
 
-    val userPrefs: StateFlow<UserPrefs> = dataStore.data
+    private val _userPrefs = MutableStateFlow(UserPrefs())
+    val userPrefs: StateFlow<UserPrefs> = _userPrefs.asStateFlow()
+
+    private val storedPrefs = dataStore.data
         .catch { exception ->
             if (exception is IOException) {
                 emit(emptyPreferences())
@@ -98,14 +98,15 @@ class UserPreferencesRepository internal constructor(
         }
         .map { prefs -> mapPreferences(prefs) }
         .distinctUntilChanged()
-        .onEach { _prefsLoaded.value = true }
-        .stateIn(
-            scope = appScope,
-            started = SharingStarted.Eagerly,
-            initialValue = UserPrefs()
-        )
 
     init {
+        appScope.launch {
+            storedPrefs.collect { prefs ->
+                // Publish the values first, so nobody sees "loaded" while still reading the defaults.
+                _userPrefs.value = prefs
+                _prefsLoaded.value = true
+            }
+        }
         appScope.launch {
             runOneTimeMigrationsAndSync()
         }
@@ -143,9 +144,6 @@ class UserPreferencesRepository internal constructor(
                 }
             }
         }
-        // Guarantee loaded flag flips even if value matched initial state cleanly
-        userPrefs.first()
-        _prefsLoaded.value = true
     }
 
     private fun mapPreferences(prefs: Preferences): UserPrefs {

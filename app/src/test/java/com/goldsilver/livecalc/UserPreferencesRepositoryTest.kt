@@ -62,7 +62,8 @@ class UserPreferencesRepositoryTest {
                 it.languageTag == "mr" &&
                     it.currencyCode == "AED" &&
                     it.goldUnit == ShareHearGoldUnit.ONE_TOLA &&
-                    it.backgroundTheme == "Ivory"
+                    it.backgroundTheme == "Ivory" &&
+                    it.hasClickedRate
             }
             assertEquals(ShareHearSilverUnit.HUNDRED_GRAMS, updated.silverUnit)
             assertFalse(updated.alertsEnabled)

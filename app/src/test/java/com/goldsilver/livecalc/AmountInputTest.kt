@@ -127,4 +127,15 @@ class AmountInputTest {
         assertEquals("1.5 MILLION", words("1500000", "USD"))
         assertTrue(AmountScale.LAKH !in listOf(AmountWords.scale(BigDecimal("500000"), "AED").scale))
     }
+
+    @Test
+    fun words_neverUseLakhOrCroreInArabic() {
+        fun words(amount: String) = AmountWords.scale(BigDecimal(amount), "INR", "ar")
+            .let { "${it.value.toPlainString()} ${it.scale}" }
+
+        assertEquals("50 THOUSAND", words("50000"))
+        assertEquals("100 THOUSAND", words("100000"))
+        assertEquals("1.5 MILLION", words("1500000"))
+        assertEquals("10 MILLION", words("10000000"))
+    }
 }

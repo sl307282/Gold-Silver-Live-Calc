@@ -190,7 +190,7 @@ fun AmountInWords(
     color: Color = TextMuted
 ) {
     val amount = value.toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO } ?: return
-    val scaled = AmountWords.scale(amount, formatters.currencyCode)
+    val scaled = AmountWords.scale(amount, formatters.currencyCode, formatters.baseLocale.language)
     val number = formatters.formatCurrency(scaled.value, decimals = scaled.value.scale())
     val words = when (scaled.scale) {
         AmountScale.ONES -> number

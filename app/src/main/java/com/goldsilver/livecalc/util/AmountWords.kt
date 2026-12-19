@@ -13,14 +13,14 @@ enum class AmountScale(val size: BigDecimal) {
 
 data class ScaledAmount(val value: BigDecimal, val scale: AmountScale, val isExact: Boolean)
 
-/** Picks the word a person would use for an amount: lakh and crore for rupees, million otherwise. */
+/** Picks the word a person would use for an amount: lakh and crore for rupees, except in Arabic; million otherwise. */
 object AmountWords {
     private val RUPEE_SCALES = listOf(AmountScale.CRORE, AmountScale.LAKH, AmountScale.THOUSAND)
     private val OTHER_SCALES = listOf(AmountScale.MILLION, AmountScale.THOUSAND)
 
     /** Rounds down to 2 decimals, so ₹99,999 reads "₹99.99 thousand" and never "₹100 thousand". */
-    fun scale(amount: BigDecimal, currencyCode: String): ScaledAmount {
-        val scales = if (currencyCode == "INR") RUPEE_SCALES else OTHER_SCALES
+    fun scale(amount: BigDecimal, currencyCode: String, language: String = "en"): ScaledAmount {
+        val scales = if (currencyCode == "INR" && language != "ar") RUPEE_SCALES else OTHER_SCALES
         val scale = scales.firstOrNull { amount >= it.size } ?: AmountScale.ONES
         val exact = amount.divide(scale.size)
         val rounded = exact.setScale(2, RoundingMode.DOWN).stripTrailingZeros()

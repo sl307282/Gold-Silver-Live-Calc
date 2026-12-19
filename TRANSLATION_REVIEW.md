@@ -60,7 +60,7 @@ All `schemes_*` strings, plus `title_jeweller_schemes` and `tools_desc_jeweller_
 
 | Concept | String Key(s) | Locale | Review Question / Note |
 | :--- | :--- | :--- | :--- |
-| Lakh and crore | `amount_words_lakh_fmt`, `amount_words_crore_fmt` | `ar` | `لك` and `كرور` are the Gulf terms for rupee amounts; confirm Arabic readers understand them. |
+| Lakh and crore | `amount_words_lakh_fmt`, `amount_words_crore_fmt` | `ar` | Never shown: Arabic uses `ألف` and `مليون` for every currency, including ₹. The strings exist only because every key needs a translation. |
 | Million | `amount_words_million_fmt` | `mr` | `दशलक्ष` is used; confirm it reads better than `मिलियन`. |
 | Per month | `amount_words_per_month_fmt` | all | Word order differs: `gu`, `mr`, `bn` and `pa` put "per month" first. |
 | Instalment limits | `schemes_monthly_too_high`, `schemes_monthly_too_low_fmt` | all | Friendly wording, not an error code. |

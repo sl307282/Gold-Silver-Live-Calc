@@ -552,11 +552,14 @@ private fun LoanHeroResultCard(
     ) + if (estimate.isCeilingCapped) " • ${stringResource(R.string.loan_ltv_ceiling_capped)}" else ""
 
     val complianceAccent = if (estimate.requiresCreditAssessment) amberAccent else emeraldAccent
-    val complianceText = if (estimate.requiresCreditAssessment) {
-        stringResource(R.string.loan_compliance_credit_check)
-    } else {
-        stringResource(R.string.loan_compliance_fast_track)
-    }
+    val complianceText = stringResource(
+        if (estimate.requiresCreditAssessment) {
+            R.string.loan_compliance_credit_check
+        } else {
+            R.string.loan_compliance_fast_track
+        },
+        inrFormatters.formatCurrency(LoanCalculator.TIER_1_CEILING, decimals = 0)
+    )
 
     Column(
         modifier = modifier

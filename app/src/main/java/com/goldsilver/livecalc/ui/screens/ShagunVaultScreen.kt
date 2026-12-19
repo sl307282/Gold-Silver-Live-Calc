@@ -175,6 +175,10 @@ fun ShagunVaultScreen(
         vaultState.plans.firstOrNull { it.id == vaultState.activePlanId } ?: vaultState.plans.first()
     }
 
+    val displayedItems = remember(activePlan, context) {
+        activePlan.items.map { it.copy(name = displayItemName(context, it.id, it.name)) }
+    }
+
     // Transient UI states (dialogs, per-item manual rate edit trigger)
     var showNewPlanDialog by remember { mutableStateOf(false) }
     var renamePlanTarget by remember { mutableStateOf<ShagunPlan?>(null) }
@@ -287,7 +291,11 @@ fun ShagunVaultScreen(
                 onDoneKeyboard()
                 val shareText = ShareFormatter.buildShagunPlanShareText(
                     context = context,
-                    summary = currentSummary,
+                    summary = currentSummary.copy(
+                        itemResults = currentSummary.itemResults.map {
+                            it.copy(name = displayItemName(context, it.itemId, it.name))
+                        }
+                    ),
                     currency = currency,
                     formatters = shagunFormatters
                 )
@@ -517,7 +525,7 @@ fun ShagunVaultScreen(
                 }
             } else {
                 itemsIndexed(
-                    items = activePlan.items,
+                    items = displayedItems,
                     key = { _, item -> item.id }
                 ) { index, item ->
                     val itemResult = planSummary.itemResults.getOrNull(index)?.takeIf { it.itemId == item.id }
@@ -1514,7 +1522,9 @@ private fun ShagunItemCard(
                     val isSelected = item.purity == purityOpt
                     val activeFill = if (isSystemDarkThemeGlobal) Color(0xFF2B261A) else goldAccent.copy(alpha = 0.16f)
                     VaultPurityChip(
-                        label = "Gold ${purityOpt.purityCode}",
+                        label = stringResource(
+                            R.string.metal_purity_chip_fmt, stringResource(R.string.metal_gold), purityOpt.purityCode
+                        ),
                         isSelected = isSelected,
                         activeColor = goldAccent,
                         activeFill = activeFill,
@@ -1538,7 +1548,9 @@ private fun ShagunItemCard(
                 silverPurities.forEach { purityOpt ->
                     val isSelected = item.purity == purityOpt
                     VaultPurityChip(
-                        label = "Silver ${purityOpt.purityCode}",
+                        label = stringResource(
+                            R.string.metal_purity_chip_fmt, stringResource(R.string.metal_silver), purityOpt.purityCode
+                        ),
                         isSelected = isSelected,
                         activeColor = silverAccent,
                         activeFill = silverAccent.copy(alpha = 0.16f),
@@ -1957,6 +1969,22 @@ private fun ShagunItemCard(
             }
         }
     }
+}
+
+/** The sample items are stored in English; translate one until the user renames it. */
+private fun displayItemName(context: Context, itemId: String, name: String): String {
+    if (!itemId.startsWith("seed_")) return name
+    val nameRes = when (name) {
+        "Necklace / Haar" -> R.string.shagun_preset_necklace
+        "Bangles / Kangan" -> R.string.shagun_preset_bangles
+        "Mangalsutra / Chain" -> R.string.shagun_preset_mangalsutra
+        "Gold Chain" -> R.string.shagun_sample_gold_chain
+        "Ring / Earring" -> R.string.shagun_preset_ring
+        "Gold Coin / Bar" -> R.string.shagun_preset_coin
+        "Silver Payal / Utensil" -> R.string.shagun_preset_silver
+        else -> return name
+    }
+    return context.getString(nameRes)
 }
 
 @Composable

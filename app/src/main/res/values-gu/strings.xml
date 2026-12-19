@@ -488,6 +488,7 @@
     <string name="shagun_preset_coin">સોનાનો સિક્કો / બાર</string>
     <string name="shagun_preset_silver_coin">ચાંદીનો સિક્કો / બાર</string>
     <string name="shagun_preset_silver">ચાંદીની પાયલ / વાસણ</string>
+    <string name="shagun_sample_gold_chain">સોનાની ચેન</string>
     <string name="shagun_preset_custom">+ કસ્ટમ વસ્તુ</string>
     <string name="shagun_item_name_placeholder">વસ્તુનું નામ</string>
     <string name="shagun_weight_per_pc_label">વજન / નંગ (g)</string>

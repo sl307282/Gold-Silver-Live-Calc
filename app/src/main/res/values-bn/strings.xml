@@ -488,6 +488,7 @@
     <string name="shagun_preset_coin">সোনার কয়েন / বার</string>
     <string name="shagun_preset_silver_coin">রুপোর কয়েন / বার</string>
     <string name="shagun_preset_silver">রুপোর নূপুর / বাসন</string>
+    <string name="shagun_sample_gold_chain">সোনার চেন</string>
     <string name="shagun_preset_custom">+ কাস্টম আইটেম</string>
     <string name="shagun_item_name_placeholder">গয়নার নাম</string>
     <string name="shagun_weight_per_pc_label">ওজন / পিস (g)</string>

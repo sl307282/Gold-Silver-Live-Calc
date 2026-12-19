@@ -488,6 +488,7 @@
     <string name="shagun_preset_coin">ਸੋਨੇ ਦਾ ਸਿੱਕਾ / ਬਾਰ</string>
     <string name="shagun_preset_silver_coin">ਚਾਂਦੀ ਦਾ ਸਿੱਕਾ / ਬਾਰ</string>
     <string name="shagun_preset_silver">ਚਾਂਦੀ ਦੀ ਝਾਂਜਰ / ਭਾਂਡੇ</string>
+    <string name="shagun_sample_gold_chain">ਸੋਨੇ ਦੀ ਚੇਨ</string>
     <string name="shagun_preset_custom">+ ਕਸਟਮ ਆਈਟਮ</string>
     <string name="shagun_item_name_placeholder">ਗਹਿਣੇ ਦਾ ਨਾਮ</string>
     <string name="shagun_weight_per_pc_label">ਵਜ਼ਨ / ਪੀਸ (g)</string>

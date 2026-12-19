@@ -488,6 +488,7 @@
     <string name="shagun_preset_coin">Gold Coin / Bar</string>
     <string name="shagun_preset_silver_coin">Silver Coin / Bar</string>
     <string name="shagun_preset_silver">Silver Payal / Utensil</string>
+    <string name="shagun_sample_gold_chain">Gold Chain</string>
     <string name="shagun_preset_custom">+ Custom Item</string>
     <string name="shagun_item_name_placeholder">Item name</string>
     <string name="shagun_weight_per_pc_label">Weight / pc (g)</string>

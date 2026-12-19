@@ -64,3 +64,5 @@ All `schemes_*` strings, plus `title_jeweller_schemes` and `tools_desc_jeweller_
 | Million | `amount_words_million_fmt` | `mr` | `दशलक्ष` is used; confirm it reads better than `मिलियन`. |
 | Per month | `amount_words_per_month_fmt` | all | Word order differs: `gu`, `mr`, `bn` and `pa` put "per month" first. |
 | Instalment limits | `schemes_monthly_too_high`, `schemes_monthly_too_low_fmt` | all | Friendly wording, not an error code. |
+| Sample item | `shagun_sample_gold_chain` | all | "Gold Chain" in the Shagun Vault sample plan. |
+| Quick-add amounts | `pvd_chip_plus_10k_inr`, `pvd_chip_plus_50k_inr`, `pvd_chip_plus_1l_inr` | `ar` | Uses `ألف` (10, 50 and 100 thousand), never lakh. |

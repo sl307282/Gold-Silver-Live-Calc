@@ -358,6 +358,7 @@
     <string name="shagun_preset_coin">सोने का सिक्का / बार</string>
     <string name="shagun_preset_silver_coin">चांदी का सिक्का / बार</string>
     <string name="shagun_preset_silver">चांदी की पायल / बर्तन</string>
+    <string name="shagun_sample_gold_chain">सोने की चेन</string>
     <string name="shagun_preset_custom">+ कस्टम आइटम</string>
     <string name="shagun_item_name_placeholder">आइटम का नाम</string>
     <string name="shagun_weight_per_pc_label">प्रति पीस वज़न (ग्राम)</string>

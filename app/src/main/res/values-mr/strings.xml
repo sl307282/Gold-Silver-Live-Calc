@@ -488,6 +488,7 @@
     <string name="shagun_preset_coin">सोन्याचे नाणे / बार</string>
     <string name="shagun_preset_silver_coin">चांदीचे नाणे / बार</string>
     <string name="shagun_preset_silver">चांदीचे पैंजण / भांडी</string>
+    <string name="shagun_sample_gold_chain">सोन्याची चेन</string>
     <string name="shagun_preset_custom">+ इतर दागिना</string>
     <string name="shagun_item_name_placeholder">दागिन्याचे नाव</string>
     <string name="shagun_weight_per_pc_label">वजन / नग (g)</string>

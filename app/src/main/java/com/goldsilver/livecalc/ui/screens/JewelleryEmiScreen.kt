@@ -39,8 +39,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -1562,18 +1564,20 @@ private fun EmiSelectableChip(
             )
             .semantics { selected = isSelected }
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .padding(horizontal = 3.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        // Shrinks rather than cutting off the unit: six month chips share one row.
+        BasicText(
             text = label,
-            color = if (isSelected) selectedAccent else unselectedText,
-            fontSize = 11.5.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            style = LocalTextStyle.current.copy(
+                color = if (isSelected) selectedAccent else unselectedText,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                textAlign = TextAlign.Center
+            ),
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.5.sp, stepSize = 0.5.sp)
         )
     }
 }

@@ -358,6 +358,7 @@
     <string name="shagun_preset_coin">عملة / سبيكة ذهب</string>
     <string name="shagun_preset_silver_coin">عملة / سبيكة فضة</string>
     <string name="shagun_preset_silver">فضة / خلخال</string>
+    <string name="shagun_sample_gold_chain">سلسلة ذهب</string>
     <string name="shagun_preset_custom">+ عنصر مخصص</string>
     <string name="shagun_item_name_placeholder">اسم القطعة</string>
     <string name="shagun_weight_per_pc_label">وزن القطعة (جرام)</string>
@@ -1150,9 +1151,9 @@
     <string name="pvd_row_net_sell_value">صافي قيمة البيع</string>
     <string name="pvd_row_net_wealth_after_locker">بعد رسوم الخزينة</string>
     <string name="pvd_row_net_gain">صافي الربح التقديري</string>
-    <string name="pvd_chip_plus_10k_inr">+₹10k</string>
-    <string name="pvd_chip_plus_50k_inr">+₹50k</string>
-    <string name="pvd_chip_plus_1l_inr">+₹1L</string>
+    <string name="pvd_chip_plus_10k_inr">\u2066+₹10\u2069 ألف</string>
+    <string name="pvd_chip_plus_50k_inr">\u2066+₹50\u2069 ألف</string>
+    <string name="pvd_chip_plus_1l_inr">\u2066+₹100\u2069 ألف</string>
     <string name="pvd_share_result_btn">مشاركة النتيجة</string>
     <string name="pvd_share_preparing">جاري تجهيز الصورة…</string>
     <string name="pvd_share_chooser_title">مشاركة مقارنة الذهب الفعلي والرقمي</string>

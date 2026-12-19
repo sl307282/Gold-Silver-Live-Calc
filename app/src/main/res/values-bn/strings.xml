@@ -1350,7 +1350,7 @@
     <string name="schemes_result_worse_fmt">নগদ জমিয়ে একবারে কেনার চেয়ে প্রায় %1$s কম গয়না (%2$s)</string>
     <string name="schemes_scenario_label">সোনার দাম প্রতি বছর এত বাড়লে</string>
     <plurals name="schemes_overdue_plurals">
-        <item quantity="one">%1$dটি কিস্তি বকেয়া</item>
-        <item quantity="other">%1$dটি কিস্তি বকেয়া</item>
+        <item quantity="one">%1$sটি কিস্তি বকেয়া</item>
+        <item quantity="other">%1$sটি কিস্তি বকেয়া</item>
     </plurals>
 </resources>

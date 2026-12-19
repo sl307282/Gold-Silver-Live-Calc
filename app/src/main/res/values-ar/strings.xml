@@ -1375,10 +1375,10 @@
     <string name="schemes_scenario_label">إذا ارتفع الذهب سنوياً بنسبة</string>
     <plurals name="schemes_overdue_plurals">
         <item quantity="zero">لا أقساط متأخرة</item>
-        <item quantity="one">قسط واحد متأخر (%1$d)</item>
-        <item quantity="two">قسطان متأخران (%1$d)</item>
-        <item quantity="few">%1$d أقساط متأخرة</item>
-        <item quantity="many">%1$d قسطاً متأخراً</item>
-        <item quantity="other">%1$d قسط متأخر</item>
+        <item quantity="one">قسط واحد متأخر (%1$s)</item>
+        <item quantity="two">قسطان متأخران (%1$s)</item>
+        <item quantity="few">%1$s أقساط متأخرة</item>
+        <item quantity="many">%1$s قسطاً متأخراً</item>
+        <item quantity="other">%1$s قسط متأخر</item>
     </plurals>
 </resources>

@@ -94,8 +94,11 @@ internal fun schemeColors(): SchemeColors {
 @Immutable
 internal class SchemeFormat(val inr: LocaleFormatters, private val gramUnit: String) {
     fun money(amount: Double): String = inr.formatCurrency(amount, decimals = 0)
-    fun rate(perGram: Double): String = inr.formatRatePerUnit(perGram.toBigDecimal(), gramUnit, decimals = 0)
-    fun grams(grams: Double): String = inr.formatWeight(grams, gramUnit, minDecimals = 2, maxDecimals = 2)
+
+    // Only the number is isolated, not the unit: an Arabic unit must follow the number when read right to left.
+    fun rate(perGram: Double): String = "${money(perGram)} / $gramUnit"
+    fun grams(grams: Double): String =
+        "${inr.formatNumber(grams, minDecimals = 2, maxDecimals = 2, isolateRtl = true)} $gramUnit"
     fun number(value: Number): String = inr.formatNumber(value.toDouble())
     fun percent(value: Double, signed: Boolean = false): String =
         inr.formatPercent(
@@ -151,7 +154,13 @@ internal fun SchemeValueRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, color = colors.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(
+            text = label,
+            color = colors.textSecondary,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            modifier = Modifier.weight(1f)
+        )
         Text(
             text = value,
             color = valueColor,

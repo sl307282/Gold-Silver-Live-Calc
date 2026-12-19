@@ -1350,7 +1350,7 @@
     <string name="schemes_result_worse_fmt">नकद बचाकर एक बार में खरीदने से लगभग %1$s कम गहने (%2$s)</string>
     <string name="schemes_scenario_label">यदि सोना हर साल इतना बढ़े</string>
     <plurals name="schemes_overdue_plurals">
-        <item quantity="one">%1$d किस्त बकाया</item>
-        <item quantity="other">%1$d किस्तें बकाया</item>
+        <item quantity="one">%1$s किस्त बकाया</item>
+        <item quantity="other">%1$s किस्तें बकाया</item>
     </plurals>
 </resources>

@@ -1350,7 +1350,7 @@
     <string name="schemes_result_worse_fmt">રોકડ બચાવીને એક વાર ખરીદવા કરતાં લગભગ %1$s ઓછા દાગીના (%2$s)</string>
     <string name="schemes_scenario_label">જો સોનું દર વર્ષે આટલું વધે</string>
     <plurals name="schemes_overdue_plurals">
-        <item quantity="one">%1$d હપ્તો બાકી</item>
-        <item quantity="other">%1$d હપ્તા બાકી</item>
+        <item quantity="one">%1$s હપ્તો બાકી</item>
+        <item quantity="other">%1$s હપ્તા બાકી</item>
     </plurals>
 </resources>

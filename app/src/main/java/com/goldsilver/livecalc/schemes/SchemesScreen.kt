@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -33,6 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
@@ -308,12 +311,13 @@ private fun SchemesTopBar(
             text = title,
             color = colors.text,
             fontSize = 20.sp,
+            lineHeight = 28.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 4.dp)
+                .padding(start = 4.dp, top = 4.dp, bottom = 4.dp)
         )
         if (onEdit != null) {
             IconButton(onClick = onEdit, modifier = Modifier.defaultMinSize(48.dp, 48.dp)) {
@@ -421,7 +425,7 @@ private fun SchemesList(
                     .clip(SchemeCardShape)
                     .clickable { onOpen(scheme.id) }
             ) {
-                SchemeNameAndStatus(scheme, progress, colors)
+                SchemeNameAndStatus(scheme, progress, colors, format)
                 SchemeProgressSummary(scheme, progress, colors, format)
             }
         }
@@ -429,7 +433,12 @@ private fun SchemesList(
 }
 
 @Composable
-private fun SchemeNameAndStatus(scheme: JewellerScheme, progress: SchemeProgress, colors: SchemeColors) {
+private fun SchemeNameAndStatus(
+    scheme: JewellerScheme,
+    progress: SchemeProgress,
+    colors: SchemeColors,
+    format: SchemeFormat
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -439,17 +448,16 @@ private fun SchemeNameAndStatus(scheme: JewellerScheme, progress: SchemeProgress
             text = scheme.terms.name,
             color = colors.text,
             fontSize = 15.5.sp,
+            lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        SchemeStatusBadge(progress, colors)
+        SchemeStatusBadge(progress, colors, format)
     }
 }
 
 @Composable
-private fun SchemeStatusBadge(progress: SchemeProgress, colors: SchemeColors) {
+private fun SchemeStatusBadge(progress: SchemeProgress, colors: SchemeColors, format: SchemeFormat) {
     when (progress.status) {
         SchemeStatus.CONSIDERING ->
             SchemeBadge(stringResource(R.string.schemes_status_considering), colors.textSecondary)
@@ -460,7 +468,7 @@ private fun SchemeStatusBadge(progress: SchemeProgress, colors: SchemeColors) {
         SchemeStatus.BEHIND ->
             SchemeBadge(
                 pluralStringResource(
-                    R.plurals.schemes_overdue_plurals, progress.overdueCount, progress.overdueCount
+                    R.plurals.schemes_overdue_plurals, progress.overdueCount, format.number(progress.overdueCount)
                 ),
                 colors.warning
             )
@@ -551,7 +559,7 @@ private fun SchemeDetail(
     ) {
         item(key = "progress") {
             SchemeCard(colors) {
-                SchemeNameAndStatus(scheme, progress, colors)
+                SchemeNameAndStatus(scheme, progress, colors, format)
                 SchemeProgressSummary(scheme, progress, colors, format)
                 if (terms.isJoined) {
                     HorizontalDivider(color = colors.border)
@@ -595,12 +603,11 @@ private fun SchemeDetail(
                 SchemeScenarioPicker(scenario, colors, onScenarioChange)
                 ComparisonSettingsFields(settings, onSettingsChange, colors, format)
                 ComparisonRow(
-                    label = "",
+                    label = null,
                     scheme = stringResource(R.string.schemes_col_scheme),
                     cash = stringResource(R.string.schemes_col_cash),
                     monthly = stringResource(R.string.schemes_col_diy),
-                    colors = colors,
-                    isHeader = true
+                    colors = colors
                 )
                 ComparisonRow(
                     label = stringResource(R.string.schemes_row_pay),
@@ -726,31 +733,51 @@ private fun PaymentRow(
     }
 }
 
+/** The label sits above the numbers so that a long translation never squeezes a crore amount. */
 @Composable
 private fun ComparisonRow(
-    label: String,
+    label: String?,
     scheme: String,
     cash: String,
     monthly: String,
-    colors: SchemeColors,
-    isHeader: Boolean = false
+    colors: SchemeColors
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, color = colors.textSecondary, fontSize = 12.5.sp, modifier = Modifier.weight(1.2f))
-        listOf(scheme, cash, monthly).forEach { value ->
-            Text(
-                text = value,
-                color = if (isHeader) colors.textMuted else colors.text,
-                fontSize = if (isHeader) 12.sp else 13.sp,
-                fontWeight = FontWeight.Bold,
-                style = SchemeNumberStyle,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f)
-            )
+    val isHeader = label == null
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (label != null) {
+            Text(label, color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 18.sp)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf(scheme, cash, monthly).forEach { value ->
+                if (isHeader) {
+                    Text(
+                        text = value,
+                        color = colors.textMuted,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    BasicText(
+                        text = value,
+                        style = LocalTextStyle.current.merge(SchemeNumberStyle).copy(
+                            color = colors.text,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 20.sp,
+                            textAlign = TextAlign.End
+                        ),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
     }
 }
@@ -817,9 +844,8 @@ private fun SchemesCompare(
                         text = scheme.terms.name,
                         color = colors.text,
                         fontSize = 15.5.sp,
+                        lineHeight = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     if (isBest) SchemeBadge(stringResource(R.string.schemes_best_value), colors.positive)

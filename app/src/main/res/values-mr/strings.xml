@@ -1350,7 +1350,7 @@
     <string name="schemes_result_worse_fmt">रोख बचत करून एकदाच घेण्यापेक्षा सुमारे %1$s कमी दागिने (%2$s)</string>
     <string name="schemes_scenario_label">सोने दरवर्षी इतके वाढल्यास</string>
     <plurals name="schemes_overdue_plurals">
-        <item quantity="one">%1$d हप्ता थकीत</item>
-        <item quantity="other">%1$d हप्ते थकीत</item>
+        <item quantity="one">%1$s हप्ता थकीत</item>
+        <item quantity="other">%1$s हप्ते थकीत</item>
     </plurals>
 </resources>

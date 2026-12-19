@@ -1350,7 +1350,7 @@
     <string name="schemes_result_worse_fmt">ਨਕਦ ਬਚਾ ਕੇ ਇੱਕੋ ਵਾਰ ਖਰੀਦਣ ਨਾਲੋਂ ਲਗਭਗ %1$s ਘੱਟ ਗਹਿਣੇ (%2$s)</string>
     <string name="schemes_scenario_label">ਜੇ ਸੋਨਾ ਹਰ ਸਾਲ ਇੰਨਾ ਵਧੇ</string>
     <plurals name="schemes_overdue_plurals">
-        <item quantity="one">%1$d ਕਿਸ਼ਤ ਬਕਾਇਆ</item>
-        <item quantity="other">%1$d ਕਿਸ਼ਤਾਂ ਬਕਾਇਆ</item>
+        <item quantity="one">%1$s ਕਿਸ਼ਤ ਬਕਾਇਆ</item>
+        <item quantity="other">%1$s ਕਿਸ਼ਤਾਂ ਬਕਾਇਆ</item>
     </plurals>
 </resources>

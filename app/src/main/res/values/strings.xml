@@ -1351,7 +1351,7 @@
     <string name="schemes_result_worse_fmt">About %1$s less jewellery than saving cash and buying once (%2$s)</string>
     <string name="schemes_scenario_label">If gold rises each year by</string>
     <plurals name="schemes_overdue_plurals">
-        <item quantity="one">%1$d overdue</item>
-        <item quantity="other">%1$d overdue</item>
+        <item quantity="one">%1$s overdue</item>
+        <item quantity="other">%1$s overdue</item>
     </plurals>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -45,6 +46,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -63,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -108,6 +112,25 @@ fun SchemesScreen(
 
     val selected = schemes?.firstOrNull { it.id == selectedId }
     val isSubPage = selected != null || showCompare
+    // Each page starts at its top, with the header open.
+    val pageKey = selected?.id ?: if (showCompare) "compare" else "list"
+    val listState = rememberSaveable(pageKey, saver = LazyListState.Saver) { LazyListState() }
+    val collapseFraction by remember(listState, isSubPage) {
+        derivedStateOf {
+            when {
+                !isSubPage -> 0f
+                listState.firstVisibleItemIndex > 0 -> 1f
+                else -> (listState.firstVisibleItemScrollOffset / 110f).coerceIn(0f, 1f)
+            }
+        }
+    }
+    // In between, the button shrinks to its icon so that it does not hide the numbers behind it.
+    val isFabExpanded by remember(listState) {
+        derivedStateOf {
+            val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            atTop || !listState.canScrollForward
+        }
+    }
     val navigateUp: () -> Unit = {
         // Compare stays open underneath a scheme that was opened from it.
         if (selected != null) selectedId = null else showCompare = false
@@ -160,12 +183,17 @@ fun SchemesScreen(
                         else -> title
                     },
                     colors = colors,
+                    collapseFraction = collapseFraction,
                     onBack = if (isSubPage) navigateUp else onBack,
                     onEdit = selected?.let { { openEditor(it) } },
                     onDelete = selected?.let { { deleteWithUndo(it) } }
                 )
                 if (!isSubPage) headerTabs()
-                HorizontalDivider(thickness = 1.dp, color = colors.border)
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = colors.border,
+                    modifier = Modifier.graphicsLayer { alpha = if (isSubPage) collapseFraction else 1f }
+                )
             }
         },
         floatingActionButton = {
@@ -176,11 +204,13 @@ fun SchemesScreen(
             when {
                 selected != null && !selected.terms.isJoined -> SchemesFab(
                     label = stringResource(R.string.schemes_start_tracking_btn),
+                    isExpanded = isFabExpanded,
                     colors = colors,
                     onClick = { openEditor(selected.copy(terms = selected.terms.copy(isJoined = true))) }
                 )
                 selected != null && nextInstalment != null -> SchemesFab(
                     label = stringResource(R.string.schemes_record_btn),
+                    isExpanded = isFabExpanded,
                     colors = colors,
                     onClick = {
                         paymentInstalment = nextInstalment
@@ -189,6 +219,7 @@ fun SchemesScreen(
                 )
                 selected == null && !showCompare && !schemes.isNullOrEmpty() -> SchemesFab(
                     label = stringResource(R.string.schemes_add_fab),
+                    isExpanded = isFabExpanded,
                     colors = colors,
                     onClick = { openEditor(null) }
                 )
@@ -199,7 +230,7 @@ fun SchemesScreen(
         val contentModifier = Modifier
             .fillMaxSize()
             .padding(top = innerPadding.calculateTopPadding())
-        val contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = navInset + 88.dp)
+        val contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = navInset + FabClearance)
         val list = schemes
 
         when {
@@ -214,6 +245,7 @@ fun SchemesScreen(
                 today = today,
                 colors = colors,
                 format = format,
+                listState = listState,
                 contentPadding = contentPadding,
                 onDeletePayment = schemesViewModel::deletePayment,
                 modifier = contentModifier
@@ -228,6 +260,7 @@ fun SchemesScreen(
                 onSettingsChange = schemesViewModel::updateComparisonSettings,
                 colors = colors,
                 format = format,
+                listState = listState,
                 contentPadding = contentPadding,
                 onOpen = { selectedId = it },
                 modifier = contentModifier
@@ -238,6 +271,7 @@ fun SchemesScreen(
                 today = today,
                 colors = colors,
                 format = format,
+                listState = listState,
                 contentPadding = contentPadding,
                 onOpen = { selectedId = it },
                 onCompare = { showCompare = true },
@@ -283,7 +317,10 @@ fun SchemesScreen(
     }
 }
 
-private fun DisplayPrices.rateFor(purity: GoalPurity): Double = when (purity) {
+/** Button height, its 16dp margin, and 24dp of air, so the last row scrolls clear of the button. */
+private val FabClearance = 96.dp
+
+internal fun DisplayPrices.rateFor(purity: GoalPurity): Double = when (purity) {
     GoalPurity.GOLD_24K -> gold24kPerGram
     GoalPurity.GOLD_22K -> gold22kPerGram
     GoalPurity.GOLD_18K -> gold18kPerGram
@@ -293,6 +330,7 @@ private fun DisplayPrices.rateFor(purity: GoalPurity): Double = when (purity) {
 private fun SchemesTopBar(
     title: String,
     colors: SchemeColors,
+    collapseFraction: Float,
     onBack: () -> Unit,
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?
@@ -300,7 +338,7 @@ private fun SchemesTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = lerp(52.dp, 48.dp, collapseFraction))
             .padding(start = 4.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -310,14 +348,14 @@ private fun SchemesTopBar(
         Text(
             text = title,
             color = colors.text,
-            fontSize = 20.sp,
-            lineHeight = 28.sp,
+            fontSize = lerp(20.sp, 16.sp, collapseFraction),
+            lineHeight = lerp(28.sp, 21.sp, collapseFraction),
             fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 4.dp, top = 4.dp, bottom = 4.dp)
+                .padding(start = 4.dp, top = 3.dp, bottom = 3.dp)
         )
         if (onEdit != null) {
             IconButton(onClick = onEdit, modifier = Modifier.defaultMinSize(48.dp, 48.dp)) {
@@ -333,9 +371,10 @@ private fun SchemesTopBar(
 }
 
 @Composable
-private fun SchemesFab(label: String, colors: SchemeColors, onClick: () -> Unit) {
+private fun SchemesFab(label: String, isExpanded: Boolean, colors: SchemeColors, onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
+        expanded = isExpanded,
         containerColor = colors.gold,
         contentColor = OnGold,
         shape = SchemeChipShape,
@@ -393,12 +432,14 @@ private fun SchemesList(
     today: LocalDate,
     colors: SchemeColors,
     format: SchemeFormat,
+    listState: LazyListState,
     contentPadding: PaddingValues,
     onOpen: (String) -> Unit,
     onCompare: () -> Unit,
     modifier: Modifier
 ) {
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -475,6 +516,11 @@ private fun SchemeStatusBadge(progress: SchemeProgress, colors: SchemeColors, fo
     }
 }
 
+/** Grams mean little without the purity: "17.39 g · 22K". */
+@Composable
+private fun withPurity(text: String, terms: SchemeTerms): String =
+    stringResource(R.string.schemes_grams_purity_fmt, text, terms.purity.code)
+
 @Composable
 private fun SchemeProgressSummary(
     scheme: JewellerScheme,
@@ -486,8 +532,11 @@ private fun SchemeProgressSummary(
     Text(
         text = stringResource(
             R.string.schemes_type_and_monthly_fmt,
-            stringResource(
-                if (terms.type == SchemeType.CASH_BONUS) R.string.schemes_type_bonus else R.string.schemes_type_gold
+            withPurity(
+                stringResource(
+                    if (terms.type == SchemeType.CASH_BONUS) R.string.schemes_type_bonus else R.string.schemes_type_gold
+                ),
+                terms
             ),
             format.money(terms.monthlyInr)
         ),
@@ -539,6 +588,7 @@ private fun SchemeDetail(
     today: LocalDate,
     colors: SchemeColors,
     format: SchemeFormat,
+    listState: LazyListState,
     contentPadding: PaddingValues,
     onDeletePayment: (String) -> Unit,
     modifier: Modifier
@@ -553,6 +603,7 @@ private fun SchemeDetail(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -567,7 +618,7 @@ private fun SchemeDetail(
                     if (isGold) {
                         SchemeValueRow(
                             stringResource(R.string.schemes_gold_saved),
-                            format.grams(progress.savedGrams),
+                            withPurity(format.grams(progress.savedGrams), terms),
                             colors
                         )
                     }
@@ -577,7 +628,7 @@ private fun SchemeDetail(
                     if (isGold) {
                         SchemeValueRow(
                             stringResource(R.string.schemes_expected_gold),
-                            format.grams(progress.expectedGrams),
+                            withPurity(format.grams(progress.expectedGrams), terms),
                             colors
                         )
                     }
@@ -638,7 +689,7 @@ private fun SchemeDetail(
                     colors = colors
                 )
                 ComparisonRow(
-                    label = stringResource(R.string.schemes_row_jewellery),
+                    label = withPurity(stringResource(R.string.schemes_row_jewellery), terms),
                     scheme = format.grams(comparison.schemeJewelleryGrams),
                     cash = format.grams(comparison.cashJewelleryGrams),
                     monthly = format.grams(comparison.monthlyJewelleryGrams),
@@ -674,7 +725,7 @@ private fun SchemeDetail(
                 }
             }
             items(scheme.payments, key = { it.id }) { payment ->
-                PaymentRow(payment, isGold, colors, format) { onDeletePayment(payment.id) }
+                PaymentRow(payment, terms, colors, format) { onDeletePayment(payment.id) }
             }
         }
     }
@@ -683,7 +734,7 @@ private fun SchemeDetail(
 @Composable
 private fun PaymentRow(
     payment: SchemePayment,
-    isGold: Boolean,
+    terms: SchemeTerms,
     colors: SchemeColors,
     format: SchemeFormat,
     onDelete: () -> Unit
@@ -707,9 +758,9 @@ private fun PaymentRow(
                     fontWeight = FontWeight.Bold,
                     style = SchemeNumberStyle
                 )
-                if (isGold) {
+                if (terms.type == SchemeType.GOLD_WEIGHT) {
                     Text(
-                        text = format.grams(payment.grams),
+                        text = withPurity(format.grams(payment.grams), terms),
                         color = colors.textSecondary,
                         fontSize = 12.sp,
                         style = SchemeNumberStyle
@@ -802,6 +853,7 @@ private fun SchemesCompare(
     onSettingsChange: (ComparisonSettings) -> Unit,
     colors: SchemeColors,
     format: SchemeFormat,
+    listState: LazyListState,
     contentPadding: PaddingValues,
     onOpen: (String) -> Unit,
     modifier: Modifier
@@ -812,6 +864,7 @@ private fun SchemesCompare(
             .sortedByDescending { (_, comparison) -> comparison.benefitPercent }
     }
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -856,11 +909,7 @@ private fun SchemesCompare(
                 )
                 SchemeValueRow(
                     stringResource(R.string.schemes_row_jewellery),
-                    stringResource(
-                        R.string.schemes_grams_purity_fmt,
-                        format.grams(comparison.schemeJewelleryGrams),
-                        scheme.terms.purity.code
-                    ),
+                    withPurity(format.grams(comparison.schemeJewelleryGrams), scheme.terms),
                     colors
                 )
                 SchemeValueRow(

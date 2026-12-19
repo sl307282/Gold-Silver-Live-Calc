@@ -1,5 +1,8 @@
 package com.goldsilver.livecalc
 
+import com.goldsilver.livecalc.data.local.entities.RateEntity
+import com.goldsilver.livecalc.data.repository.PriceRepository
+import com.goldsilver.livecalc.data.repository.RawMarketRates
 import com.goldsilver.livecalc.goals.GoalPurity
 import com.goldsilver.livecalc.goals.PriceScenario
 import com.goldsilver.livecalc.schemes.ComparisonSettings
@@ -10,6 +13,7 @@ import com.goldsilver.livecalc.schemes.SchemePayment
 import com.goldsilver.livecalc.schemes.SchemeStatus
 import com.goldsilver.livecalc.schemes.SchemeTerms
 import com.goldsilver.livecalc.schemes.SchemeType
+import com.goldsilver.livecalc.schemes.rateFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -195,5 +199,19 @@ class SchemeEngineTest {
             listOf(false, false, true, true, false, false),
             listOf("", "99", "100", "1000000", "1000001", "999999999").map(::canSave)
         )
+    }
+
+    @Test
+    fun rateFor_matchesTheSchemePurity() {
+        val raw = RawMarketRates(
+            inrRate = RateEntity(
+                currency = "INR", timestamp = 1L, goldPrice24k = 12_000.0, goldPrice22k = 11_000.0,
+                goldPrice18k = 9_000.0, goldPrice14k = 7_000.0, silverPrice = 150.0
+            )
+        )
+        val prices = PriceRepository.deriveDisplayPrices(raw, "INR")
+        assertEquals(12_000.0, prices.rateFor(GoalPurity.GOLD_24K), 0.0)
+        assertEquals(11_000.0, prices.rateFor(GoalPurity.GOLD_22K), 0.0)
+        assertEquals(9_000.0, prices.rateFor(GoalPurity.GOLD_18K), 0.0)
     }
 }

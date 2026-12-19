@@ -474,11 +474,11 @@
     <string name="shagun_making_huid_value">ਘੜਾਈ + HUID</string>
     <string name="shagun_total_gst_3">ਕੁੱਲ GST (3%)</string>
     <string name="shagun_grand_total">ਕੁੱਲ ਅੰਦਾਜ਼ਨ ਖਰਚਾ</string>
-    <string name="shagun_old_gold_offset_title">ਪੁਰਾਣਾ ਸੋਨਾ ਐਕਸচেਂਜ ਕਟੌਤੀ</string>
+    <string name="shagun_old_gold_offset_title">ਪੁਰਾਣਾ ਸੋਨਾ ਐਕਸਚੇਂਜ ਕਟੌਤੀ</string>
     <string name="shagun_old_gold_weight_label">ਪੁਰਾਣੇ ਸੋਨੇ ਦਾ ਵਜ਼ਨ (g)</string>
     <string name="shagun_old_gold_purity_label">ਸ਼ੁੱਧਤਾ</string>
     <string name="shagun_old_gold_deduction_label">ਢਲਾਈ ਕੱਟ (%)</string>
-    <string name="shagun_old_gold_applied_fmt">ਪੁਰਾਣਾ ਸੋਨਾ ਐਕਸচেਂਜ: -%1$s</string>
+    <string name="shagun_old_gold_applied_fmt">ਪੁਰਾਣਾ ਸੋਨਾ ਐਕਸਚੇਂਜ: -%1$s</string>
     <string name="shagun_net_cash_payable_fmt">ਦੇਣਯੋਗ ਬਾਕੀ ਰਕਮ: %1$s</string>
     <string name="shagun_presets_label">ਗਹਿਣਿਆਂ ਦੀ ਸ਼੍ਰੇਣੀ ਜੋੜੋ</string>
     <string name="shagun_preset_necklace">ਨੈਕਲੈਸ / ਹਾਰ</string>
@@ -564,7 +564,7 @@
     <string name="tools_suite_hear_sub">ਲਾਈਵ ਰੇਟ ਸੁਣੋ</string>
     <string name="home_suite_deal_sub">ਦੁਕਾਨਾਂ ਦੇ ਰੇਟ ਮਿਲਾਓ</string>
     <string name="home_suite_planner_sub">ਬਜਟ ਪਲੈਨਰ</string>
-    <string name="home_quick_gold_calc">ਗੋਲ্ড ਕੈਲਕੂਲੇਟਰ</string>
+    <string name="home_quick_gold_calc">ਗੋਲਡ ਕੈਲਕੂਲੇਟਰ</string>
     <string name="home_quick_silver_calc">ਸਿਲਵਰ ਕੈਲਕੂਲੇਟਰ</string>
     <string name="home_suite_smart_planner_title">ਸਮਾਰਟ ਪਲੈਨਰ</string>
     <string name="home_utility_price_alerts">ਪ੍ਰਾਈਸ ਅਲਰਟ</string>

@@ -858,7 +858,7 @@
     <string name="share_loan_capped_weight_fmt">%1$s (RBI %2$s મર્યાદા સુધી સીમિત)</string>
     <string name="share_loan_footer">Gold &amp; Silver Live Calc (RBI 2026 માર્ગદર્શિકા) દ્વારા અંદાજિત</string>
     <string name="share_emi_title">💍 *દાગીના EMI પ્લાન — Gold &amp; Silver Live Calc*</string>
-    <string name="share_emi_principal">ધિરાણ મૂળ રકम</string>
+    <string name="share_emi_principal">ધિરાણ મૂળ રકમ</string>
     <string name="share_emi_footer">Gold &amp; Silver Live Calc દ્વારા ગણતરી</string>
     <string name="share_budget_title">✨ *દાગીના બજેટ ફિટ — Gold &amp; Silver Live Calc*</string>
     <string name="share_budget_target_line_fmt">લક્ષિત દાગીના: %1$s (%2$s ઘડામણ + %3$s)</string>
@@ -933,7 +933,7 @@
     <string name="share_bill_potential_savings">સંભવિત બચત</string>
     <string name="share_verified_via">Gold &amp; Silver Live Calc દ્વારા ચકાસાયેલ</string>
     <string name="share_planned_with_shagun">શગુન વોલ્ટ • Gold &amp; Silver Live Calc દ્વારા આયોજન</string>
-    <string name="share_emi_plan_header">જ્વેલરી EMI પ્લાਨ — Gold &amp; Silver Live Calc</string>
+    <string name="share_emi_plan_header">જ્વેલરી EMI પ્લાન — Gold &amp; Silver Live Calc</string>
     <string name="share_budget_fit_header">જ્વેલરી બજેટ ફિટ — Gold &amp; Silver Live Calc</string>
     <string name="share_loan_header">RBI ગોલ્ડ અને સિલ્વર લોન અંદાજ — Gold &amp; Silver Live Calc</string>
     <string name="deal_add_another_shop">બીજી દુકાન ઉમેરો</string>

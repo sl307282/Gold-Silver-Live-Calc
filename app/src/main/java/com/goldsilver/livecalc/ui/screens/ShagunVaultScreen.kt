@@ -292,6 +292,7 @@ fun ShagunVaultScreen(
                 val shareText = ShareFormatter.buildShagunPlanShareText(
                     context = context,
                     summary = currentSummary.copy(
+                        planName = displayPlanName(context, currentSummary.planId, currentSummary.planName),
                         itemResults = currentSummary.itemResults.map {
                             it.copy(name = displayItemName(context, it.itemId, it.name))
                         }
@@ -638,10 +639,11 @@ fun ShagunVaultScreen(
 
     // Rename Plan Dialog
     renamePlanTarget?.let { targetPlan ->
+        val shownName = displayPlanName(context, targetPlan.id, targetPlan.name)
         PlanNameDialog(
             title = stringResource(R.string.shagun_rename_plan_dialog_title),
             confirmLabel = stringResource(R.string.shagun_save),
-            initialName = targetPlan.name,
+            initialName = shownName,
             hint = stringResource(R.string.shagun_plan_name_hint),
             cardSurface = cardSurface,
             goldAccent = goldAccent,
@@ -649,7 +651,8 @@ fun ShagunVaultScreen(
             mutedText = mutedText,
             onDismiss = { renamePlanTarget = null },
             onConfirm = { newName ->
-                viewModel.renameShagunPlan(targetPlan.id, newName)
+                // An unchanged sample name stays translatable.
+                if (newName != shownName) viewModel.renameShagunPlan(targetPlan.id, newName)
                 renamePlanTarget = null
             }
         )
@@ -699,17 +702,8 @@ private fun ShagunPlanSwitcherRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val localizedPlanName = when {
-                    plan.id == "plan_bride" || plan.name == "Bride Jewellery" ->
-                        stringResource(R.string.shagun_default_plan_bride)
-                    plan.id == "plan_groom" || plan.name == "Groom & Family Gifts" ->
-                        stringResource(R.string.shagun_default_plan_groom)
-                    plan.id == "plan_dhanteras" || plan.name == "Festive Gold Plan 2026" ->
-                        stringResource(R.string.shagun_default_plan_dhanteras)
-                    else -> plan.name
-                }
                 Text(
-                    text = localizedPlanName,
+                    text = displayPlanName(LocalContext.current, plan.id, plan.name),
                     color = if (isSelected) goldAccent else secondaryText,
                     fontSize = 12.5.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -1969,6 +1963,18 @@ private fun ShagunItemCard(
             }
         }
     }
+}
+
+/** The sample plans are stored in English; translate one until the user renames it. */
+private fun displayPlanName(context: Context, planId: String, name: String): String {
+    val nameRes = when {
+        planId == "plan_bride" && name == "Bride Jewellery" -> R.string.shagun_default_plan_bride
+        planId == "plan_groom" && name == "Groom & Family Gifts" -> R.string.shagun_default_plan_groom
+        planId == "plan_dhanteras" && (name == "Dhanteras 2026" || name == "Festive Gold Plan 2026") ->
+            R.string.shagun_default_plan_dhanteras
+        else -> return name
+    }
+    return context.getString(nameRes)
 }
 
 /** The sample items are stored in English; translate one until the user renames it. */

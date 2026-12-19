@@ -97,4 +97,29 @@ class LocaleFormattersTest {
             assertEquals("Locale digits in ${file.path}", emptyList<String>(), bad)
         }
     }
+
+    /** Look-alike letters from another script break a word on screen. */
+    @Test
+    fun strings_useOnlyTheirOwnScript() {
+        val scripts = mapOf(
+            "values" to null,
+            "values-hi" to Character.UnicodeScript.DEVANAGARI,
+            "values-mr" to Character.UnicodeScript.DEVANAGARI,
+            "values-gu" to Character.UnicodeScript.GUJARATI,
+            "values-bn" to Character.UnicodeScript.BENGALI,
+            "values-pa" to Character.UnicodeScript.GURMUKHI,
+            "values-ar" to Character.UnicodeScript.ARABIC
+        )
+        val shared = setOf(
+            Character.UnicodeScript.LATIN, Character.UnicodeScript.COMMON, Character.UnicodeScript.INHERITED
+        )
+        scripts.forEach { (folder, own) ->
+            val bad = File("src/main/res/$folder/strings.xml").readLines().filter { line ->
+                line.codePoints().toArray().any { cp ->
+                    Character.UnicodeScript.of(cp).let { it != own && it !in shared }
+                }
+            }
+            assertEquals("Wrong script in $folder", emptyList<String>(), bad)
+        }
+    }
 }

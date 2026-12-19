@@ -22,10 +22,4 @@ class SchemeFormatTest {
             assertEquals("2", format.number(2).visible())
         }
     }
-
-    @Test
-    fun arabicUnit_staysOutsideTheLeftToRightNumber() {
-        assertEquals("\u206615.97\u2069 جم", format("ar", "جم").grams(15.97))
-        assertEquals("\u2066₹11,593\u2069 / جم", format("ar", "جم").rate(11_593.0))
-    }
 }

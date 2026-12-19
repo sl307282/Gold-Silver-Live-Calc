@@ -96,7 +96,7 @@
     <string name="range_near_low">Nearer the low</string>
     <string name="range_mid">Mid-range</string>
     <string name="range_near_high">Nearer the high</string>
-    <string name="range_content_desc">Current price is %1$d%% of the way between the %2$s low %3$s and high %4$s</string>
+    <string name="range_content_desc">Current price is %1$s%% of the way between the %2$s low %3$s and high %4$s</string>
     <string name="gold_calculator">Gold Calculator</string>
     <string name="silver_calculator">Silver Calculator</string>
     <string name="weight_label">Weight</string>
@@ -215,7 +215,7 @@
     <string name="target_price_format">Target Price (%1$s/Gram)</string>
     <string name="enter_target_price">Enter target price per gram</string>
     <string name="btn_set_alert">Set Alert</string>
-    <string name="active_alerts_count">ACTIVE ALERTS (%1$d)</string>
+    <string name="active_alerts_count">ACTIVE ALERTS (%1$s)</string>
     <string name="no_active_alerts">No active alerts. We\'ll monitor prices in the background and notify you when they hit your targets.</string>
     <string name="alert_duplicate_toast">Target price already set</string>
     <string name="alert_duplicate_title">Target Price Already Set</string>
@@ -267,7 +267,7 @@
     <string name="check_for_updates">Check for Updates</string>
     <string name="check_for_updates_cd">Check for Updates</string>
     <string name="notifications_cd">Notifications</string>
-    <string name="latest_version_toast">You are on the latest version (v%1$s • Build %2$d / Server %3$d)</string>
+    <string name="latest_version_toast">You are on the latest version (v%1$s • Build %2$s / Server %3$s)</string>
     <string name="update_check_error_toast">Could not check for updates: %1$s</string>
     <string name="update_check_unknown_error">Unknown error</string>
     <string name="update_available">Update Available</string>
@@ -375,7 +375,7 @@
     <string name="planner_coin_combo_title">Best Within-Budget Coin Combination</string>
     <string name="planner_total_coin_cost">Total Coin Cost</string>
     <string name="planner_remaining_cash">Remaining Cash Balance</string>
-    <string name="planner_alt_split_fmt">Alternative split: %1$d × %2$s coins = %3$s (%4$s)</string>
+    <string name="planner_alt_split_fmt">Alternative split: %1$s × %2$s coins = %3$s (%4$s)</string>
     <string name="planner_below_smallest_coin_fmt">Your current budget can purchase %1$s, which is below the smallest standard %2$s coin.</string>
     <string name="planner_upgrade_title">Next Upgrade Coin Suggestions</string>
     <string name="planner_upgrade_add_fmt">Add %1$s more to buy a single %2$s coin</string>
@@ -391,7 +391,7 @@
     <string name="planner_total_budget_used">Total Payable</string>
     <string name="title_best_deal_finder">Best Deal Finder</string>
     <string name="subtitle_best_deal_finder">Compare jeweller quotes &amp; save</string>
-    <string name="deal_shop_label_fmt">Shop %1$d</string>
+    <string name="deal_shop_label_fmt">Shop %1$s</string>
     <string name="deal_cheapest_badge">Cheapest</string>
     <string name="deal_remove_shop_cd">Remove shop</string>
     <string name="deal_shop_name_placeholder">Jeweller / Shop name (optional)</string>
@@ -504,7 +504,7 @@
     <string name="shagun_export_empty_toast">Add at least one item before exporting</string>
     <string name="tools_tab_title">Tools</string>
     <string name="smart_jewellery_tools_title">Smart Jewellery Tools</string>
-    <string name="tools_filter_all">All (%1$d)</string>
+    <string name="tools_filter_all">All (%1$s)</string>
     <string name="tools_filter_calculators">Calculators</string>
     <string name="tools_filter_planners">Planners</string>
     <string name="tools_filter_guides">Guides</string>
@@ -586,7 +586,7 @@
     <string name="loan_rbi_subtitle">RBI Collateral Directions (Eff. Apr 1, 2026)</string>
     <string name="loan_max_eligible_title">Max Eligible Loan Amount</string>
     <string name="loan_assessed_value_label">Assessed Metal Value</string>
-    <string name="loan_ltv_tier_badge">%1$d%% LTV • Tier %2$d</string>
+    <string name="loan_ltv_tier_badge">%1$s%% LTV • Tier %2$s</string>
     <string name="loan_ltv_ceiling_capped">Ceiling Capped</string>
     <string name="loan_compliance_fast_track">≤ %1$s: Fast-track processing, typically no income proof</string>
     <string name="loan_compliance_credit_check">&gt; %1$s: Credit &amp; repayment capacity check required by RBI</string>
@@ -620,9 +620,9 @@
     <string name="loan_mode_emi">Monthly EMI</string>
     <string name="loan_mode_bullet">Bullet (Max 12 Mo)</string>
     <string name="loan_mode_bullet_short">Bullet</string>
-    <string name="loan_terms_summary">%1$s • %2$d mo @ %3$s%% p.a.</string>
+    <string name="loan_terms_summary">%1$s • %2$s mo @ %3$s%% p.a.</string>
     <string name="loan_tenure_label">Loan Tenure</string>
-    <string name="loan_tenure_value">%1$d mo</string>
+    <string name="loan_tenure_value">%1$s mo</string>
     <string name="loan_interest_label">Interest Rate (p.a.)</string>
     <string name="loan_interest_value">%1$s%% p.a.</string>
     <string name="loan_section_breakdown">REPAYMENT BREAKDOWN</string>
@@ -654,13 +654,13 @@
     <string name="emi_down_payment_mode_amount">%1$s</string>
     <string name="emi_down_payment_mode_percent">%</string>
     <string name="emi_tenure_label">Tenure (Months)</string>
-    <string name="emi_tenure_months_short">%1$d mo</string>
+    <string name="emi_tenure_months_short">%1$s mo</string>
     <string name="emi_interest_label">Interest Rate (% p.a.)</string>
     <string name="emi_no_cost_badge">No-cost EMI</string>
     <string name="emi_interest_rate_summary">%1$s%% p.a.</string>
     <string name="emi_optional_fee_toggle">Optional: Processing fee</string>
     <string name="emi_processing_fee_label">Processing Fee (%1$s)</string>
-    <string name="emi_hero_monthly_headline">%1$s / month for %2$d months</string>
+    <string name="emi_hero_monthly_headline">%1$s / month for %2$s months</string>
     <string name="emi_hero_no_emi_needed">No EMI needed — fully covered by down payment</string>
     <string name="emi_hero_sub_cash_price">Cash price %1$s</string>
     <string name="emi_breakdown_title">COST BREAKDOWN</string>
@@ -674,10 +674,10 @@
     <string name="emi_row_total_pay">Total you pay</string>
     <string name="emi_extra_over_cash">Extra over cash price: %1$s (%2$s)</string>
     <string name="emi_compare_tenures_title">COMPARE TENURES</string>
-    <string name="emi_compare_months_label">%1$d Months</string>
+    <string name="emi_compare_months_label">%1$s Months</string>
     <string name="emi_budget_monthly_label">Monthly Saving / Budget (%1$s)</string>
     <string name="emi_budget_months_label">Saving Duration</string>
-    <string name="emi_budget_months_value">%1$d months</string>
+    <string name="emi_budget_months_value">%1$s months</string>
     <string name="emi_budget_starting_label">Starting / Lump-Sum Amount (%1$s, Optional)</string>
     <string name="emi_budget_making_label">Estimated Making Charges (%)</string>
     <string name="emi_budget_headline">≈ %1$s of %2$s jewellery</string>
@@ -776,7 +776,7 @@
     <string name="silver_purity_900_coin">900 (Coin)</string>
     <string name="metal_purity_chip_fmt">%1$s %2$s</string>
     <string name="karat_fineness_chip_fmt">%1$s (%2$s)</string>
-    <string name="karat_short_fmt">%1$dK</string>
+    <string name="karat_short_fmt">%1$sK</string>
     <string name="hallmark_sample_purity_code">22K916</string>
     <string name="hallmark_sample_huid_code">AB12CD</string>
     <string name="hallmark_bis_label">BIS</string>
@@ -790,7 +790,7 @@
     <string name="alerts_gold_24k_label">Gold 24K</string>
     <string name="alerts_target_fmt">%1$s %2$s %3$s</string>
     <string name="alerts_diff_pct_fmt">%1$s %2$s · %3$s</string>
-    <string name="deal_rank_fmt">%1$d.</string>
+    <string name="deal_rank_fmt">%1$s.</string>
     <string name="deal_extra_fmt">+%1$s</string>
     <string name="planner_chip_summary_fmt">%1$s • %2$s</string>
     <string name="planner_making_charges_fmt">Making Charges (%1$s)</string>
@@ -798,7 +798,7 @@
     <string name="planner_coin_label_silver">Silver Coin</string>
     <string name="planner_combo_summary_fmt">%1$s = %2$s Total</string>
     <string name="planner_coin_count_item_fmt">%1$s %2$s</string>
-    <string name="planner_coin_times_fmt">%1$d×</string>
+    <string name="planner_coin_times_fmt">%1$s×</string>
     <string name="planner_upgrade_coin_meta_fmt">%1$s • %2$s</string>
     <string name="planner_incl_tax_fmt">Incl. %1$s %2$s</string>
     <string name="planner_excl_tax_fmt">Excl. %1$s</string>
@@ -867,9 +867,9 @@
     <string name="share_budget_coin_fmt">As 24K Coin (no making, incl. %1$s): %2$s</string>
     <string name="share_budget_footer">Based on current rate • Final weight depends on purchase-day rate</string>
     <string name="error_invalid_firestore_doc">Invalid Firestore document structure</string>
-    <string name="error_firebase_http_fmt">Server error: HTTP %1$d</string>
+    <string name="error_firebase_http_fmt">Server error: HTTP %1$s</string>
     <string name="error_no_data_currency_fmt">No live rate data found for %1$s</string>
-    <string name="error_ota_http_fmt">Download failed: HTTP %1$d</string>
+    <string name="error_ota_http_fmt">Download failed: HTTP %1$s</string>
     <string name="error_ota_empty_body">Empty response from update server</string>
     <string name="error_ota_unknown">Unknown download error</string>
     <string name="error_ota_no_url">No update package available. Please update via Play Store.</string>
@@ -886,33 +886,33 @@
     <string name="tts_speed_normal_label">1.0x</string>
     <string name="tts_speed_fast_label">1.15x</string>
     <plurals name="emi_tenure_months_plurals">
-        <item quantity="one">%1$d month</item>
-        <item quantity="other">%1$d months</item>
+        <item quantity="one">%1$s month</item>
+        <item quantity="other">%1$s months</item>
     </plurals>
     <plurals name="shagun_items_count_plurals">
-        <item quantity="one">%1$d item</item>
-        <item quantity="other">%1$d items</item>
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
     </plurals>
     <plurals name="shagun_checklist_header_plurals">
-        <item quantity="one">Shopping Checklist (%1$d Item)</item>
-        <item quantity="other">Shopping Checklist (%1$d Items)</item>
+        <item quantity="one">Shopping Checklist (%1$s Item)</item>
+        <item quantity="other">Shopping Checklist (%1$s Items)</item>
     </plurals>
     <plurals name="coins_count_plurals">
-        <item quantity="one">%1$d coin</item>
-        <item quantity="other">%1$d coins</item>
+        <item quantity="one">%1$s coin</item>
+        <item quantity="other">%1$s coins</item>
     </plurals>
     <plurals name="deal_shop_count_plurals">
-        <item quantity="one">%1$d shop compared</item>
-        <item quantity="other">%1$d shops compared</item>
+        <item quantity="one">%1$s shop compared</item>
+        <item quantity="other">%1$s shops compared</item>
     </plurals>
     <plurals name="trend_days_count_plurals">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
     </plurals>
     <string name="metal_gold_24k_short">Gold (24K)</string>
     <string name="error_network_fetch_rates">Unable to refresh live rates. Showing last saved prices.</string>
     <string name="ota_error_no_url">No download URL configured. Please update via the Play Store.</string>
-    <string name="ota_error_http_fmt">Download failed (HTTP %1$d)</string>
+    <string name="ota_error_http_fmt">Download failed (HTTP %1$s)</string>
     <string name="ota_error_empty_body">Empty response received from update server.</string>
     <string name="ota_error_unknown">Unable to complete update download.</string>
     <string name="currency_sheet_title">Select Display Currency</string>
@@ -977,7 +977,7 @@
     <string name="feedback_submit_btn">Submit Feedback</string>
     <string name="feedback_submit_success">Thank you! Your feedback has been submitted.</string>
     <string name="feedback_submit_error_fmt">Could not send feedback: %1$s</string>
-    <string name="feedback_char_count_fmt">%1$d/1000</string>
+    <string name="feedback_char_count_fmt">%1$s/1000</string>
     <string name="tools_section_calculators">CALCULATORS</string>
     <string name="tools_section_plan_compare">PLAN &amp; COMPARE</string>
     <string name="tools_section_verify_learn">VERIFY &amp; LEARN</string>
@@ -1010,7 +1010,7 @@
     <string name="deal_joint_winner_singular">JOINT WINNER</string>
     <string name="deal_lowest_bill_tie_title">LOWEST BILL TIE</string>
     <string name="deal_identical_both_shops">Both shops offer identical deals.</string>
-    <string name="deal_identical_n_shops_fmt">All %1$d shops offer identical deals.</string>
+    <string name="deal_identical_n_shops_fmt">All %1$s shops offer identical deals.</string>
     <string name="deal_tied_lowest_effective_fmt">Tied lowest effective rate across %1$s</string>
     <string name="deal_tied_lowest_effective_vs_fmt">Tied lowest effective rate across %1$s (%2$s/g lower than %3$s)</string>
     <string name="deal_lowest_tie_best_diff_fmt">Lowest bill is tied at %1$s, but %2$s provides the best actual %3$s value per rupee spent.</string>
@@ -1020,9 +1020,9 @@
     <string name="deal_same_budget_all_tied_fmt">Tied at the same budget — %1$s yield identical pure %2$s equivalent (%3$s g).</string>
     <string name="deal_best_value_tagline">Best value for your money.</string>
     <string name="deal_effective_pure_price_label">Effective pure %1$s price (999 equiv.)</string>
-    <string name="deal_purity_weight_row_fmt">%1$s (%2$d) • Net %3$s g (%4$s g pure)</string>
+    <string name="deal_purity_weight_row_fmt">%1$s (%2$s) • Net %3$s g (%4$s g pure)</string>
     <string name="deal_final_payable_label">Final payable amount</string>
-    <string name="deal_why_wins_fmt">Lowest effective cost per pure gram after accounting for %1$d fineness, %2$s g net weight, making, other charges, and GST.</string>
+    <string name="deal_why_wins_fmt">Lowest effective cost per pure gram after accounting for %1$s fineness, %2$s g net weight, making, other charges, and GST.</string>
     <string name="deal_winner_value_advantage_fmt">%1$s offers approximately %2$s%% better value than %3$s (%4$s/g lower pure rate).</string>
     <string name="deal_winner_value_tie_fmt">%1$s and %2$s offer virtually identical pure metal value (%3$s/g difference).</string>
     <string name="deal_winner_pill">WINNER</string>
@@ -1090,8 +1090,8 @@
     <string name="pvd_vault_fee_pct_label">Annual Vault Fee (%)</string>
     <string name="pvd_vault_fee_hint">After free storage</string>
     <string name="pvd_holding_period_label">Holding Period</string>
-    <string name="pvd_year_single_fmt">%1$d Yr</string>
-    <string name="pvd_year_plural_fmt">%1$d Yrs</string>
+    <string name="pvd_year_single_fmt">%1$s Yr</string>
+    <string name="pvd_year_plural_fmt">%1$s Yrs</string>
     <string name="pvd_expected_return_label">Expected Annual Gold Return (% p.a.)</string>
     <string name="pvd_gst_label_fmt">Includes %1$s (%2$s%%) on both purchases</string>
     <string name="pvd_verdict_badge">SMART VERDICT</string>
@@ -1118,7 +1118,7 @@
     <string name="pvd_row_upfront_making">Upfront Making Charge</string>
     <string name="pvd_row_upfront_spread">Upfront Spread Cost</string>
     <string name="pvd_row_total_cash_paid">Total Cash Paid</string>
-    <string name="pvd_row_locker_fee_total">Locker Fee (%1$d Yrs)</string>
+    <string name="pvd_row_locker_fee_total">Locker Fee (%1$s Yrs)</string>
     <string name="pvd_row_projected_exit">Projected Exit Value</string>
     <string name="pvd_row_resale_deduction">Resale Deduction (%1$s%%)</string>
     <string name="pvd_row_vault_fee_total">Vault Fee (%1$s%%/yr)</string>
@@ -1140,7 +1140,7 @@
     <string name="pvd_insight_digital_more_both_fmt">Digital gives %1$s g more gold and %2$s more at exit.</string>
     <string name="pvd_insight_physical_more_both_fmt">Physical gives %1$s g more gold and %2$s more at exit.</string>
     <string name="pvd_insight_digital_upfront_physical_exit_fmt">Digital gives %1$s g more gold upfront, while Physical nets %2$s more at exit.</string>
-    <string name="pvd_row_vault_fees_fmt">Vault Fees (%1$d Yrs)</string>
+    <string name="pvd_row_vault_fees_fmt">Vault Fees (%1$s Yrs)</string>
     <string name="pvd_row_locker_fees_label">Locker Fee</string>
     <string name="pvd_disclaimer_note">100% offline estimate. Excludes capital gains tax, bank locker GST, or jeweller buyback policies which vary by seller.</string>
 
@@ -1164,7 +1164,7 @@
     <string name="goals_status_on_track">On track</string>
     <string name="goals_status_off_track">Off track</string>
     <string name="goals_status_off_track_one_month">Off track · 1 month late</string>
-    <string name="goals_status_off_track_months_fmt">Off track · %1$d months late</string>
+    <string name="goals_status_off_track_months_fmt">Off track · %1$s months late</string>
     <string name="goals_status_off_track_far">Off track · &gt; 50 yrs</string>
     <string name="goals_status_short_fmt">Short by ~%1$s g</string>
     <string name="goals_target_reached_by_fmt">Target reached by %1$s</string>
@@ -1248,9 +1248,9 @@
     <string name="sizer_mode_bangle">Bangle</string>
     <string name="sizer_bangle_instructions">Match the top and bottom of the inner edge, since the sides may go off-screen.</string>
     <string name="sizer_approx_label">All sizes approx.</string>
-    <string name="sizer_ring_indian_fmt">IN %1$d (approx.)</string>
+    <string name="sizer_ring_indian_fmt">IN %1$s (approx.)</string>
     <string name="sizer_ring_us_fmt">US %1$s (approx.)</string>
-    <string name="sizer_ring_iso_fmt">ISO %1$d (approx.)</string>
+    <string name="sizer_ring_iso_fmt">ISO %1$s (approx.)</string>
     <string name="sizer_diameter_circum_fmt">Diameter: %1$s mm · Circumference: %2$s mm (approx.)</string>
     <string name="sizer_bangle_size_fmt">Size %1$s (approx.)</string>
     <string name="sizer_bangle_diameter_fmt">Inner diameter: %1$s mm · Approx. %2$s in</string>

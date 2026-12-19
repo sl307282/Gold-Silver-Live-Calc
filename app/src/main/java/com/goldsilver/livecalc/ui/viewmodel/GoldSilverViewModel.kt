@@ -1433,7 +1433,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
                     if (!silent && context != null) {
                         android.widget.Toast.makeText(
                             context,
-                            context.getString(R.string.latest_version_toast, currentName, currentCode, latestCode),
+                            context.getString(R.string.latest_version_toast, currentName, currentCode.toString(), latestCode.toString()),
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                     }
@@ -1476,7 +1476,7 @@ class GoldSilverViewModel(application: Application) : AndroidViewModel(applicati
                 is OtaResult.Error -> {
                     val activeLocalized = LocalizedContextProvider.createLocalizedContext(app, userPrefs.value.languageTag)
                     _otaError.value = when (result.code) {
-                        OtaErrorCode.HTTP_ERROR -> activeLocalized.getString(R.string.ota_error_http_fmt, result.httpCode ?: 0)
+                        OtaErrorCode.HTTP_ERROR -> activeLocalized.getString(R.string.ota_error_http_fmt, (result.httpCode ?: 0).toString())
                         OtaErrorCode.EMPTY_BODY -> activeLocalized.getString(R.string.ota_error_empty_body)
                         OtaErrorCode.NETWORK_OR_UNKNOWN -> result.detail?.takeIf { it.isNotBlank() }
                             ?: activeLocalized.getString(R.string.ota_error_unknown)

@@ -191,7 +191,7 @@ class LocaleFormatters private constructor(
         decimals: Int = 2
     ): String {
         val price = formatCurrency(amount, decimals, isolateRtl = false)
-        return isolateLtrIfRtl("$price / $unitLabel")
+        return withUnit(price, " / $unitLabel")
     }
 
     fun formatWeight(
@@ -201,7 +201,7 @@ class LocaleFormatters private constructor(
         maxDecimals: Int = 2
     ): String {
         val num = formatNumber(value, minDecimals, maxDecimals, isolateRtl = false)
-        return isolateLtrIfRtl("$num $unitLabel")
+        return withUnit(num, " $unitLabel")
     }
 
     fun formatWeight(
@@ -223,7 +223,8 @@ class LocaleFormatters private constructor(
         zoneId: ZoneId = ZoneId.systemDefault()
     ): String {
         val zoned = Instant.ofEpochMilli(epochMillis).atZone(zoneId)
-        return isolateLtrIfRtl(mediumDateTimeFormatter.format(zoned))
+        // Arabic dates embed right-to-left marks that scramble day/month/year inside the LTR isolate.
+        return isolateLtrIfRtl(mediumDateTimeFormatter.format(zoned).replace(RLM, ""))
     }
 
     fun formatDateMedium(
@@ -231,7 +232,6 @@ class LocaleFormatters private constructor(
         zoneId: ZoneId = ZoneId.systemDefault()
     ): String {
         val zoned = Instant.ofEpochMilli(epochMillis).atZone(zoneId)
-        // Arabic dates embed right-to-left marks that scramble day/month/year inside the LTR isolate.
         return isolateLtrIfRtl(mediumDateFormatter.format(zoned).replace(RLM, ""))
     }
 
@@ -249,6 +249,15 @@ class LocaleFormatters private constructor(
     ): String {
         val zoned = Instant.ofEpochMilli(epochMillis).atZone(zoneId)
         return isolateLtrIfRtl(shortTimeFormatter.format(zoned))
+    }
+
+    /**
+     * Adds a unit such as " جم" or " / g" after a number. An Arabic unit has to follow the number in
+     * reading order, so the pair is right to left and only the number inside it is left to right.
+     */
+    fun withUnit(number: String, unitSuffix: String): String {
+        val isArabicUnit = unitSuffix.any { Character.getDirectionality(it) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC }
+        return if (isRtl && isArabicUnit) "$RLI$LRI$number$PDI$unitSuffix$PDI" else isolateLtrIfRtl("$number$unitSuffix")
     }
 
     fun isolateLtrIfRtl(text: String): String {
@@ -316,6 +325,7 @@ class LocaleFormatters private constructor(
         const val FORCE_LATIN_DIGITS: Boolean = true
 
         private const val LRI = "\u2066"
+        private const val RLI = "\u2067"
         private const val PDI = "\u2069"
         private const val RLM = "\u200F"
 

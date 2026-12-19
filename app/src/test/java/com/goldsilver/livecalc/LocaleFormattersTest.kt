@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.math.BigDecimal
 import java.time.ZoneId
 import java.util.Calendar
@@ -70,5 +71,30 @@ class LocaleFormattersTest {
         val millis = java.time.LocalDate.of(2026, 12, 15).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
         val date = LocaleFormatters.forTagAndCurrency("ar", "INR").formatDateMedium(millis, java.time.ZoneOffset.UTC)
         assertEquals("\u206615/12/2026\u2069", date)
+        val dateTime = LocaleFormatters.forTagAndCurrency("ar", "INR").formatDateTimeMedium(millis, java.time.ZoneOffset.UTC)
+        assertTrue(dateTime, dateTime.startsWith("\u206615/12/2026"))
+    }
+
+    @Test
+    fun arabicUnit_followsTheNumberInReadingOrder() {
+        val arabic = LocaleFormatters.forTagAndCurrency("ar", "INR")
+        assertEquals("\u2067\u206615.97\u2069 جم\u2069", arabic.formatWeight(15.97, "جم"))
+        assertEquals("\u2067\u2066₹11,593\u2069 / جم\u2069", arabic.formatRatePerUnit(BigDecimal("11593"), "جم", 0))
+        assertEquals("\u206615.97 oz\u2069", arabic.formatWeight(15.97, "oz"))
+        assertEquals("15.97 g", LocaleFormatters.forTagAndCurrency("en", "INR").formatWeight(15.97, "g"))
+    }
+
+    /** "%d" prints the language's own digits (२, ২), so counts must use "%s". */
+    @Test
+    fun strings_neverFormatNumbersWithLocaleDigits() {
+        val localeDigits = Regex("%(\\d+\\$)?[-,.0-9]*[df]|[०-९০-৯੦-੯૦-૯٠-٩]")
+        val files = File("src/main/res").listFiles { dir -> dir.name.startsWith("values") }.orEmpty()
+            .map { File(it, "strings.xml") }
+            .filter { it.exists() }
+        assertEquals(7, files.size)
+        files.forEach { file ->
+            val bad = file.readLines().filter { "formatted=\"false\"" !in it && localeDigits.containsMatchIn(it.replace("%%", "")) }
+            assertEquals("Locale digits in ${file.path}", emptyList<String>(), bad)
+        }
     }
 }

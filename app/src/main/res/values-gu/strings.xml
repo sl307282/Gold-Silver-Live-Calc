@@ -96,7 +96,7 @@
     <string name="range_near_low">તળિયાની નજીક</string>
     <string name="range_mid">મધ્ય રેન્જ</string>
     <string name="range_near_high">ટોચની નજીક</string>
-    <string name="range_content_desc">હાલનો ભાવ %2$s ના નીચા %3$s અને ઉચ્ચ %4$s વચ્ચે %1$d%% પર છે</string>
+    <string name="range_content_desc">હાલનો ભાવ %2$s ના નીચા %3$s અને ઉચ્ચ %4$s વચ્ચે %1$s%% પર છે</string>
     <string name="gold_calculator">ગોલ્ડ કેલ્ક્યુલેટર</string>
     <string name="silver_calculator">સિલ્વર કેલ્ક્યુલેટર</string>
     <string name="weight_label">વજન</string>
@@ -215,7 +215,7 @@
     <string name="target_price_format">લક્ષ્ય ભાવ (%1$s/ગ્રામ)</string>
     <string name="enter_target_price">પ્રતિ ગ્રામ લક્ષ્ય ભાવ લખો</string>
     <string name="btn_set_alert">એલર્ટ સેટ કરો</string>
-    <string name="active_alerts_count">સક્રિય એલર્ટ (%1$d)</string>
+    <string name="active_alerts_count">સક્રિય એલર્ટ (%1$s)</string>
     <string name="no_active_alerts">હજી કોઈ એલર્ટ નથી. અમે બેકગ્રાઉન્ડમાં ભાવ પર નજર રાખીશું અને લક્ષ્ય પૂરું થતાં જાણ કરીશું.</string>
     <string name="alert_duplicate_toast">લક્ષ્ય ભાવ પહેલેથી સેટ છે</string>
     <string name="alert_duplicate_title">લક્ષ્ય ભાવ પહેલેથી સેટ છે</string>
@@ -267,7 +267,7 @@
     <string name="check_for_updates">અપડેટ્સ તપાસો</string>
     <string name="check_for_updates_cd">અપડેટ્સ તપાસો</string>
     <string name="notifications_cd">સૂચનાઓ</string>
-    <string name="latest_version_toast">તમે નવીનતમ વર્ઝન પર છો (v%1$s • Build %2$d / Server %3$d)</string>
+    <string name="latest_version_toast">તમે નવીનતમ વર્ઝન પર છો (v%1$s • Build %2$s / Server %3$s)</string>
     <string name="update_check_error_toast">અપડેટ્સ તપાસી શકાયા નથી: %1$s</string>
     <string name="update_check_unknown_error">અજ્ઞાત ભૂલ</string>
     <string name="update_available">નવું અપડેટ ઉપલબ્ધ છે</string>
@@ -375,7 +375,7 @@
     <string name="planner_coin_combo_title">બજેટમાં શ્રેષ્ઠ સિક્કાનું સંયોજન</string>
     <string name="planner_total_coin_cost">સિક્કાની કુલ કિંમત</string>
     <string name="planner_remaining_cash">બાકી રહેલી રોકડ</string>
-    <string name="planner_alt_split_fmt">વૈકલ્પિક વિભાજન: %1$d × %2$s સિક્કા = %3$s (%4$s)</string>
+    <string name="planner_alt_split_fmt">વૈકલ્પિક વિભાજન: %1$s × %2$s સિક્કા = %3$s (%4$s)</string>
     <string name="planner_below_smallest_coin_fmt">તમારા હાલના બજેટમાં %1$s ખરીદી શકાય છે, જે સૌથી નાના સ્ટાન્ડર્ડ %2$s સિક્કાથી ઓછું છે.</string>
     <string name="planner_upgrade_title">આગળના અપગ્રેડ સિક્કાના સૂચનો</string>
     <string name="planner_upgrade_add_fmt">એક %2$s સિક્કો ખરીદવા %1$s વધુ ઉમેરો</string>
@@ -391,7 +391,7 @@
     <string name="planner_total_budget_used">કુલ ચૂકવવાપાત્ર</string>
     <string name="title_best_deal_finder">શ્રેષ્ઠ સોદો શોધક</string>
     <string name="subtitle_best_deal_finder">ઝવેરીના ભાવની તુલના કરો અને બચાવો</string>
-    <string name="deal_shop_label_fmt">દુકાન %1$d</string>
+    <string name="deal_shop_label_fmt">દુકાન %1$s</string>
     <string name="deal_cheapest_badge">સૌથી સસ્તું</string>
     <string name="deal_remove_shop_cd">દુકાન દૂર કરો</string>
     <string name="deal_shop_name_placeholder">ઝવેરી / દુકાનનું નામ (વૈકલ્પિક)</string>
@@ -504,7 +504,7 @@
     <string name="shagun_export_empty_toast">એક્સપોર્ટ કરતાં પહેલાં ઓછામાં ઓછી એક વસ્તુ ઉમેરો</string>
     <string name="tools_tab_title">ટૂલ્સ</string>
     <string name="smart_jewellery_tools_title">સ્માર્ટ જ્વેલરી ટૂલ્સ</string>
-    <string name="tools_filter_all">બધા (%1$d)</string>
+    <string name="tools_filter_all">બધા (%1$s)</string>
     <string name="tools_filter_calculators">કેલ્ક્યુલેટર</string>
     <string name="tools_filter_planners">પ્લાનર</string>
     <string name="tools_filter_guides">માર્ગદર્શિકા</string>
@@ -586,7 +586,7 @@
     <string name="loan_rbi_subtitle">RBI કોલેટરલ માર્ગદર્શિકા (અમલ 1 એપ્રિલ, 2026)</string>
     <string name="loan_max_eligible_title">મહત્તમ પાત્ર લોન રકમ</string>
     <string name="loan_assessed_value_label">મૂલ્યાંકિત ધાતુ મૂલ્ય</string>
-    <string name="loan_ltv_tier_badge">%1$d%% LTV • ટાયર %2$d</string>
+    <string name="loan_ltv_tier_badge">%1$s%% LTV • ટાયર %2$s</string>
     <string name="loan_ltv_ceiling_capped">મર્યાદા કેપ્ડ</string>
     <string name="loan_compliance_fast_track">≤ %1$s: ઝડપી પ્રોસેસિંગ, સામાન્ય રીતે આવકના પુરાવાની જરૂર નથી</string>
     <string name="loan_compliance_credit_check">&gt; %1$s: RBI નિયમ મુજબ ક્રેડિટ અને ચુકવણી ક્ષમતા તપાસ જરૂરી</string>
@@ -620,9 +620,9 @@
     <string name="loan_mode_emi">માસિક EMI</string>
     <string name="loan_mode_bullet">બુલેટ (વધુ 12 મ.)</string>
     <string name="loan_mode_bullet_short">બુલેટ</string>
-    <string name="loan_terms_summary">%1$s • %2$d મ. @ %3$s%% વાર્ષિક</string>
+    <string name="loan_terms_summary">%1$s • %2$s મ. @ %3$s%% વાર્ષિક</string>
     <string name="loan_tenure_label">લોન મુદત</string>
-    <string name="loan_tenure_value">%1$d મ.</string>
+    <string name="loan_tenure_value">%1$s મ.</string>
     <string name="loan_interest_label">વ્યાજ દર (વાર્ષિક)</string>
     <string name="loan_interest_value">%1$s%% વાર્ષિક</string>
     <string name="loan_section_breakdown">ચુકવણી વિગત</string>
@@ -654,13 +654,13 @@
     <string name="emi_down_payment_mode_amount">%1$s</string>
     <string name="emi_down_payment_mode_percent">%</string>
     <string name="emi_tenure_label">મુદત (મહિના)</string>
-    <string name="emi_tenure_months_short">%1$d મ.</string>
+    <string name="emi_tenure_months_short">%1$s મ.</string>
     <string name="emi_interest_label">વ્યાજ દર (% વાર્ષિક)</string>
     <string name="emi_no_cost_badge">No-cost EMI</string>
     <string name="emi_interest_rate_summary">%1$s%% વાર્ષિક</string>
     <string name="emi_optional_fee_toggle">વૈકલ્પિક: પ્રોસેસિંગ ફી</string>
     <string name="emi_processing_fee_label">પ્રોસેસિંગ ફી (%1$s)</string>
-    <string name="emi_hero_monthly_headline">%2$d મહિના માટે %1$s / મહિને</string>
+    <string name="emi_hero_monthly_headline">%2$s મહિના માટે %1$s / મહિને</string>
     <string name="emi_hero_no_emi_needed">EMI ની જરૂર નથી — ડાઉન પેમેન્ટથી પૂર્ણ</string>
     <string name="emi_hero_sub_cash_price">રોકડ કિંમત %1$s</string>
     <string name="emi_breakdown_title">ખર્ચની વિગત</string>
@@ -674,10 +674,10 @@
     <string name="emi_row_total_pay">તમારું કુલ ચૂકવણું</string>
     <string name="emi_extra_over_cash">રોકડ કિંમત કરતાં વધુ ખર્ચ: %1$s (%2$s)</string>
     <string name="emi_compare_tenures_title">મુદતની તુલના</string>
-    <string name="emi_compare_months_label">%1$d મહિના</string>
+    <string name="emi_compare_months_label">%1$s મહિના</string>
     <string name="emi_budget_monthly_label">માસિક બચત / બજેટ (%1$s)</string>
     <string name="emi_budget_months_label">બચત સમયગાળો</string>
-    <string name="emi_budget_months_value">%1$d મહિના</string>
+    <string name="emi_budget_months_value">%1$s મહિના</string>
     <string name="emi_budget_starting_label">શરૂઆતની / એકસાથે રકમ (%1$s, વૈકલ્પિક)</string>
     <string name="emi_budget_making_label">અંદાજિત ઘડામણ (%)</string>
     <string name="emi_budget_headline">%2$s ના દાગીના લગભગ %1$s</string>
@@ -776,7 +776,7 @@
     <string name="silver_purity_900_coin">900 (સિક્કો)</string>
     <string name="metal_purity_chip_fmt">%1$s %2$s</string>
     <string name="karat_fineness_chip_fmt">%1$s (%2$s)</string>
-    <string name="karat_short_fmt">%1$dK</string>
+    <string name="karat_short_fmt">%1$sK</string>
     <string name="hallmark_sample_purity_code">22K916</string>
     <string name="hallmark_sample_huid_code">AB12CD</string>
     <string name="hallmark_bis_label">BIS</string>
@@ -790,7 +790,7 @@
     <string name="alerts_gold_24k_label">સોનું 24K</string>
     <string name="alerts_target_fmt">%1$s %2$s %3$s</string>
     <string name="alerts_diff_pct_fmt">%1$s %2$s · %3$s</string>
-    <string name="deal_rank_fmt">%1$d.</string>
+    <string name="deal_rank_fmt">%1$s.</string>
     <string name="deal_extra_fmt">+%1$s</string>
     <string name="planner_chip_summary_fmt">%1$s • %2$s</string>
     <string name="planner_making_charges_fmt">ઘડામણ ચાર્જ (%1$s)</string>
@@ -798,7 +798,7 @@
     <string name="planner_coin_label_silver">ચાંદીનો સિક્કો</string>
     <string name="planner_combo_summary_fmt">%1$s = કુલ %2$s</string>
     <string name="planner_coin_count_item_fmt">%1$s %2$s</string>
-    <string name="planner_coin_times_fmt">%1$d×</string>
+    <string name="planner_coin_times_fmt">%1$s×</string>
     <string name="planner_upgrade_coin_meta_fmt">%1$s • %2$s</string>
     <string name="planner_incl_tax_fmt">%1$s %2$s સહિત</string>
     <string name="planner_excl_tax_fmt">%1$s વિના</string>
@@ -867,9 +867,9 @@
     <string name="share_budget_coin_fmt">24K સિક્કા તરીકે (ઘડામણ વિના, %1$s સહિત): %2$s</string>
     <string name="share_budget_footer">હાલના દર પર આધારિત • અંતિમ વજન ખરીદીના દિવસના દર પર નિર્ભર રહેશે</string>
     <string name="error_invalid_firestore_doc">અમાન્ય Firestore દસ્તાવેજ માળખું</string>
-    <string name="error_firebase_http_fmt">સર્વર ભૂલ: HTTP %1$d</string>
+    <string name="error_firebase_http_fmt">સર્વર ભૂલ: HTTP %1$s</string>
     <string name="error_no_data_currency_fmt">%1$s માટે લાઇવ ભાવ ડેટા મળ્યો નથી</string>
-    <string name="error_ota_http_fmt">ડાઉનલોડ નિષ્ફળ: HTTP %1$d</string>
+    <string name="error_ota_http_fmt">ડાઉનલોડ નિષ્ફળ: HTTP %1$s</string>
     <string name="error_ota_empty_body">અપડેટ સર્વર તરફથી ખાલી પ્રતિસાદ</string>
     <string name="error_ota_unknown">અજાણી ડાઉનલોડ ભૂલ</string>
     <string name="error_ota_no_url">કોઈ અપડેટ પેકેજ ઉપલબ્ધ નથી. કૃપા કરીને Play Store પરથી અપડેટ કરો.</string>
@@ -886,33 +886,33 @@
     <string name="tts_speed_normal_label">1.0x</string>
     <string name="tts_speed_fast_label">1.15x</string>
     <plurals name="emi_tenure_months_plurals">
-        <item quantity="one">%1$d મહિનો</item>
-        <item quantity="other">%1$d મહિના</item>
+        <item quantity="one">%1$s મહિનો</item>
+        <item quantity="other">%1$s મહિના</item>
     </plurals>
     <plurals name="shagun_items_count_plurals">
-        <item quantity="one">%1$d વસ્તુ</item>
-        <item quantity="other">%1$d વસ્તુઓ</item>
+        <item quantity="one">%1$s વસ્તુ</item>
+        <item quantity="other">%1$s વસ્તુઓ</item>
     </plurals>
     <plurals name="shagun_checklist_header_plurals">
-        <item quantity="one">ખરીદીની યાદી (%1$d વસ્તુ)</item>
-        <item quantity="other">ખરીદીની યાદી (%1$d વસ્તુઓ)</item>
+        <item quantity="one">ખરીદીની યાદી (%1$s વસ્તુ)</item>
+        <item quantity="other">ખરીદીની યાદી (%1$s વસ્તુઓ)</item>
     </plurals>
     <plurals name="coins_count_plurals">
-        <item quantity="one">%1$d સિક્કો</item>
-        <item quantity="other">%1$d સિક્કા</item>
+        <item quantity="one">%1$s સિક્કો</item>
+        <item quantity="other">%1$s સિક્કા</item>
     </plurals>
     <plurals name="deal_shop_count_plurals">
-        <item quantity="one">%1$d દુકાનની સરખામણી</item>
-        <item quantity="other">%1$d દુકાનોની સરખામણી</item>
+        <item quantity="one">%1$s દુકાનની સરખામણી</item>
+        <item quantity="other">%1$s દુકાનોની સરખામણી</item>
     </plurals>
     <plurals name="trend_days_count_plurals">
-        <item quantity="one">%1$d દિવસ</item>
-        <item quantity="other">%1$d દિવસ</item>
+        <item quantity="one">%1$s દિવસ</item>
+        <item quantity="other">%1$s દિવસ</item>
     </plurals>
     <string name="metal_gold_24k_short">સોનું (24K)</string>
     <string name="error_network_fetch_rates">લાઇવ ભાવ અપડેટ થઈ શક્યા નથી. છેલ્લા સાચવેલા ભાવ બતાવે છે.</string>
     <string name="ota_error_no_url">કોઈ ડાઉનલોડ URL ઉપલબ્ધ નથી. કૃપા કરીને Play Store થી અપડેટ કરો.</string>
-    <string name="ota_error_http_fmt">ડાઉનલોડ નિષ્ફળ (HTTP %1$d)</string>
+    <string name="ota_error_http_fmt">ડાઉનલોડ નિષ્ફળ (HTTP %1$s)</string>
     <string name="ota_error_empty_body">અપડેટ સર્વર તરફથી ખાલી પ્રતિસાદ મળ્યો.</string>
     <string name="ota_error_unknown">અપડેટ ડાઉનલોડ પૂર્ણ થઈ શક્યું નથી.</string>
     <string name="currency_sheet_title">ડિસ્પ્લે ચલણ પસંદ કરો</string>
@@ -977,7 +977,7 @@
     <string name="feedback_submit_btn">પ્રતિસાદ સબમિટ કરો</string>
     <string name="feedback_submit_success">આભાર! તમારો પ્રતિસાદ સબમિટ થઈ ગયો છે.</string>
     <string name="feedback_submit_error_fmt">પ્રતિસાદ મોકલી શકાયો નહીં: %1$s</string>
-    <string name="feedback_char_count_fmt">%1$d/1000</string>
+    <string name="feedback_char_count_fmt">%1$s/1000</string>
     <string name="tools_section_calculators">કેલ્ક્યુલેટર</string>
     <string name="tools_section_plan_compare">પ્લાન અને સરખામણી</string>
     <string name="tools_section_verify_learn">ચકાસો અને શીખો</string>
@@ -1010,7 +1010,7 @@
     <string name="deal_joint_winner_singular">સંયુક્ત વિજેતા</string>
     <string name="deal_lowest_bill_tie_title">સૌથી ઓછું બિલ ટાઈ</string>
     <string name="deal_identical_both_shops">બંને દુકાનો સમાન ડીલ આપે છે.</string>
-    <string name="deal_identical_n_shops_fmt">બધી %1$d દુકાનો સમાન ડીલ આપે છે.</string>
+    <string name="deal_identical_n_shops_fmt">બધી %1$s દુકાનો સમાન ડીલ આપે છે.</string>
     <string name="deal_tied_lowest_effective_fmt">%1$s વચ્ચે સૌથી ઓછો અસરકારક દર સમાન છે</string>
     <string name="deal_tied_lowest_effective_vs_fmt">%1$s વચ્ચે સૌથી ઓછો અસરકારક દર સમાન (%3$s કરતાં %2$s/ગ્રામ ઓછો)</string>
     <string name="deal_lowest_tie_best_diff_fmt">%1$s પર સૌથી ઓછું બિલ સમાન છે, પરંતુ %2$s દરેક રૂપિયા સામે શ્રેષ્ઠ વાસ્તવિક %3$s મૂલ્ય આપે છે.</string>
@@ -1020,9 +1020,9 @@
     <string name="deal_same_budget_all_tied_fmt">સમાન બજેટ પર ટાઈ — %1$s સમાન શુદ્ધ %2$s જથ્થો (%3$s g) આપે છે.</string>
     <string name="deal_best_value_tagline">તમારા પૈસાનું શ્રેષ્ઠ મૂલ્ય.</string>
     <string name="deal_effective_pure_price_label">અસરકારક શુદ્ધ %1$s ભાવ (999 સમકક્ષ)</string>
-    <string name="deal_purity_weight_row_fmt">%1$s (%2$d) • ચોખ્ખું %3$s g (%4$s g શુદ્ધ)</string>
+    <string name="deal_purity_weight_row_fmt">%1$s (%2$s) • ચોખ્ખું %3$s g (%4$s g શુદ્ધ)</string>
     <string name="deal_final_payable_label">અંતિમ ચૂકવવાપાત્ર રકમ</string>
-    <string name="deal_why_wins_fmt">%1$d ફાઈનનેસ, %2$s g ચોખ્ખું વજન, મેકિંગ, અન્ય ચાર્જ અને GST પછી પ્રતિ શુદ્ધ ગ્રામ સૌથી ઓછી કિંમત.</string>
+    <string name="deal_why_wins_fmt">%1$s ફાઈનનેસ, %2$s g ચોખ્ખું વજન, મેકિંગ, અન્ય ચાર્જ અને GST પછી પ્રતિ શુદ્ધ ગ્રામ સૌથી ઓછી કિંમત.</string>
     <string name="deal_winner_value_advantage_fmt">%1$s એ %3$s કરતાં લગભગ %2$s%% વધુ સારું મૂલ્ય આપે છે (%4$s/g ઓછો શુદ્ધ દર).</string>
     <string name="deal_winner_value_tie_fmt">%1$s અને %2$s લગભગ સમાન શુદ્ધ ધાતુ મૂલ્ય આપે છે (%3$s/g તફાવત).</string>
     <string name="deal_winner_pill">વિજેતા</string>
@@ -1090,8 +1090,8 @@
     <string name="pvd_vault_fee_pct_label">વાર્ષિક વૉલ્ટ ફી (%)</string>
     <string name="pvd_vault_fee_hint">ફ્રી સમયગાળા પછી</string>
     <string name="pvd_holding_period_label">હોલ્ડિંગ સમયગાળો</string>
-    <string name="pvd_year_single_fmt">%1$d વર્ષ</string>
-    <string name="pvd_year_plural_fmt">%1$d વર્ષ</string>
+    <string name="pvd_year_single_fmt">%1$s વર્ષ</string>
+    <string name="pvd_year_plural_fmt">%1$s વર્ષ</string>
     <string name="pvd_expected_return_label">અપેક્ષિત વાર્ષિક વળતર (% વાર્ષિક)</string>
     <string name="pvd_gst_label_fmt">બંને ખરીદી પર %1$s (%2$s%%) સામેલ છે</string>
     <string name="pvd_verdict_badge">સ્માર્ટ નિર્ણય</string>
@@ -1118,7 +1118,7 @@
     <string name="pvd_row_upfront_making">શરૂઆતનો મેકિંગ ચાર્જ</string>
     <string name="pvd_row_upfront_spread">શરૂઆતનો સ્પ્રેડ ખર્ચ</string>
     <string name="pvd_row_total_cash_paid">કુલ ચૂકવેલ રકમ</string>
-    <string name="pvd_row_locker_fee_total">લોકર ફી (%1$d વર્ષ)</string>
+    <string name="pvd_row_locker_fee_total">લોકર ફી (%1$s વર્ષ)</string>
     <string name="pvd_row_projected_exit">અંદાજિત એક્ઝિટ મૂલ્ય</string>
     <string name="pvd_row_resale_deduction">રીસેલ કપાત (%1$s%%)</string>
     <string name="pvd_row_vault_fee_total">વૉલ્ટ ફી (%1$s%%/વર્ષ)</string>
@@ -1140,7 +1140,7 @@
     <string name="pvd_insight_digital_more_both_fmt">ડિજિટલમાં %1$s g વધુ સોનું અને એક્ઝિટ પર %2$s વધુ મળે છે.</string>
     <string name="pvd_insight_physical_more_both_fmt">ફિઝિકલમાં %1$s g વધુ સોનું અને એક્ઝિટ પર %2$s વધુ મળે છે.</string>
     <string name="pvd_insight_digital_upfront_physical_exit_fmt">ડિજિટલમાં શરૂઆતમાં %1$s g વધુ સોનું, પણ એક્ઝિટ પર ફિઝિકલ %2$s આગળ છે.</string>
-    <string name="pvd_row_vault_fees_fmt">વૉલ્ટ ફી (%1$d વર્ષ)</string>
+    <string name="pvd_row_vault_fees_fmt">વૉલ્ટ ફી (%1$s વર્ષ)</string>
     <string name="pvd_row_locker_fees_label">લોકર ફી</string>
     <string name="pvd_disclaimer_note">100% ઑફલાઇન અંદાજ. આમાં કેપિટલ ગેઇન્સ ટેક્સ, બેંક લોકર GST અથવા જ્વેલર્સની બાયબેક નીતિઓ સામેલ નથી.</string>
 
@@ -1163,7 +1163,7 @@
     <string name="goals_status_on_track">ટ્રૅક પર</string>
     <string name="goals_status_off_track">પાછળ છો</string>
     <string name="goals_status_off_track_one_month">પાછળ · 1 મહિનો મોડું</string>
-    <string name="goals_status_off_track_months_fmt">પાછળ · %1$d મહિના મોડું</string>
+    <string name="goals_status_off_track_months_fmt">પાછળ · %1$s મહિના મોડું</string>
     <string name="goals_status_off_track_far">પાછળ · &gt; 50 વર્ષ</string>
     <string name="goals_status_short_fmt">~%1$s g ઓછું</string>
     <string name="goals_target_reached_by_fmt">%1$s સુધી લક્ષ્ય પ્રાપ્ત</string>
@@ -1247,9 +1247,9 @@
     <string name="sizer_mode_bangle">બંગડી</string>
     <string name="sizer_bangle_instructions">અંદરની કિનારીનો ઉપર અને નીચેનો ભાગ મેળવો, બાજુઓ સ્ક્રીન બહાર જઈ શકે છે.</string>
     <string name="sizer_approx_label">બધા માપ અંદાજિત છે.</string>
-    <string name="sizer_ring_indian_fmt">IN %1$d (અંદાજિત)</string>
+    <string name="sizer_ring_indian_fmt">IN %1$s (અંદાજિત)</string>
     <string name="sizer_ring_us_fmt">US %1$s (અંદાજિત)</string>
-    <string name="sizer_ring_iso_fmt">ISO %1$d (અંદાજિત)</string>
+    <string name="sizer_ring_iso_fmt">ISO %1$s (અંદાજિત)</string>
     <string name="sizer_diameter_circum_fmt">વ્યાસ: %1$s mm · પરિઘ: %2$s mm (અંદાજિત)</string>
     <string name="sizer_bangle_size_fmt">સાઇઝ %1$s (અંદાજિત)</string>
     <string name="sizer_bangle_diameter_fmt">અંદરનો વ્યાસ: %1$s mm · આશરે %2$s ઇંચ</string>

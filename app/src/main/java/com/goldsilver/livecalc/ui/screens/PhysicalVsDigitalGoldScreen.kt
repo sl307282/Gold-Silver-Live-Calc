@@ -1947,9 +1947,9 @@ private fun buildShareCaption(
 ): String {
     if (!result.isValid) return PLAY_STORE_URL
     val durationText = if (result.holdingPeriodYears == 1) {
-        context.getString(R.string.pvd_year_single_fmt, result.holdingPeriodYears)
+        context.getString(R.string.pvd_year_single_fmt, result.holdingPeriodYears.toString())
     } else {
-        context.getString(R.string.pvd_year_plural_fmt, result.holdingPeriodYears)
+        context.getString(R.string.pvd_year_plural_fmt, result.holdingPeriodYears.toString())
     }
     val winnerLabel = when (result.exitWinner) {
         ComparisonWinner.DIGITAL -> context.getString(R.string.pvd_verdict_digital_label)

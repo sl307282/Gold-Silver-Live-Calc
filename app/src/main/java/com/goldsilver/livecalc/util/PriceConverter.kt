@@ -19,7 +19,7 @@ object PriceConverter {
         perGramSuffix: String = "/g"
     ): String {
         val formattedCurrency = formatters.formatCurrency(amount, decimals = 2, isolateRtl = false)
-        return if (perGram) formatters.isolateLtrIfRtl("$formattedCurrency $perGramSuffix") else formatters.isolateLtrIfRtl(formattedCurrency)
+        return if (perGram) formatters.withUnit(formattedCurrency, " $perGramSuffix") else formatters.isolateLtrIfRtl(formattedCurrency)
     }
 
     fun format(amount: Double, currency: String, perGram: Boolean = true): String {

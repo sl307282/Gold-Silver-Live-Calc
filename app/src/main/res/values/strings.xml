@@ -1227,12 +1227,12 @@
     <string name="goals_step_minus_1m">−1m</string>
     <string name="goals_step_plus_1m">+1m</string>
     <string name="goals_step_plus_1y">+1y</string>
-    <string name="goals_editor_monthly_label">Planned monthly savings (₹)</string>
+    <string name="goals_editor_monthly_label">Planned monthly savings (%1$s)</string>
     <string name="goals_editor_base_hint_fmt">Base scenario: you need about %1$s/mo</string>
     <string name="goals_add_dialog_title">Add Savings</string>
-    <string name="goals_add_mode_money">Money saved (₹)</string>
+    <string name="goals_add_mode_money">Money saved (%1$s)</string>
     <string name="goals_add_mode_gold">Gold I own (g)</string>
-    <string name="goals_add_amount_label">Amount saved (₹)</string>
+    <string name="goals_add_amount_label">Amount saved (%1$s)</string>
     <string name="goals_add_grams_label">Gold weight added (g)</string>
     <string name="goals_add_preview_money_fmt">= %1$s at live %2$s rate (%3$s)</string>
     <string name="goals_add_preview_gold_fmt">Worth %1$s today (%2$s)</string>

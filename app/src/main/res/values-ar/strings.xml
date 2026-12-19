@@ -1250,12 +1250,12 @@
     <string name="goals_step_minus_1m">−1m</string>
     <string name="goals_step_plus_1m">+1m</string>
     <string name="goals_step_plus_1y">+1y</string>
-    <string name="goals_editor_monthly_label">الادخار الشهري المخطط (₹)</string>
+    <string name="goals_editor_monthly_label">الادخار الشهري المخطط (%1$s)</string>
     <string name="goals_editor_base_hint_fmt">السيناريو الأساسي: تحتاج نحو %1$s/شهر</string>
     <string name="goals_add_dialog_title">إضافة مدخرات</string>
-    <string name="goals_add_mode_money">مبلغ مدخر (₹)</string>
+    <string name="goals_add_mode_money">مبلغ مدخر (%1$s)</string>
     <string name="goals_add_mode_gold">ذهب أملكه (جم)</string>
-    <string name="goals_add_amount_label">المبلغ المدخر (₹)</string>
+    <string name="goals_add_amount_label">المبلغ المدخر (%1$s)</string>
     <string name="goals_add_grams_label">وزن الذهب المضاف (جم)</string>
     <string name="goals_add_preview_money_fmt">= %1$s بسعر %2$s المباشر (%3$s)</string>
     <string name="goals_add_preview_gold_fmt">القيمة اليوم %1$s (%2$s)</string>

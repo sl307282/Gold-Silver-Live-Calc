@@ -7,7 +7,7 @@ Android app (Kotlin, Jetpack Compose, single activity) showing gold/silver rates
 ## Project rules
 
 - Kotlin + Jetpack Compose; follow the existing architecture and package structure.
-- Use the shared formatters in `goals/GoalFormatters.kt`: ₹ with Indian digit grouping (₹1,31,600), grams to 2 decimals. They always output ₹ and English dates, so for amounts shown in the user's selected currency (AED/USD) use `LocaleFormatters` (see Localization).
+- Use the shared formatters in `goals/GoalFormatters.kt`: ₹ with Indian digit grouping (₹1,31,600), grams to 2 decimals. Its money functions take the amount's currency code and use `LocaleFormatters` for AED/USD; its dates are always English, so use `LocaleFormatters` outside Gold Goals (see Localization).
 - Colours: gold = actions/selected, green = on track/positive, amber = behind/warning, red = delete only.
 - Always write a Room migration when changing entities; never lose user data.
 - Before saying a task is done, run `./gradlew testDebugUnitTest` and `./gradlew assembleDebug` and fix any failures.
@@ -48,7 +48,7 @@ Things to know:
 - The duty factors exist in both `syncRatesRealtime.js` and `PriceRepository`; change them together. The sync script's field names must match the serialized `RateEntity`.
 - All stored rates are per gram. `CurrencyConverter` is a global in-memory cache updated through `registerRate`.
 - The backend syncs 5 currencies, but the app displays only INR, AED and USD. Pass currency codes through `CurrencyFormatter.normalizeDisplayCurrency` (unknown codes become INR).
-- `RateUpdateWorker` (WorkManager, scheduled by `BootReceiver`) only fetches when notifications are enabled and an active price alert exists. Alerts keep their own `currencyCode` and are evaluated in it.
+- `RateUpdateWorker` (WorkManager, scheduled by `BootReceiver`) only fetches when notifications are enabled and an active price alert exists. Alerts keep their own `currencyCode` and are evaluated in it. Gold Goals plans and contributions also store theirs.
 
 ## App structure
 
@@ -58,7 +58,7 @@ Things to know:
 - **Calculation logic lives in pure Kotlin objects**, which is what the unit tests cover: `calculator/PriceCalculator` (the shared pricing engine, with `util/MetalCalculator` on top), `domain/emi`, `domain/loan` (wrapped by `util/LoanEstimatorEngine`), `sizer/SizeMath`, and the `util/*Engine.kt` files, one per tool. Core pricing uses `BigDecimal` rounded HALF_UP to 2 decimals; Room entities store `Double`.
 - Gold and Silver calculator screens are thin wrappers over `MetalCalculatorScreenContent`, parameterised by `MetalType`. The on-screen breakdown and shared text/receipt image use the same `CalculationResult`.
 - **Preferences** are in DataStore (`UserPreferencesRepository`, migrated from SharedPreferences). Wait for `prefsLoaded` before acting on `userPrefs` at startup.
-- **Room** is at version 7 with `exportSchema = false` and no destructive fallback, so any entity change needs a version bump and a hand-written migration in `AppDatabase`.
+- **Room** is at version 8 with `exportSchema = false` and no destructive fallback, so any entity change needs a version bump and a hand-written migration in `AppDatabase`. Save edits to a parent row with `@Upsert`: `REPLACE` deletes the row first and cascades to its children.
 - **Theme colours** in `ui/theme/Color.kt` are getters driven by the globals `selectedThemeGlobal` and `isSystemDarkThemeGlobal`. `DarkBackground`, `DarkSurface` etc. are the current theme's colours, including light themes, despite the names.
 - **App updates:** `MetalRepository.fetchRemoteConfig` compares Firebase Remote Config's version with `BuildConfig`, and the dialog sends users to the Play Store. The APK-download path (`OtaUpdateManager`, `startOtaDownload`, `installOta`) is not called from any UI.
 
@@ -68,7 +68,7 @@ Seven languages: `en` (default), `hi`, `gu`, `mr`, `bn`, `pa`, `ar` (RTL).
 
 - Every user-visible string goes in `values/strings.xml` **and** all six `values-*/strings.xml`. Arabic plurals need all six CLDR forms.
 - The language is an in-app preference, not just the system locale. `MainActivity` provides a localized `LocalContext`; code outside Compose (workers, notifications, sharing) must use `LocalizedContextProvider.createLocalizedContext(context, languageTag)`.
-- Outside ₹-only features such as Gold Goals, format numbers, money and dates with `LocaleFormatters` (`LocalLocaleFormatters.current` in Compose, `LocaleFormatters.forTagAndCurrency` elsewhere). It handles Indian digit grouping, forces Latin digits in every language and isolates amounts in RTL text.
+- Outside Gold Goals, format numbers, money and dates with `LocaleFormatters` (`LocalLocaleFormatters.current` in Compose, `LocaleFormatters.forTagAndCurrency` elsewhere). It handles Indian digit grouping, forces Latin digits in every language and isolates amounts in RTL text.
 - `TRANSLATION_REVIEW.md` records terminology choices and the translations still awaiting native-speaker review.
 
 ## Releases

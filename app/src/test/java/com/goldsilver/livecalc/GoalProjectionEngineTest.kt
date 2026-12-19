@@ -167,8 +167,8 @@ class GoalProjectionEngineTest {
         assertEquals("0.00 g", GoalFormatters.formatGrams(0.0))
         assertEquals("5.14 g", GoalFormatters.formatGrams(5.1367))
         assertEquals("10 g", GoalFormatters.formatTargetGrams(10.0))
-        assertEquals("₹1,31,600", GoalFormatters.formatMoney(131599.6))
-        assertEquals("₹13,160/g", GoalFormatters.formatRate(13159.6))
+        assertEquals("₹1,31,600", GoalFormatters.formatMoney(131599.6, "INR"))
+        assertEquals("₹13,160/g", GoalFormatters.formatRate(13159.6, "INR"))
         assertEquals(13200L, GoalFormatters.roundUpToNearestHundred(13101.0))
 
         val goal22k = GoldGoal(

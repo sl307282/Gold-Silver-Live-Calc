@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import com.goldsilver.livecalc.data.local.entities.GoalContributionEntity
 import com.goldsilver.livecalc.data.local.entities.GoalWithContributions
 import com.goldsilver.livecalc.data.local.entities.GoldGoalEntity
@@ -24,10 +25,11 @@ interface GoalDao {
     @Query("SELECT COUNT(*) FROM gold_goals")
     suspend fun countAllGoals(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // Must stay @Upsert: INSERT OR REPLACE deletes the goal first, which cascades to its savings history.
+    @Upsert
     suspend fun upsertGoal(goal: GoldGoalEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertGoals(goals: List<GoldGoalEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

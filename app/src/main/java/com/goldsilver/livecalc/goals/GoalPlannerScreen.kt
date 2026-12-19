@@ -146,8 +146,11 @@ fun GoalPlannerScreen(
     val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
     val goalsViewModel: GoalsViewModel = viewModel(factory = GoalsViewModel.factory(context))
-    val goals by goalsViewModel.goals.collectAsStateWithLifecycle()
+    val storedGoals by goalsViewModel.goals.collectAsStateWithLifecycle()
     val displayPrices by goldSilverViewModel.displayPrices.collectAsStateWithLifecycle()
+    val currencyCode = displayPrices.currencyCode
+    // Plans are shown and projected in the same currency as the live rates.
+    val goals = remember(storedGoals, displayPrices) { storedGoals.map { it.inCurrency(currencyCode) } }
 
     val live24kPerGram = displayPrices.gold24kPerGram.toDouble()
     val purityRates = remember(displayPrices) {
@@ -219,9 +222,7 @@ fun GoalPlannerScreen(
             nowMonth = nowMonth,
             explicitPurityRate = purityRates[defPurity]
         )
-        draftMonthlyRupees = GoalFormatters.roundUpToNearestHundred(reqMonthly)
-            .coerceAtLeast(100L)
-            .toString()
+        draftMonthlyRupees = GoalFormatters.suggestedMonthly(reqMonthly, currencyCode).toString()
         showEditorSheet = true
     }
 
@@ -457,7 +458,7 @@ fun GoalPlannerScreen(
                     }
                 },
                 onIncreaseMonthly = { newMonthly ->
-                    goalsViewModel.updatePlannedMonthly(selectedGoal.id, newMonthly)
+                    goalsViewModel.updatePlannedMonthly(selectedGoal.id, newMonthly, currencyCode)
                 },
                 onMoveTargetMonth = { newMonth ->
                     goalsViewModel.updateTargetMonth(selectedGoal.id, newMonth)
@@ -486,7 +487,7 @@ fun GoalPlannerScreen(
         val editingGoal = goals.firstOrNull { it.id == editingGoalId }
         val draftPurity = GoalPurity.entries.firstOrNull { it.name == draftPurityName } ?: GoalPurity.GOLD_22K
 
-        // For New Goal, keep planned monthly savings synchronized to Base required rounded UP to ₹100
+        // For New Goal, keep planned monthly savings synchronized to Base required, rounded up,
         // until the user manually types into the Planned monthly savings field.
         val recalculateDefaultMonthly: (String, GoalPurity, YearMonth) -> Unit = { gText, p, ym ->
             if (editingGoal == null && !draftMonthlyUserEdited) {
@@ -501,15 +502,14 @@ fun GoalPlannerScreen(
                         nowMonth = nowMonth,
                         explicitPurityRate = purityRates[p]
                     )
-                    draftMonthlyRupees = GoalFormatters.roundUpToNearestHundred(req)
-                        .coerceAtLeast(100L)
-                        .toString()
+                    draftMonthlyRupees = GoalFormatters.suggestedMonthly(req, currencyCode).toString()
                 }
             }
         }
 
         GoalEditorBottomSheet(
             isEditing = editingGoal != null,
+            currencyCode = currencyCode,
             name = draftName,
             onNameChange = { draftName = it },
             targetGramsText = draftTargetGrams,
@@ -561,17 +561,23 @@ fun GoalPlannerScreen(
                             targetGrams = grams,
                             purity = draftPurity,
                             targetMonth = targetYm,
-                            plannedMonthlyRupees = monthly
+                            plannedMonthlyRupees = monthly,
+                            currencyCode = currencyCode
                         )
                         selectedGoalId = created.id
                     } else {
+                        // An untouched plan keeps its original amount and currency, so editing
+                        // something else never rounds or converts what is stored.
+                        val stored = storedGoals.firstOrNull { it.id == editingGoal.id }
+                            ?.takeIf { draftMonthlyRupees == editingGoal.plannedMonthlyRupees.roundToInt().toString() }
                         goalsViewModel.updateGoal(
                             goalId = editingGoal.id,
                             name = cleanName,
                             targetGrams = grams,
                             purity = draftPurity,
                             targetMonth = targetYm,
-                            plannedMonthlyRupees = monthly
+                            plannedMonthlyRupees = stored?.plannedMonthlyRupees ?: monthly,
+                            currencyCode = stored?.currencyCode ?: currencyCode
                         )
                     }
                     showEditorSheet = false
@@ -614,7 +620,8 @@ fun GoalPlannerScreen(
                                 amountInr = numeric,
                                 grams = grams,
                                 ratePerGram = purityRate,
-                                purity = targetGoal.purity
+                                purity = targetGoal.purity,
+                                currencyCode = currencyCode
                             )
                         } else if (!addByMoneyMode) {
                             val approxInr = if (purityRate > 0.0) numeric * purityRate else 0.0
@@ -623,7 +630,8 @@ fun GoalPlannerScreen(
                                 amountInr = approxInr,
                                 grams = numeric,
                                 ratePerGram = purityRate,
-                                purity = targetGoal.purity
+                                purity = targetGoal.purity,
+                                currencyCode = currencyCode
                             )
                         }
                     }
@@ -859,8 +867,8 @@ private fun GoalListCard(
             Text(
                 text = stringResource(
                     R.string.goals_saving_and_need_fmt,
-                    GoalFormatters.formatMoney(goal.plannedMonthlyRupees),
-                    GoalFormatters.formatMoney(baseReqMonthly)
+                    GoalFormatters.formatMoney(goal.plannedMonthlyRupees, goal.currencyCode),
+                    GoalFormatters.formatMoney(baseReqMonthly, goal.currencyCode)
                 ),
                 color = mutedText,
                 fontSize = 12.sp,
@@ -934,8 +942,8 @@ private fun GoalDetailContent(
                 !isBehind -> stringResource(R.string.goals_target_reached_by_fmt, reachedLabel)
                 else -> stringResource(
                     R.string.goals_saving_need_banner_fmt,
-                    GoalFormatters.formatMoney(goal.plannedMonthlyRupees),
-                    GoalFormatters.formatMoney(selectedProjection.requiredMonthlyRupees)
+                    GoalFormatters.formatMoney(goal.plannedMonthlyRupees, goal.currencyCode),
+                    GoalFormatters.formatMoney(selectedProjection.requiredMonthlyRupees, goal.currencyCode)
                 )
             }
             val statusAccent = if (isBehind) amberAccent else emeraldAccent
@@ -996,7 +1004,7 @@ private fun GoalDetailContent(
                         Text(
                             text = stringResource(
                                 R.string.goals_worth_today_fmt,
-                                GoalFormatters.formatMoney(evaluation.currentValueRupees)
+                                GoalFormatters.formatMoney(evaluation.currentValueRupees, goal.currencyCode)
                             ),
                             color = worthColor,
                             fontSize = 12.5.sp,
@@ -1007,7 +1015,7 @@ private fun GoalDetailContent(
                             text = stringResource(
                                 R.string.goals_live_rate_badge_fmt,
                                 goal.purity.code,
-                                GoalFormatters.formatRate(evaluation.livePurityRatePerGram)
+                                GoalFormatters.formatRate(evaluation.livePurityRatePerGram, goal.currencyCode)
                             ),
                             color = mutedText,
                             fontSize = 11.5.sp,
@@ -1037,7 +1045,7 @@ private fun GoalDetailContent(
                             Text(
                                 text = stringResource(
                                     R.string.goals_increase_to_fmt,
-                                    GoalFormatters.formatMoney(increaseTarget)
+                                    GoalFormatters.formatMoney(increaseTarget, goal.currencyCode)
                                 ),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1228,7 +1236,7 @@ private fun GoalDetailContent(
                     )
                     SummaryMetricTile(
                         label = stringResource(R.string.goals_summary_req_monthly),
-                        value = GoalFormatters.formatMoney(selectedProjection.requiredMonthlyRupees),
+                        value = GoalFormatters.formatMoney(selectedProjection.requiredMonthlyRupees, goal.currencyCode),
                         valueColor = goldAccent,
                         recessedSurface = recessedSurface,
                         mutedText = mutedText,
@@ -1249,7 +1257,7 @@ private fun GoalDetailContent(
                     )
                     SummaryMetricTile(
                         label = stringResource(R.string.goals_summary_est_rate),
-                        value = GoalFormatters.formatRate(selectedProjection.estRateAtTarget),
+                        value = GoalFormatters.formatRate(selectedProjection.estRateAtTarget, goal.currencyCode),
                         valueColor = primaryText,
                         recessedSurface = recessedSurface,
                         mutedText = mutedText,
@@ -1308,9 +1316,9 @@ private fun GoalDetailContent(
                 HorizontalDivider(thickness = 0.5.dp, color = subtleBorder.copy(alpha = 0.6f))
                 ComparisonTableRow(
                     metric = stringResource(R.string.goals_summary_req_monthly),
-                    c1 = GoalFormatters.formatMoney(slowProj.requiredMonthlyRupees),
-                    c2 = GoalFormatters.formatMoney(baseProj.requiredMonthlyRupees),
-                    c3 = GoalFormatters.formatMoney(fastProj.requiredMonthlyRupees),
+                    c1 = GoalFormatters.formatMoney(slowProj.requiredMonthlyRupees, goal.currencyCode),
+                    c2 = GoalFormatters.formatMoney(baseProj.requiredMonthlyRupees, goal.currencyCode),
+                    c3 = GoalFormatters.formatMoney(fastProj.requiredMonthlyRupees, goal.currencyCode),
                     c1Color = if (selectedScenario == PriceScenario.SLOW) goldAccent else primaryText,
                     c2Color = if (selectedScenario == PriceScenario.BASE) goldAccent else primaryText,
                     c3Color = if (selectedScenario == PriceScenario.FAST) goldAccent else primaryText,
@@ -1321,9 +1329,9 @@ private fun GoalDetailContent(
                 HorizontalDivider(thickness = 0.5.dp, color = subtleBorder.copy(alpha = 0.6f))
                 ComparisonTableRow(
                     metric = stringResource(R.string.goals_summary_est_rate),
-                    c1 = GoalFormatters.formatRate(slowProj.estRateAtTarget),
-                    c2 = GoalFormatters.formatRate(baseProj.estRateAtTarget),
-                    c3 = GoalFormatters.formatRate(fastProj.estRateAtTarget),
+                    c1 = GoalFormatters.formatWholeRate(slowProj.estRateAtTarget, goal.currencyCode),
+                    c2 = GoalFormatters.formatWholeRate(baseProj.estRateAtTarget, goal.currencyCode),
+                    c3 = GoalFormatters.formatWholeRate(fastProj.estRateAtTarget, goal.currencyCode),
                     c1Color = if (selectedScenario == PriceScenario.SLOW) goldAccent else secondaryText,
                     c2Color = if (selectedScenario == PriceScenario.BASE) goldAccent else secondaryText,
                     c3Color = if (selectedScenario == PriceScenario.FAST) goldAccent else secondaryText,
@@ -1391,8 +1399,8 @@ private fun GoalDetailContent(
                             text = stringResource(
                                 R.string.goals_history_row_sub_fmt,
                                 GoalFormatters.formatContributionDate(contrib.timestampMillis),
-                                GoalFormatters.formatMoney(contrib.amountInr),
-                                GoalFormatters.formatRate(contrib.ratePerGram),
+                                GoalFormatters.formatMoney(contrib.amountInr, contrib.currencyCode),
+                                GoalFormatters.formatRate(contrib.ratePerGram, contrib.currencyCode),
                                 contrib.purity.code
                             ),
                             color = secondaryText,
@@ -1434,7 +1442,7 @@ private fun GoalDetailContent(
                     text = stringResource(
                         R.string.goals_live_rate_updated_fmt,
                         goal.purity.code,
-                        GoalFormatters.formatRate(evaluation.livePurityRatePerGram),
+                        GoalFormatters.formatRate(evaluation.livePurityRatePerGram, goal.currencyCode),
                         GoalFormatters.formatUpdatedTime(rateUpdatedMillis)
                     ),
                     color = mutedText,
@@ -1860,6 +1868,7 @@ private fun ComparisonTableRow(
 @Composable
 private fun GoalEditorBottomSheet(
     isEditing: Boolean,
+    currencyCode: String,
     name: String,
     onNameChange: (String) -> Unit,
     targetGramsText: String,
@@ -2162,7 +2171,7 @@ private fun GoalEditorBottomSheet(
             OutlinedTextField(
                 value = plannedMonthlyText,
                 onValueChange = onPlannedMonthlyChange,
-                label = { Text(stringResource(R.string.goals_editor_monthly_label)) },
+                label = { Text(stringResource(R.string.goals_editor_monthly_label, GoalFormatters.currencyLabel(currencyCode))) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 textStyle = TabularNumStyle,
@@ -2178,7 +2187,7 @@ private fun GoalEditorBottomSheet(
             Text(
                 text = stringResource(
                     R.string.goals_editor_base_hint_fmt,
-                    GoalFormatters.formatMoney(baseHintRupees)
+                    GoalFormatters.formatMoney(baseHintRupees, currencyCode)
                 ),
                 color = goldAccent,
                 fontSize = 12.sp,
@@ -2313,7 +2322,10 @@ private fun AddSavingsDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = stringResource(R.string.goals_add_mode_money),
+                            text = stringResource(
+                                R.string.goals_add_mode_money,
+                                GoalFormatters.currencyLabel(goal.currencyCode)
+                            ),
                             color = if (byMoneyMode) goldAccent else secondaryText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -2351,9 +2363,14 @@ private fun AddSavingsDialog(
                     onValueChange = onInputChange,
                     label = {
                         Text(
-                            stringResource(
-                                if (byMoneyMode) R.string.goals_add_amount_label else R.string.goals_add_grams_label
-                            )
+                            if (byMoneyMode) {
+                                stringResource(
+                                    R.string.goals_add_amount_label,
+                                    GoalFormatters.currencyLabel(goal.currencyCode)
+                                )
+                            } else {
+                                stringResource(R.string.goals_add_grams_label)
+                            }
                         )
                     },
                     singleLine = true,
@@ -2374,13 +2391,13 @@ private fun AddSavingsDialog(
                             R.string.goals_add_preview_money_fmt,
                             GoalFormatters.formatGrams(previewGrams),
                             goal.purity.code,
-                            GoalFormatters.formatRate(purityRate)
+                            GoalFormatters.formatRate(purityRate, goal.currencyCode)
                         )
                     } else {
                         stringResource(
                             R.string.goals_add_preview_gold_fmt,
-                            GoalFormatters.formatMoney(previewRupees),
-                            GoalFormatters.formatRate(purityRate)
+                            GoalFormatters.formatMoney(previewRupees, goal.currencyCode),
+                            GoalFormatters.formatRate(purityRate, goal.currencyCode)
                         )
                     },
                     color = emeraldAccent,

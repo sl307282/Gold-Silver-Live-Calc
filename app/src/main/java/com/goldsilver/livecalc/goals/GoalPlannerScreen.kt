@@ -140,7 +140,8 @@ private val TabularNumStyle = TextStyle(fontFeatureSettings = "tnum")
 fun GoalPlannerScreen(
     goldSilverViewModel: GoldSilverViewModel,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    headerTabs: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -372,6 +373,7 @@ fun GoalPlannerScreen(
                         }
                     }
                 }
+                if (selectedGoal == null) headerTabs()
                 HorizontalDivider(thickness = 1.dp, color = subtleBorder)
             }
         },

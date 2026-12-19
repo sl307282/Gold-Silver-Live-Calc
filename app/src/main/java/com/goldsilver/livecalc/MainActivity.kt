@@ -42,7 +42,8 @@ import com.goldsilver.livecalc.ui.components.LocalTabReselectFlow
 import com.goldsilver.livecalc.ui.components.RootBottomSheetHostState
 import com.goldsilver.livecalc.ui.components.RootBottomSheetOverlayHost
 import kotlinx.coroutines.flow.MutableSharedFlow
-import com.goldsilver.livecalc.goals.GoalPlannerScreen
+import com.goldsilver.livecalc.goals.GoldGoalsTabsScreen
+import com.goldsilver.livecalc.schemes.SchemesScreen
 import com.goldsilver.livecalc.sizer.SizeFinderScreen
 import com.goldsilver.livecalc.ui.screens.*
 import com.goldsilver.livecalc.ui.theme.*
@@ -524,7 +525,13 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
                         composable("gold_goals") {
-                            GoalPlannerScreen(
+                            GoldGoalsTabsScreen(
+                                goldSilverViewModel = viewModel,
+                                onBack = safeNavigateBack
+                            )
+                        }
+                        composable("jeweller_schemes") {
+                            SchemesScreen(
                                 goldSilverViewModel = viewModel,
                                 onBack = safeNavigateBack
                             )

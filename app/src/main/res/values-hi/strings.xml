@@ -1263,4 +1263,80 @@
     <string name="sizer_thread_error_range_fmt">व्यास %1$s mm सीमा %2$s–%3$s mm में होना चाहिए</string>
     <string name="sizer_thread_error_invalid">mm में सही परिधि दर्ज करें</string>
     <string name="sizer_apply_btn">लागू करें</string>
+
+    <!-- Jeweller Schemes -->
+    <string name="title_jeweller_schemes">ज्वेलर स्कीम</string>
+    <string name="tools_desc_jeweller_schemes">किस्तें ट्रैक करें, ऑफ़र की तुलना करें</string>
+    <string name="schemes_tab_goals">लक्ष्य</string>
+    <string name="schemes_tab_schemes">स्कीम</string>
+    <string name="schemes_empty_title">अपनी ज्वेलर स्कीम ट्रैक करें</string>
+    <string name="schemes_empty_body">मासिक गोल्ड स्कीम जोड़कर उसकी किस्तें ट्रैक करें, या जुड़ने से पहले ऑफ़र जांचें।</string>
+    <string name="schemes_add_first_btn">स्कीम जोड़ें</string>
+    <string name="schemes_add_fab">नई स्कीम</string>
+    <string name="schemes_compare_title">स्कीम की तुलना करें</string>
+    <string name="schemes_compare_body">क्रम इस आधार पर है कि हर महीने खुद सोना खरीदने की तुलना में प्रति रुपया कितने अधिक गहने मिलते हैं।</string>
+    <string name="schemes_type_label">स्कीम का प्रकार</string>
+    <string name="schemes_type_bonus">नकद + बोनस</string>
+    <string name="schemes_type_gold">सोने का वज़न</string>
+    <string name="schemes_type_bonus_desc">आपकी किस्तें रुपयों में जमा होती हैं और अंत में ज्वेलर बोनस जोड़ता है।</string>
+    <string name="schemes_type_gold_desc">हर किस्त से उस दिन के भाव पर सोना खरीदा जाता है।</string>
+    <string name="schemes_status_considering">विचार में</string>
+    <string name="schemes_type_and_monthly_fmt">%1$s · %2$s/माह</string>
+    <string name="schemes_progress_fmt">%2$s में से %1$s किस्तें जमा</string>
+    <string name="schemes_next_due_fmt">अगली: किस्त %1$s, देय तिथि %2$s</string>
+    <string name="schemes_total_paid">अब तक जमा</string>
+    <string name="schemes_gold_saved">जमा सोना</string>
+    <string name="schemes_matures_on">परिपक्वता तिथि</string>
+    <string name="schemes_expected_value">परिपक्वता पर अनुमानित मूल्य</string>
+    <string name="schemes_expected_gold">परिपक्वता पर अनुमानित सोना</string>
+    <string name="schemes_expected_note">मान्यता: सभी किस्तें जमा हों, पूरा बोनस मिले और सोना नीचे चुनी गई वार्षिक दर से बढ़े।</string>
+    <string name="schemes_start_tracking_btn">मैं जुड़ गया/गई</string>
+    <string name="schemes_record_btn">भुगतान दर्ज करें</string>
+    <string name="schemes_instalment_fmt">किस्त %1$s</string>
+    <string name="schemes_amount_label">जमा राशि (₹)</string>
+    <string name="schemes_rate_label_fmt">ज्वेलर का %1$s भाव (₹ प्रति ग्राम)</string>
+    <string name="schemes_rate_hint">अपनी रसीद पर लिखा भाव डालें</string>
+    <string name="schemes_date_label">भुगतान की तारीख</string>
+    <string name="schemes_grams_preview_fmt">= %1$s %2$s सोना</string>
+    <string name="schemes_payments_title">भुगतान इतिहास</string>
+    <string name="schemes_payments_empty">अभी तक कोई भुगतान दर्ज नहीं है।</string>
+    <string name="schemes_delete_payment_cd">भुगतान हटाएं</string>
+    <string name="schemes_edit_cd">स्कीम संपादित करें</string>
+    <string name="schemes_delete_cd">स्कीम हटाएं</string>
+    <string name="schemes_editor_new_title">नई स्कीम</string>
+    <string name="schemes_editor_edit_title">स्कीम संपादित करें</string>
+    <string name="schemes_name_label">ज्वेलर या स्कीम का नाम</string>
+    <string name="schemes_monthly_label">मासिक किस्त (₹)</string>
+    <string name="schemes_months_label">आपकी किस्तों की संख्या</string>
+    <string name="schemes_bonus_label" formatted="false">ज्वेलर का बोनस (एक किस्त का %)</string>
+    <string name="schemes_bonus_hint" formatted="false">100% यानी एक महीना मुफ़्त</string>
+    <string name="schemes_making_label" formatted="false">सामान्य मेकिंग चार्ज (%)</string>
+    <string name="schemes_making_discount_label" formatted="false">मेकिंग चार्ज पर छूट (%)</string>
+    <string name="schemes_making_discount_hint" formatted="false">100% यानी कोई मेकिंग चार्ज नहीं</string>
+    <string name="schemes_start_label">पहली किस्त की तारीख</string>
+    <string name="schemes_joined_label">मैं इस स्कीम से जुड़ चुका/चुकी हूं</string>
+    <string name="schemes_joined_desc">केवल ऑफ़र की तुलना के लिए बंद करें।</string>
+    <string name="schemes_locked_note">भुगतान दर्ज होने के बाद स्कीम का प्रकार और शुद्धता नहीं बदली जा सकती।</string>
+    <string name="schemes_range_fmt">%1$s से %2$s तक की संख्या डालें</string>
+    <string name="schemes_vs_title">स्कीम बनाम खुद खरीदना</string>
+    <string name="schemes_col_scheme">स्कीम</string>
+    <string name="schemes_col_diy">हर माह खरीदें</string>
+    <string name="schemes_row_pay">आप देते हैं</string>
+    <string name="schemes_row_bonus">ज्वेलर का बोनस</string>
+    <string name="schemes_row_making">मेकिंग चार्ज</string>
+    <string name="schemes_row_jewellery">आपको मिलने वाले गहने</string>
+    <string name="schemes_rate_today_fmt">आज का %1$s भाव</string>
+    <string name="schemes_rate_maturity_fmt">परिपक्वता पर अनुमानित %1$s भाव</string>
+    <string name="schemes_assumptions" formatted="false">दोनों में समान मासिक राशि मानी गई है, जैसे दोनों आज शुरू हुए हों। हर माह खरीदने का अर्थ है हर महीने सोने पर 3% GST देना और फिर उसे सामान्य मेकिंग चार्ज पर गहनों से बदलना। दोनों में गहनों पर 3% GST शामिल है।</string>
+    <string name="schemes_disclaimer">यह वित्तीय सलाह नहीं है। ये अनुमान हैं, इसलिए ज्वेलर की शर्तें जांचें। ज्वेलर स्कीम में जमा पैसा बैंक जमा बीमा के दायरे में नहीं आता।</string>
+    <string name="schemes_best_value">सबसे फ़ायदेमंद</string>
+    <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
+    <string name="schemes_result_same">हर महीने खुद सोना खरीदने के लगभग बराबर</string>
+    <string name="schemes_result_better_fmt">खुद खरीदने से लगभग %1$s अधिक गहने (%2$s)</string>
+    <string name="schemes_result_worse_fmt">खुद खरीदने से लगभग %1$s कम गहने (%2$s)</string>
+    <string name="schemes_scenario_label">यदि सोना हर साल इतना बढ़े</string>
+    <plurals name="schemes_overdue_plurals">
+        <item quantity="one">%1$d किस्त बकाया</item>
+        <item quantity="other">%1$d किस्तें बकाया</item>
+    </plurals>
 </resources>

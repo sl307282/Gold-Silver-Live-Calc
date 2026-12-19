@@ -64,4 +64,11 @@ class LocaleFormattersTest {
         assertTrue(shortDate.contains("12"))
         assertTrue(pct.startsWith("+") && pct.contains("2.35") && pct.contains("%"))
     }
+
+    @Test
+    fun arabicMediumDate_hasNoRightToLeftMarksThatReorderIt() {
+        val millis = java.time.LocalDate.of(2026, 12, 15).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        val date = LocaleFormatters.forTagAndCurrency("ar", "INR").formatDateMedium(millis, java.time.ZoneOffset.UTC)
+        assertEquals("\u206615/12/2026\u2069", date)
+    }
 }

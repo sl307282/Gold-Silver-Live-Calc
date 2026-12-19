@@ -1264,4 +1264,80 @@
     <string name="sizer_thread_error_range_fmt">Diameter %1$s mm must be within %2$s–%3$s mm</string>
     <string name="sizer_thread_error_invalid">Enter a valid circumference in mm</string>
     <string name="sizer_apply_btn">Apply</string>
+
+    <!-- Jeweller Schemes -->
+    <string name="title_jeweller_schemes">Jeweller Schemes</string>
+    <string name="tools_desc_jeweller_schemes">Track instalments &amp; compare offers</string>
+    <string name="schemes_tab_goals">Goals</string>
+    <string name="schemes_tab_schemes">Schemes</string>
+    <string name="schemes_empty_title">Track your jeweller schemes</string>
+    <string name="schemes_empty_body">Add a monthly gold scheme to track its instalments, or check an offer before you join.</string>
+    <string name="schemes_add_first_btn">Add a scheme</string>
+    <string name="schemes_add_fab">New scheme</string>
+    <string name="schemes_compare_title">Compare schemes</string>
+    <string name="schemes_compare_body">Ranked by how much more jewellery you get for each rupee than by buying gold yourself every month.</string>
+    <string name="schemes_type_label">Scheme type</string>
+    <string name="schemes_type_bonus">Cash + bonus</string>
+    <string name="schemes_type_gold">Gold weight</string>
+    <string name="schemes_type_bonus_desc">Your instalments add up in rupees and the jeweller adds a bonus at the end.</string>
+    <string name="schemes_type_gold_desc">Each instalment buys gold at that day\'s rate.</string>
+    <string name="schemes_status_considering">Considering</string>
+    <string name="schemes_type_and_monthly_fmt">%1$s · %2$s/month</string>
+    <string name="schemes_progress_fmt">%1$s of %2$s instalments paid</string>
+    <string name="schemes_next_due_fmt">Next: instalment %1$s, due %2$s</string>
+    <string name="schemes_total_paid">Paid so far</string>
+    <string name="schemes_gold_saved">Gold saved</string>
+    <string name="schemes_matures_on">Matures on</string>
+    <string name="schemes_expected_value">Expected value at maturity</string>
+    <string name="schemes_expected_gold">Expected gold at maturity</string>
+    <string name="schemes_expected_note">Assumes every instalment is paid, the full bonus is given and gold rises at the yearly pace chosen below.</string>
+    <string name="schemes_start_tracking_btn">I\'ve joined</string>
+    <string name="schemes_record_btn">Record payment</string>
+    <string name="schemes_instalment_fmt">Instalment %1$s</string>
+    <string name="schemes_amount_label">Amount paid (₹)</string>
+    <string name="schemes_rate_label_fmt">Jeweller\'s %1$s rate (₹ per gram)</string>
+    <string name="schemes_rate_hint">Use the rate on your receipt</string>
+    <string name="schemes_date_label">Payment date</string>
+    <string name="schemes_grams_preview_fmt">= %1$s of %2$s gold</string>
+    <string name="schemes_payments_title">PAYMENT HISTORY</string>
+    <string name="schemes_payments_empty">No payments recorded yet.</string>
+    <string name="schemes_delete_payment_cd">Delete payment</string>
+    <string name="schemes_edit_cd">Edit scheme</string>
+    <string name="schemes_delete_cd">Delete scheme</string>
+    <string name="schemes_editor_new_title">New scheme</string>
+    <string name="schemes_editor_edit_title">Edit scheme</string>
+    <string name="schemes_name_label">Jeweller or scheme name</string>
+    <string name="schemes_monthly_label">Monthly instalment (₹)</string>
+    <string name="schemes_months_label">Number of instalments you pay</string>
+    <string name="schemes_bonus_label" formatted="false">Jeweller\'s bonus (% of one instalment)</string>
+    <string name="schemes_bonus_hint" formatted="false">100% means one month free</string>
+    <string name="schemes_making_label" formatted="false">Usual making charge (%)</string>
+    <string name="schemes_making_discount_label" formatted="false">Making charge discount (%)</string>
+    <string name="schemes_making_discount_hint" formatted="false">100% means no making charge</string>
+    <string name="schemes_start_label">First instalment date</string>
+    <string name="schemes_joined_label">I have joined this scheme</string>
+    <string name="schemes_joined_desc">Turn off to only compare the offer.</string>
+    <string name="schemes_locked_note">Scheme type and purity can\'t change once a payment is recorded.</string>
+    <string name="schemes_range_fmt">Enter a number from %1$s to %2$s</string>
+    <string name="schemes_vs_title">SCHEME VS BUYING YOURSELF</string>
+    <string name="schemes_col_scheme">Scheme</string>
+    <string name="schemes_col_diy">Buy monthly</string>
+    <string name="schemes_row_pay">You pay</string>
+    <string name="schemes_row_bonus">Jeweller\'s bonus</string>
+    <string name="schemes_row_making">Making charge</string>
+    <string name="schemes_row_jewellery">Jewellery you take home</string>
+    <string name="schemes_rate_today_fmt">%1$s rate today</string>
+    <string name="schemes_rate_maturity_fmt">Estimated %1$s rate at maturity</string>
+    <string name="schemes_assumptions" formatted="false">Compares the same monthly money as if both started today. Buying monthly means paying 3% GST on gold each month, then exchanging it for jewellery at the usual making charge. 3% GST on the jewellery is included for both.</string>
+    <string name="schemes_disclaimer">Not financial advice. These are estimates, so check the jeweller\'s terms. Money in a jeweller scheme is not covered by bank deposit insurance.</string>
+    <string name="schemes_best_value">Best value</string>
+    <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
+    <string name="schemes_result_same">About the same as buying gold yourself every month</string>
+    <string name="schemes_result_better_fmt">About %1$s more jewellery than buying yourself (%2$s)</string>
+    <string name="schemes_result_worse_fmt">About %1$s less jewellery than buying yourself (%2$s)</string>
+    <string name="schemes_scenario_label">If gold rises each year by</string>
+    <plurals name="schemes_overdue_plurals">
+        <item quantity="one">%1$d overdue</item>
+        <item quantity="other">%1$d overdue</item>
+    </plurals>
 </resources>

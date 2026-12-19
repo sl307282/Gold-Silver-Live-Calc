@@ -54,11 +54,11 @@ Things to know:
 
 - **No DI framework.** `GoldSilverApplication` creates the singletons (`userPrefsRepository`, `repository`, `rateSpeaker`); view models get them by casting the application.
 - **`MainActivity`** holds the whole NavHost. Tab routes (`dashboard`, `charts`, `tools`, `settings`) are declared in `AppNavigationDispatch.TAB_ROUTES`; every other route is a detail screen without the bottom bar. Both kinds of navigation are debounced.
-- **`GoldSilverViewModel`** is shared across most screens and owns rates, prefs, alerts, both metal calculators, Shagun Vault and update checks. Loan, EMI, Hallmark and Gold Goals have their own view models (`goals/GoalStore.kt` for goals).
+- **`GoldSilverViewModel`** is shared across most screens and owns rates, prefs, alerts, both metal calculators, Shagun Vault and update checks. Loan, EMI, Hallmark, Gold Goals and Jeweller Schemes have their own view models (`goals/GoalStore.kt` for goals, `schemes/` for schemes, which is both a tool and a tab in Gold Goals).
 - **Calculation logic lives in pure Kotlin objects**, which is what the unit tests cover: `calculator/PriceCalculator` (the shared pricing engine, with `util/MetalCalculator` on top), `domain/emi`, `domain/loan` (wrapped by `util/LoanEstimatorEngine`), `sizer/SizeMath`, and the `util/*Engine.kt` files, one per tool. Core pricing uses `BigDecimal` rounded HALF_UP to 2 decimals; Room entities store `Double`.
 - Gold and Silver calculator screens are thin wrappers over `MetalCalculatorScreenContent`, parameterised by `MetalType`. The on-screen breakdown and shared text/receipt image use the same `CalculationResult`.
 - **Preferences** are in DataStore (`UserPreferencesRepository`, migrated from SharedPreferences). Wait for `prefsLoaded` before acting on `userPrefs` at startup.
-- **Room** is at version 7 with `exportSchema = false` and no destructive fallback, so any entity change needs a version bump and a hand-written migration in `AppDatabase`.
+- **Room** is at version 8 with `exportSchema = false` and no destructive fallback, so any entity change needs a version bump and a hand-written migration in `AppDatabase`. Save edits to a parent row with `@Upsert`: `REPLACE` deletes the row first and cascades to its children.
 - **Theme colours** in `ui/theme/Color.kt` are getters driven by the globals `selectedThemeGlobal` and `isSystemDarkThemeGlobal`. `DarkBackground`, `DarkSurface` etc. are the current theme's colours, including light themes, despite the names.
 - **App updates:** `MetalRepository.fetchRemoteConfig` compares Firebase Remote Config's version with `BuildConfig`, and the dialog sends users to the Play Store. The APK-download path (`OtaUpdateManager`, `startOtaDownload`, `installOta`) is not called from any UI.
 

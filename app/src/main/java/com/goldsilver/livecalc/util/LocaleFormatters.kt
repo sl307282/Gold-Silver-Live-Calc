@@ -231,7 +231,8 @@ class LocaleFormatters private constructor(
         zoneId: ZoneId = ZoneId.systemDefault()
     ): String {
         val zoned = Instant.ofEpochMilli(epochMillis).atZone(zoneId)
-        return isolateLtrIfRtl(mediumDateFormatter.format(zoned))
+        // Arabic dates embed right-to-left marks that scramble day/month/year inside the LTR isolate.
+        return isolateLtrIfRtl(mediumDateFormatter.format(zoned).replace(RLM, ""))
     }
 
     fun formatShortMonthDay(
@@ -316,6 +317,7 @@ class LocaleFormatters private constructor(
 
         private const val LRI = "\u2066"
         private const val PDI = "\u2069"
+        private const val RLM = "\u200F"
 
         private val cache = ConcurrentHashMap<Pair<String, String>, LocaleFormatters>()
 

@@ -1287,4 +1287,84 @@
     <string name="sizer_thread_error_range_fmt">يجب أن يكون القطر %1$s مم بين %2$s و%3$s مم</string>
     <string name="sizer_thread_error_invalid">أدخل محيطًا صحيحًا بالمليمتر</string>
     <string name="sizer_apply_btn">تطبيق</string>
+
+    <!-- Jeweller Schemes -->
+    <string name="title_jeweller_schemes">خطط ادخار الصاغة</string>
+    <string name="tools_desc_jeweller_schemes">تابع الأقساط وقارن العروض</string>
+    <string name="schemes_tab_goals">الأهداف</string>
+    <string name="schemes_tab_schemes">خطط الادخار</string>
+    <string name="schemes_empty_title">تابع خطط الادخار لدى الصاغة</string>
+    <string name="schemes_empty_body">أضف خطة ذهب شهرية لمتابعة أقساطها، أو افحص العرض قبل الاشتراك.</string>
+    <string name="schemes_add_first_btn">أضف خطة</string>
+    <string name="schemes_add_fab">خطة جديدة</string>
+    <string name="schemes_compare_title">قارن الخطط</string>
+    <string name="schemes_compare_body">الترتيب حسب مقدار المجوهرات الإضافية لكل روبية مقارنةً بشراء الذهب بنفسك كل شهر.</string>
+    <string name="schemes_type_label">نوع الخطة</string>
+    <string name="schemes_type_bonus">نقد + مكافأة</string>
+    <string name="schemes_type_gold">وزن الذهب</string>
+    <string name="schemes_type_bonus_desc">تتجمع أقساطك بالروبية ويضيف الصائغ مكافأة في النهاية.</string>
+    <string name="schemes_type_gold_desc">يشتري كل قسط ذهباً بسعر ذلك اليوم.</string>
+    <string name="schemes_status_considering">قيد الدراسة</string>
+    <string name="schemes_type_and_monthly_fmt">%1$s · %2$s شهرياً</string>
+    <string name="schemes_progress_fmt">تم دفع %1$s من %2$s من الأقساط</string>
+    <string name="schemes_next_due_fmt">التالي: القسط %1$s، يستحق في %2$s</string>
+    <string name="schemes_total_paid">المدفوع حتى الآن</string>
+    <string name="schemes_gold_saved">الذهب المدّخر</string>
+    <string name="schemes_matures_on">تاريخ الاستحقاق</string>
+    <string name="schemes_expected_value">القيمة المتوقعة عند الاستحقاق</string>
+    <string name="schemes_expected_gold">الذهب المتوقع عند الاستحقاق</string>
+    <string name="schemes_expected_note">يفترض دفع جميع الأقساط والحصول على المكافأة كاملة وارتفاع الذهب بالمعدل السنوي المختار أدناه.</string>
+    <string name="schemes_start_tracking_btn">لقد اشتركت</string>
+    <string name="schemes_record_btn">سجّل دفعة</string>
+    <string name="schemes_instalment_fmt">القسط %1$s</string>
+    <string name="schemes_amount_label">المبلغ المدفوع (₹)</string>
+    <string name="schemes_rate_label_fmt">سعر %1$s لدى الصائغ (₹ للجرام)</string>
+    <string name="schemes_rate_hint">استخدم السعر المدوّن في إيصالك</string>
+    <string name="schemes_date_label">تاريخ الدفع</string>
+    <string name="schemes_grams_preview_fmt">= %1$s من الذهب %2$s</string>
+    <string name="schemes_payments_title">سجل الدفعات</string>
+    <string name="schemes_payments_empty">لم تُسجَّل أي دفعات بعد.</string>
+    <string name="schemes_delete_payment_cd">حذف الدفعة</string>
+    <string name="schemes_edit_cd">تعديل الخطة</string>
+    <string name="schemes_delete_cd">حذف الخطة</string>
+    <string name="schemes_editor_new_title">خطة جديدة</string>
+    <string name="schemes_editor_edit_title">تعديل الخطة</string>
+    <string name="schemes_name_label">اسم الصائغ أو الخطة</string>
+    <string name="schemes_monthly_label">القسط الشهري (₹)</string>
+    <string name="schemes_months_label">عدد الأقساط التي تدفعها</string>
+    <string name="schemes_bonus_label" formatted="false">مكافأة الصائغ (% من قسط واحد)</string>
+    <string name="schemes_bonus_hint" formatted="false">100% تعني شهراً مجانياً</string>
+    <string name="schemes_making_label" formatted="false">أجور الصياغة المعتادة (%)</string>
+    <string name="schemes_making_discount_label" formatted="false">خصم أجور الصياغة (%)</string>
+    <string name="schemes_making_discount_hint" formatted="false">100% تعني بلا أجور صياغة</string>
+    <string name="schemes_start_label">تاريخ القسط الأول</string>
+    <string name="schemes_joined_label">أنا مشترك في هذه الخطة</string>
+    <string name="schemes_joined_desc">أوقف الخيار للاكتفاء بمقارنة العرض.</string>
+    <string name="schemes_locked_note">لا يمكن تغيير نوع الخطة أو العيار بعد تسجيل دفعة.</string>
+    <string name="schemes_range_fmt">أدخل رقماً من %1$s إلى %2$s</string>
+    <string name="schemes_vs_title">الخطة مقابل الشراء بنفسك</string>
+    <string name="schemes_col_scheme">الخطة</string>
+    <string name="schemes_col_diy">شراء شهري</string>
+    <string name="schemes_row_pay">ما تدفعه</string>
+    <string name="schemes_row_bonus">مكافأة الصائغ</string>
+    <string name="schemes_row_making">أجور الصياغة</string>
+    <string name="schemes_row_jewellery">المجوهرات التي تحصل عليها</string>
+    <string name="schemes_rate_today_fmt">سعر %1$s اليوم</string>
+    <string name="schemes_rate_maturity_fmt">سعر %1$s التقديري عند الاستحقاق</string>
+    <string name="schemes_assumptions" formatted="false">يقارن المبلغ الشهري نفسه كما لو بدأ الخياران اليوم. الشراء الشهري يعني دفع ضريبة GST بنسبة 3% على الذهب كل شهر ثم استبداله بمجوهرات بأجور الصياغة المعتادة. ضريبة GST بنسبة 3% على المجوهرات مشمولة في الحالتين.</string>
+    <string name="schemes_disclaimer">هذه ليست نصيحة مالية. هذه تقديرات، لذا راجع شروط الصائغ. الأموال في خطط الصاغة غير مشمولة بتأمين الودائع المصرفية.</string>
+    <string name="schemes_best_value">أفضل قيمة</string>
+    <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
+    <string name="schemes_result_same">مماثل تقريباً لشراء الذهب بنفسك كل شهر</string>
+    <string name="schemes_result_better_fmt">مجوهرات أكثر بنحو %1$s من الشراء بنفسك (%2$s)</string>
+    <string name="schemes_result_worse_fmt">مجوهرات أقل بنحو %1$s من الشراء بنفسك (%2$s)</string>
+    <string name="schemes_scenario_label">إذا ارتفع الذهب سنوياً بنسبة</string>
+    <plurals name="schemes_overdue_plurals">
+        <item quantity="zero">لا أقساط متأخرة</item>
+        <item quantity="one">قسط واحد متأخر (%1$d)</item>
+        <item quantity="two">قسطان متأخران (%1$d)</item>
+        <item quantity="few">%1$d أقساط متأخرة</item>
+        <item quantity="many">%1$d قسطاً متأخراً</item>
+        <item quantity="other">%1$d قسط متأخر</item>
+    </plurals>
 </resources>

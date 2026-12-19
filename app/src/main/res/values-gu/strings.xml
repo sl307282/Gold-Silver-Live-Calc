@@ -1263,4 +1263,80 @@
     <string name="sizer_thread_error_range_fmt">વ્યાસ %1$s mm એ %2$s–%3$s mm વચ્ચે હોવો જોઈએ</string>
     <string name="sizer_thread_error_invalid">mm માં યોગ્ય પરિઘ દાખલ કરો</string>
     <string name="sizer_apply_btn">લાગુ કરો</string>
+
+    <!-- Jeweller Schemes -->
+    <string name="title_jeweller_schemes">જ્વેલર સ્કીમ</string>
+    <string name="tools_desc_jeweller_schemes">હપ્તા ટ્રૅક કરો, ઑફરની સરખામણી કરો</string>
+    <string name="schemes_tab_goals">લક્ષ્ય</string>
+    <string name="schemes_tab_schemes">સ્કીમ</string>
+    <string name="schemes_empty_title">તમારી જ્વેલર સ્કીમ ટ્રૅક કરો</string>
+    <string name="schemes_empty_body">માસિક ગોલ્ડ સ્કીમ ઉમેરીને તેના હપ્તા ટ્રૅક કરો, અથવા જોડાતા પહેલાં ઑફર તપાસો.</string>
+    <string name="schemes_add_first_btn">સ્કીમ ઉમેરો</string>
+    <string name="schemes_add_fab">નવી સ્કીમ</string>
+    <string name="schemes_compare_title">સ્કીમની સરખામણી કરો</string>
+    <string name="schemes_compare_body">દર મહિને જાતે સોનું ખરીદવાની સરખામણીમાં પ્રતિ રૂપિયે કેટલા વધુ દાગીના મળે છે તે મુજબ ક્રમ.</string>
+    <string name="schemes_type_label">સ્કીમનો પ્રકાર</string>
+    <string name="schemes_type_bonus">રોકડ + બોનસ</string>
+    <string name="schemes_type_gold">સોનાનું વજન</string>
+    <string name="schemes_type_bonus_desc">તમારા હપ્તા રૂપિયામાં જમા થાય છે અને અંતે જ્વેલર બોનસ ઉમેરે છે.</string>
+    <string name="schemes_type_gold_desc">દરેક હપ્તાથી તે દિવસના ભાવે સોનું ખરીદાય છે.</string>
+    <string name="schemes_status_considering">વિચારણામાં</string>
+    <string name="schemes_type_and_monthly_fmt">%1$s · %2$s/મહિનો</string>
+    <string name="schemes_progress_fmt">%2$s માંથી %1$s હપ્તા ચૂકવ્યા</string>
+    <string name="schemes_next_due_fmt">આગળનો: હપ્તો %1$s, નિયત તારીખ %2$s</string>
+    <string name="schemes_total_paid">અત્યાર સુધી ચૂકવ્યા</string>
+    <string name="schemes_gold_saved">જમા સોનું</string>
+    <string name="schemes_matures_on">પાકતી તારીખ</string>
+    <string name="schemes_expected_value">પાકતી વખતે અંદાજિત મૂલ્ય</string>
+    <string name="schemes_expected_gold">પાકતી વખતે અંદાજિત સોનું</string>
+    <string name="schemes_expected_note">ધારણા: બધા હપ્તા ચૂકવાય, પૂરું બોનસ મળે અને સોનું નીચે પસંદ કરેલા વાર્ષિક દરે વધે.</string>
+    <string name="schemes_start_tracking_btn">હું જોડાઈ ગયો/ગઈ</string>
+    <string name="schemes_record_btn">ચુકવણી નોંધો</string>
+    <string name="schemes_instalment_fmt">હપ્તો %1$s</string>
+    <string name="schemes_amount_label">ચૂકવેલી રકમ (₹)</string>
+    <string name="schemes_rate_label_fmt">જ્વેલરનો %1$s ભાવ (₹ પ્રતિ ગ્રામ)</string>
+    <string name="schemes_rate_hint">તમારી રસીદ પરનો ભાવ લખો</string>
+    <string name="schemes_date_label">ચુકવણીની તારીખ</string>
+    <string name="schemes_grams_preview_fmt">= %1$s %2$s સોનું</string>
+    <string name="schemes_payments_title">ચુકવણી ઇતિહાસ</string>
+    <string name="schemes_payments_empty">હજી સુધી કોઈ ચુકવણી નોંધાઈ નથી.</string>
+    <string name="schemes_delete_payment_cd">ચુકવણી કાઢી નાખો</string>
+    <string name="schemes_edit_cd">સ્કીમમાં ફેરફાર કરો</string>
+    <string name="schemes_delete_cd">સ્કીમ કાઢી નાખો</string>
+    <string name="schemes_editor_new_title">નવી સ્કીમ</string>
+    <string name="schemes_editor_edit_title">સ્કીમમાં ફેરફાર કરો</string>
+    <string name="schemes_name_label">જ્વેલર કે સ્કીમનું નામ</string>
+    <string name="schemes_monthly_label">માસિક હપ્તો (₹)</string>
+    <string name="schemes_months_label">તમે ભરો તે હપ્તાની સંખ્યા</string>
+    <string name="schemes_bonus_label" formatted="false">જ્વેલરનું બોનસ (એક હપ્તાના %)</string>
+    <string name="schemes_bonus_hint" formatted="false">100% એટલે એક મહિનો મફત</string>
+    <string name="schemes_making_label" formatted="false">સામાન્ય ઘડામણ (%)</string>
+    <string name="schemes_making_discount_label" formatted="false">ઘડામણ પર છૂટ (%)</string>
+    <string name="schemes_making_discount_hint" formatted="false">100% એટલે ઘડામણ નહીં</string>
+    <string name="schemes_start_label">પહેલા હપ્તાની તારીખ</string>
+    <string name="schemes_joined_label">હું આ સ્કીમમાં જોડાયો/જોડાઈ છું</string>
+    <string name="schemes_joined_desc">માત્ર ઑફરની સરખામણી માટે બંધ કરો.</string>
+    <string name="schemes_locked_note">ચુકવણી નોંધાયા પછી સ્કીમનો પ્રકાર અને શુદ્ધતા બદલી શકાતી નથી.</string>
+    <string name="schemes_range_fmt">%1$s થી %2$s વચ્ચેની સંખ્યા લખો</string>
+    <string name="schemes_vs_title">સ્કીમ સામે જાતે ખરીદી</string>
+    <string name="schemes_col_scheme">સ્કીમ</string>
+    <string name="schemes_col_diy">દર મહિને ખરીદો</string>
+    <string name="schemes_row_pay">તમે ચૂકવો છો</string>
+    <string name="schemes_row_bonus">જ્વેલરનું બોનસ</string>
+    <string name="schemes_row_making">ઘડામણ</string>
+    <string name="schemes_row_jewellery">તમને મળતા દાગીના</string>
+    <string name="schemes_rate_today_fmt">આજનો %1$s ભાવ</string>
+    <string name="schemes_rate_maturity_fmt">પાકતી વખતે અંદાજિત %1$s ભાવ</string>
+    <string name="schemes_assumptions" formatted="false">બંને આજે શરૂ થયા હોય તેમ સમાન માસિક રકમની સરખામણી. દર મહિને ખરીદવું એટલે દર મહિને સોના પર 3% GST ચૂકવવો અને પછી સામાન્ય ઘડામણે દાગીના સાથે બદલવું. બંનેમાં દાગીના પર 3% GST સામેલ છે.</string>
+    <string name="schemes_disclaimer">આ નાણાકીય સલાહ નથી. આ અંદાજ છે, તેથી જ્વેલરની શરતો તપાસો. જ્વેલર સ્કીમના પૈસા બૅંક ડિપોઝિટ વીમા હેઠળ આવતા નથી.</string>
+    <string name="schemes_best_value">સૌથી ફાયદાકારક</string>
+    <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
+    <string name="schemes_result_same">દર મહિને જાતે સોનું ખરીદવા લગભગ સરખું</string>
+    <string name="schemes_result_better_fmt">જાતે ખરીદવા કરતાં લગભગ %1$s વધુ દાગીના (%2$s)</string>
+    <string name="schemes_result_worse_fmt">જાતે ખરીદવા કરતાં લગભગ %1$s ઓછા દાગીના (%2$s)</string>
+    <string name="schemes_scenario_label">જો સોનું દર વર્ષે આટલું વધે</string>
+    <plurals name="schemes_overdue_plurals">
+        <item quantity="one">%1$d હપ્તો બાકી</item>
+        <item quantity="other">%1$d હપ્તા બાકી</item>
+    </plurals>
 </resources>

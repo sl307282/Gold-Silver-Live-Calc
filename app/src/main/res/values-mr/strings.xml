@@ -1263,4 +1263,80 @@
     <string name="sizer_thread_error_range_fmt">व्यास %1$s mm हा %2$s–%3$s mm मर्यादेत असावा</string>
     <string name="sizer_thread_error_invalid">mm मध्ये वैध परीघ प्रविष्ट करा</string>
     <string name="sizer_apply_btn">लागू करा</string>
+
+    <!-- Jeweller Schemes -->
+    <string name="title_jeweller_schemes">ज्वेलर योजना</string>
+    <string name="tools_desc_jeweller_schemes">हप्ते नोंदवा, ऑफरची तुलना करा</string>
+    <string name="schemes_tab_goals">ध्येये</string>
+    <string name="schemes_tab_schemes">योजना</string>
+    <string name="schemes_empty_title">तुमच्या ज्वेलर योजना नोंदवा</string>
+    <string name="schemes_empty_body">मासिक सोने योजना जोडून तिचे हप्ते नोंदवा, किंवा सहभागी होण्यापूर्वी ऑफर तपासा.</string>
+    <string name="schemes_add_first_btn">योजना जोडा</string>
+    <string name="schemes_add_fab">नवीन योजना</string>
+    <string name="schemes_compare_title">योजनांची तुलना करा</string>
+    <string name="schemes_compare_body">दर महिन्याला स्वतः सोने घेण्याच्या तुलनेत प्रति रुपया किती जास्त दागिने मिळतात यानुसार क्रम.</string>
+    <string name="schemes_type_label">योजनेचा प्रकार</string>
+    <string name="schemes_type_bonus">रोख + बोनस</string>
+    <string name="schemes_type_gold">सोन्याचे वजन</string>
+    <string name="schemes_type_bonus_desc">तुमचे हप्ते रुपयांमध्ये जमा होतात आणि शेवटी ज्वेलर बोनस देतो.</string>
+    <string name="schemes_type_gold_desc">प्रत्येक हप्त्यातून त्या दिवसाच्या दराने सोने घेतले जाते.</string>
+    <string name="schemes_status_considering">विचाराधीन</string>
+    <string name="schemes_type_and_monthly_fmt">%1$s · %2$s/महिना</string>
+    <string name="schemes_progress_fmt">%2$s पैकी %1$s हप्ते भरले</string>
+    <string name="schemes_next_due_fmt">पुढील: हप्ता %1$s, देय तारीख %2$s</string>
+    <string name="schemes_total_paid">आतापर्यंत भरले</string>
+    <string name="schemes_gold_saved">जमा सोने</string>
+    <string name="schemes_matures_on">परिपक्वता तारीख</string>
+    <string name="schemes_expected_value">परिपक्वतेवेळी अंदाजे मूल्य</string>
+    <string name="schemes_expected_gold">परिपक्वतेवेळी अंदाजे सोने</string>
+    <string name="schemes_expected_note">गृहीत: सर्व हप्ते भरले जातील, पूर्ण बोनस मिळेल आणि सोने खाली निवडलेल्या वार्षिक दराने वाढेल.</string>
+    <string name="schemes_start_tracking_btn">मी सहभागी झालो/झाले</string>
+    <string name="schemes_record_btn">पेमेंट नोंदवा</string>
+    <string name="schemes_instalment_fmt">हप्ता %1$s</string>
+    <string name="schemes_amount_label">भरलेली रक्कम (₹)</string>
+    <string name="schemes_rate_label_fmt">ज्वेलरचा %1$s दर (₹ प्रति ग्रॅम)</string>
+    <string name="schemes_rate_hint">तुमच्या पावतीवरील दर लिहा</string>
+    <string name="schemes_date_label">पेमेंटची तारीख</string>
+    <string name="schemes_grams_preview_fmt">= %1$s %2$s सोने</string>
+    <string name="schemes_payments_title">पेमेंट इतिहास</string>
+    <string name="schemes_payments_empty">अद्याप कोणतेही पेमेंट नोंदवलेले नाही.</string>
+    <string name="schemes_delete_payment_cd">पेमेंट हटवा</string>
+    <string name="schemes_edit_cd">योजना संपादित करा</string>
+    <string name="schemes_delete_cd">योजना हटवा</string>
+    <string name="schemes_editor_new_title">नवीन योजना</string>
+    <string name="schemes_editor_edit_title">योजना संपादित करा</string>
+    <string name="schemes_name_label">ज्वेलर किंवा योजनेचे नाव</string>
+    <string name="schemes_monthly_label">मासिक हप्ता (₹)</string>
+    <string name="schemes_months_label">तुम्ही भरायच्या हप्त्यांची संख्या</string>
+    <string name="schemes_bonus_label" formatted="false">ज्वेलरचा बोनस (एका हप्त्याच्या %)</string>
+    <string name="schemes_bonus_hint" formatted="false">100% म्हणजे एक महिना मोफत</string>
+    <string name="schemes_making_label" formatted="false">नेहमीची मजुरी (%)</string>
+    <string name="schemes_making_discount_label" formatted="false">मजुरीवरील सूट (%)</string>
+    <string name="schemes_making_discount_hint" formatted="false">100% म्हणजे मजुरी नाही</string>
+    <string name="schemes_start_label">पहिल्या हप्त्याची तारीख</string>
+    <string name="schemes_joined_label">मी या योजनेत सहभागी आहे</string>
+    <string name="schemes_joined_desc">फक्त ऑफरची तुलना करण्यासाठी बंद करा.</string>
+    <string name="schemes_locked_note">पेमेंट नोंदवल्यानंतर योजनेचा प्रकार आणि शुद्धता बदलता येत नाही.</string>
+    <string name="schemes_range_fmt">%1$s ते %2$s मधील संख्या लिहा</string>
+    <string name="schemes_vs_title">योजना विरुद्ध स्वतः खरेदी</string>
+    <string name="schemes_col_scheme">योजना</string>
+    <string name="schemes_col_diy">दरमहा खरेदी</string>
+    <string name="schemes_row_pay">तुम्ही भरता</string>
+    <string name="schemes_row_bonus">ज्वेलरचा बोनस</string>
+    <string name="schemes_row_making">मजुरी</string>
+    <string name="schemes_row_jewellery">तुम्हाला मिळणारे दागिने</string>
+    <string name="schemes_rate_today_fmt">आजचा %1$s दर</string>
+    <string name="schemes_rate_maturity_fmt">परिपक्वतेवेळी अंदाजे %1$s दर</string>
+    <string name="schemes_assumptions" formatted="false">दोन्ही आज सुरू झाले असे मानून समान मासिक रकमेची तुलना. दरमहा खरेदी म्हणजे दर महिन्याला सोन्यावर 3% GST भरणे आणि नंतर नेहमीच्या मजुरीने दागिन्यांशी बदलणे. दोन्हींमध्ये दागिन्यांवरील 3% GST समाविष्ट आहे.</string>
+    <string name="schemes_disclaimer">हा आर्थिक सल्ला नाही. हे अंदाज आहेत, त्यामुळे ज्वेलरच्या अटी तपासा. ज्वेलर योजनेतील पैशांना बँक ठेव विमा लागू नाही.</string>
+    <string name="schemes_best_value">सर्वाधिक फायदेशीर</string>
+    <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
+    <string name="schemes_result_same">दर महिन्याला स्वतः सोने घेण्याइतकेच</string>
+    <string name="schemes_result_better_fmt">स्वतः घेण्यापेक्षा सुमारे %1$s जास्त दागिने (%2$s)</string>
+    <string name="schemes_result_worse_fmt">स्वतः घेण्यापेक्षा सुमारे %1$s कमी दागिने (%2$s)</string>
+    <string name="schemes_scenario_label">सोने दरवर्षी इतके वाढल्यास</string>
+    <plurals name="schemes_overdue_plurals">
+        <item quantity="one">%1$d हप्ता थकीत</item>
+        <item quantity="other">%1$d हप्ते थकीत</item>
+    </plurals>
 </resources>

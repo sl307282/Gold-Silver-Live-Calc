@@ -39,3 +39,17 @@ All 6 Android CLDR `<plurals>` items (`emi_tenure_months_plurals`, `shagun_items
 
 - Templates `tts_gold_rate_fmt`, `tts_silver_rate_excl_tax_fmt`, and `tts_silver_rate_incl_tax_fmt` pair with `TtsSpan.MoneyBuilder` and `TtsSpan.MeasureBuilder`.
 - **Verify:** Test spoken cadence on Google Speech Services (`com.google.android.tts`) in `hi-IN`, `gu-IN`, `mr-IN`, `bn-IN`, `pa-IN`, and `ar-AE` / `ar-SA` to ensure `TtsSpan.MoneyBuilder` reads AED (`د.إ` / `AED`) and USD (`$`) naturally alongside `INR` (`₹`).
+
+## 6. Jeweller Schemes (added December 2026, not yet reviewed)
+
+All `schemes_*` strings, plus `title_jeweller_schemes` and `tools_desc_jeweller_schemes`, are new in `hi`, `gu`, `mr`, `bn`, `pa` and `ar` and need native-speaker review. Please check these first:
+
+| Concept | String Key(s) | Locale | Review Question / Note |
+| :--- | :--- | :--- | :--- |
+| Scheme | `title_jeweller_schemes`, `schemes_tab_schemes` | `mr`, `ar` | `mr` uses `योजना` while `hi`/`gu`/`bn`/`pa` transliterate "scheme"; `ar` uses `خطط الادخار` (savings plans). Confirm these match what jewellers call them. |
+| Instalment | `schemes_instalment_fmt`, `schemes_progress_fmt` | all | `किस्त`, `હપ્તો`, `हप्ता`, `কিস্তি`, `ਕਿਸ਼ਤ`, `القسط`. |
+| Maturity | `schemes_matures_on`, `schemes_expected_*` | all | Formal banking terms such as `परिपक्वता`; confirm they are familiar to retail buyers. |
+| Making charge | `schemes_making_*`, `schemes_row_making` | `gu`, `mr`, `bn`, `pa` | Short forms (`ઘડામણ`, `मजुरी`, `মজুরি`, `ਘੜਾਈ`) are used without the "making charge" gloss from `making_charges`. |
+| Gendered phrasing | `schemes_start_tracking_btn`, `schemes_joined_label` | `hi`, `gu`, `mr`, `pa` | Uses slash forms such as `जुड़ गया/गई`; suggest a neutral alternative if one reads better. |
+| Overdue count | `schemes_overdue_plurals` | `ar` | All 6 CLDR forms are present; check the `few` and `many` forms and the badge width. |
+| Legal text | `schemes_disclaimer`, `schemes_assumptions` | all | "Not financial advice", the GST wording and the deposit insurance warning must keep their exact meaning. |

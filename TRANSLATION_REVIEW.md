@@ -52,4 +52,6 @@ All `schemes_*` strings, plus `title_jeweller_schemes` and `tools_desc_jeweller_
 | Making charge | `schemes_making_*`, `schemes_row_making` | `gu`, `mr`, `bn`, `pa` | Short forms (`ઘડામણ`, `मजुरी`, `মজুরি`, `ਘੜਾਈ`) are used without the "making charge" gloss from `making_charges`. |
 | Gendered phrasing | `schemes_start_tracking_btn`, `schemes_joined_label` | `hi`, `gu`, `mr`, `pa` | Uses slash forms such as `जुड़ गया/गई`; suggest a neutral alternative if one reads better. |
 | Overdue count | `schemes_overdue_plurals` | `ar` | All 6 CLDR forms are present; check the `few` and `many` forms and the badge width. |
+| Save cash and buy once | `schemes_col_cash`, `schemes_option_cash`, `schemes_result_*` | all | The main comparison. Must read as keeping money in a bank, then buying the jewellery in one purchase. |
+| Exchange GST | `schemes_exchange_gst_*`, `schemes_row_gst` | all | GST charged when old gold is swapped for jewellery. The hint must clearly say "only on the price difference". |
 | Legal text | `schemes_disclaimer`, `schemes_assumptions` | all | "Not financial advice", the GST wording and the deposit insurance warning must keep their exact meaning. |

@@ -1274,7 +1274,7 @@
     <string name="schemes_add_first_btn">योजना जोडा</string>
     <string name="schemes_add_fab">नवीन योजना</string>
     <string name="schemes_compare_title">योजनांची तुलना करा</string>
-    <string name="schemes_compare_body">दर महिन्याला स्वतः सोने घेण्याच्या तुलनेत प्रति रुपया किती जास्त दागिने मिळतात यानुसार क्रम.</string>
+    <string name="schemes_compare_body">तेवढीच रोख बचत करून एकदाच खरेदी करण्याच्या तुलनेत प्रति रुपया किती जास्त दागिने मिळतात यानुसार क्रम.</string>
     <string name="schemes_type_label">योजनेचा प्रकार</string>
     <string name="schemes_type_bonus">रोख + बोनस</string>
     <string name="schemes_type_gold">सोन्याचे वजन</string>
@@ -1318,22 +1318,29 @@
     <string name="schemes_joined_desc">फक्त ऑफरची तुलना करण्यासाठी बंद करा.</string>
     <string name="schemes_locked_note">पेमेंट नोंदवल्यानंतर योजनेचा प्रकार आणि शुद्धता बदलता येत नाही.</string>
     <string name="schemes_range_fmt">%1$s ते %2$s मधील संख्या लिहा</string>
-    <string name="schemes_vs_title">योजना विरुद्ध स्वतः खरेदी</string>
+    <string name="schemes_vs_title">योजना विरुद्ध स्वतः बचत</string>
     <string name="schemes_col_scheme">योजना</string>
     <string name="schemes_col_diy">दरमहा खरेदी</string>
     <string name="schemes_row_pay">तुम्ही भरता</string>
-    <string name="schemes_row_bonus">ज्वेलरचा बोनस</string>
+    <string name="schemes_row_bonus">बोनस किंवा व्याज</string>
     <string name="schemes_row_making">मजुरी</string>
     <string name="schemes_row_jewellery">तुम्हाला मिळणारे दागिने</string>
     <string name="schemes_rate_today_fmt">आजचा %1$s दर</string>
     <string name="schemes_rate_maturity_fmt">परिपक्वतेवेळी अंदाजे %1$s दर</string>
-    <string name="schemes_assumptions" formatted="false">दोन्ही आज सुरू झाले असे मानून समान मासिक रकमेची तुलना. दरमहा खरेदी म्हणजे दर महिन्याला सोन्यावर 3% GST भरणे आणि नंतर नेहमीच्या मजुरीने दागिन्यांशी बदलणे. दोन्हींमध्ये दागिन्यांवरील 3% GST समाविष्ट आहे.</string>
+    <string name="schemes_assumptions" formatted="false">प्रत्येक पर्यायात समान मासिक रक्कम धरली आहे, जणू सर्व आज सुरू झाले. रोख बचत: तुमच्या हप्त्यांवर बँक व्याज (करापूर्वी) मिळते, नंतर तुम्ही नेहमीची मजुरी आणि 3% GST भरून एकदाच दागिने घेता. दरमहा खरेदी: तुम्ही दर महिन्याला सोन्यावर 3% GST भरता, नंतर नेहमीची मजुरी आणि तुम्ही ठरवलेल्या एक्सचेंज GST वर ते दागिन्यांशी बदलता.</string>
+    <string name="schemes_col_cash">रोख बचत</string>
+    <string name="schemes_row_gst">दागिन्यांवरील GST</string>
+    <string name="schemes_option_cash">रोख बचत करून एकदाच घेतल्यास</string>
+    <string name="schemes_option_monthly">दरमहा सोने घेऊन बदलल्यास</string>
+    <string name="schemes_bank_rate_label" formatted="false">बँक व्याज दर (% प्रति वर्ष)</string>
+    <string name="schemes_exchange_gst_label" formatted="false">सोने बदलताना GST (%)</string>
+    <string name="schemes_exchange_gst_hint">ज्वेलर फक्त किमतीतील फरकावर GST घेत असल्यास हे कमी करा</string>
     <string name="schemes_disclaimer">हा आर्थिक सल्ला नाही. हे अंदाज आहेत, त्यामुळे ज्वेलरच्या अटी तपासा. ज्वेलर योजनेतील पैशांना बँक ठेव विमा लागू नाही.</string>
     <string name="schemes_best_value">सर्वाधिक फायदेशीर</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
-    <string name="schemes_result_same">दर महिन्याला स्वतः सोने घेण्याइतकेच</string>
-    <string name="schemes_result_better_fmt">स्वतः घेण्यापेक्षा सुमारे %1$s जास्त दागिने (%2$s)</string>
-    <string name="schemes_result_worse_fmt">स्वतः घेण्यापेक्षा सुमारे %1$s कमी दागिने (%2$s)</string>
+    <string name="schemes_result_same">रोख बचत करून एकदाच खरेदी करण्याइतकेच</string>
+    <string name="schemes_result_better_fmt">रोख बचत करून एकदाच घेण्यापेक्षा सुमारे %1$s जास्त दागिने (%2$s)</string>
+    <string name="schemes_result_worse_fmt">रोख बचत करून एकदाच घेण्यापेक्षा सुमारे %1$s कमी दागिने (%2$s)</string>
     <string name="schemes_scenario_label">सोने दरवर्षी इतके वाढल्यास</string>
     <plurals name="schemes_overdue_plurals">
         <item quantity="one">%1$d हप्ता थकीत</item>

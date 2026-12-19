@@ -48,6 +48,7 @@ import com.goldsilver.livecalc.ui.theme.TextSecondary
 import com.goldsilver.livecalc.ui.theme.isSystemDarkThemeGlobal
 import com.goldsilver.livecalc.util.LocalLocaleFormatters
 import com.goldsilver.livecalc.util.LocaleFormatters
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -97,7 +98,11 @@ internal class SchemeFormat(private val inr: LocaleFormatters, private val gramU
     fun grams(grams: Double): String = inr.formatWeight(grams, gramUnit, minDecimals = 2, maxDecimals = 2)
     fun number(value: Number): String = inr.formatNumber(value.toDouble())
     fun percent(value: Double, signed: Boolean = false): String =
-        inr.formatPercent(value, decimals = if (value % 1.0 == 0.0) 0 else 1, signed = signed)
+        inr.formatPercent(
+            value,
+            decimals = value.toBigDecimal().setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().scale().coerceAtLeast(0),
+            signed = signed
+        )
     fun date(date: LocalDate): String =
         inr.formatDateMedium(date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())
 }
@@ -284,7 +289,7 @@ internal fun schemeFieldColors(colors: SchemeColors): TextFieldColors = Outlined
     unfocusedTextColor = colors.text
 )
 
-/** "Scheme gives about 0.42 g more jewellery (+5.1%)" in green, or the amber opposite. */
+/** Scheme against saving cash and buying once: green when it gives more jewellery, amber when less. */
 @Composable
 internal fun SchemeVerdict(comparison: SchemeComparison, colors: SchemeColors, format: SchemeFormat) {
     val extra = comparison.extraGrams

@@ -6,6 +6,7 @@ import com.goldsilver.livecalc.goals.GoalPurity
 import com.goldsilver.livecalc.goals.PriceScenario
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.pow
 
 enum class SchemeType {
     /** Instalments accumulate in rupees and the jeweller adds a bonus at maturity. */
@@ -75,6 +76,20 @@ data class SchemeProgress(
     val expectedValueInr: Double
 )
 
+/** What the user expects when doing it themselves; shared by every scheme so rankings stay fair. */
+@Immutable
+data class ComparisonSettings(
+    val bankRatePercent: Double = DEFAULT_BANK_RATE_PERCENT,
+    val exchangeGstPercent: Double = DEFAULT_EXCHANGE_GST_PERCENT
+) {
+    companion object {
+        const val DEFAULT_BANK_RATE_PERCENT = 6.5
+        const val DEFAULT_EXCHANGE_GST_PERCENT = 3.0
+        const val MAX_BANK_RATE_PERCENT = 15.0
+        const val MAX_EXCHANGE_GST_PERCENT = 10.0
+    }
+}
+
 @Immutable
 data class SchemeComparison(
     val scenario: PriceScenario,
@@ -82,13 +97,17 @@ data class SchemeComparison(
     val rateAtMaturity: Double,
     val schemeMakingPercent: Double,
     val schemeJewelleryGrams: Double,
-    val diyJewelleryGrams: Double
+    /** Saving the instalments in a bank and buying the jewellery once: the verdict's yardstick. */
+    val cashJewelleryGrams: Double,
+    val cashInterestInr: Double,
+    /** Buying gold every month and exchanging it for jewellery at maturity. */
+    val monthlyJewelleryGrams: Double
 ) {
-    val extraGrams: Double get() = schemeJewelleryGrams - diyJewelleryGrams
+    val extraGrams: Double get() = schemeJewelleryGrams - cashJewelleryGrams
 
     /** Extra jewellery per rupee paid, so schemes of different sizes can be ranked together. */
     val benefitPercent: Double
-        get() = if (diyJewelleryGrams > 0.0) extraGrams / diyJewelleryGrams * 100.0 else 0.0
+        get() = if (cashJewelleryGrams > 0.0) extraGrams / cashJewelleryGrams * 100.0 else 0.0
 }
 
 object SchemeEngine {
@@ -149,18 +168,30 @@ object SchemeEngine {
     }
 
     /**
-     * Compares the scheme with buying gold on your own using the same monthly money, as if both
-     * started today. Both sides end with the same thing, jewellery weight, after making charge and
-     * GST on the jewellery. Buying yourself also pays GST on each monthly purchase and gets no
-     * making charge discount.
+     * Compares the scheme with two ways of using the same monthly money yourself, as if all started
+     * today. Every option ends as jewellery weight after making charge and GST:
+     * - cash: instalments earn [ComparisonSettings.bankRatePercent] a year, then buy jewellery once;
+     * - monthly: gold is bought each month with GST, then exchanged for jewellery, paying
+     *   [ComparisonSettings.exchangeGstPercent] on the exchange.
+     * Only the scheme gets the making charge discount.
      */
-    fun compare(terms: SchemeTerms, purityRateInr: Double, scenario: PriceScenario): SchemeComparison {
+    fun compare(
+        terms: SchemeTerms,
+        purityRateInr: Double,
+        scenario: PriceScenario,
+        settings: ComparisonSettings = ComparisonSettings()
+    ): SchemeComparison {
         val months = terms.instalments
         val rateAtMaturity = GoalProjectionEngine.rateAtMonth(purityRateInr, months, scenario)
         val totalPaid = terms.monthlyInr * months
         val schemeMaking = terms.makingPercent * (1.0 - terms.makingDiscountPercent / 100.0)
+        // Instalments are paid at the start of each month, so the first one earns the longest.
+        val cashAtMaturity = (1..months).sumOf { monthsInBank ->
+            terms.monthlyInr * (1.0 + settings.bankRatePercent / 100.0).pow(monthsInBank / 12.0)
+        }
+        val interest = cashAtMaturity - totalPaid
         if (rateAtMaturity <= 0.0) {
-            return SchemeComparison(scenario, totalPaid, 0.0, schemeMaking, 0.0, 0.0)
+            return SchemeComparison(scenario, totalPaid, 0.0, schemeMaking, 0.0, 0.0, interest, 0.0)
         }
 
         val gramsBoughtMonthly = (0 until months).sumOf { month ->
@@ -170,10 +201,10 @@ object SchemeEngine {
             SchemeType.CASH_BONUS -> totalPaid
             SchemeType.GOLD_WEIGHT -> gramsBoughtMonthly * rateAtMaturity
         }
-        val diyValue = gramsBoughtMonthly / (1.0 + GST_RATE) * rateAtMaturity
+        val monthlyValue = gramsBoughtMonthly / (1.0 + GST_RATE) * rateAtMaturity
 
-        fun jewelleryGrams(value: Double, makingPercent: Double): Double =
-            value / (rateAtMaturity * (1.0 + makingPercent / 100.0) * (1.0 + GST_RATE))
+        fun jewelleryGrams(value: Double, makingPercent: Double, gstRate: Double = GST_RATE): Double =
+            value / (rateAtMaturity * (1.0 + makingPercent / 100.0) * (1.0 + gstRate))
 
         return SchemeComparison(
             scenario = scenario,
@@ -181,7 +212,11 @@ object SchemeEngine {
             rateAtMaturity = rateAtMaturity,
             schemeMakingPercent = schemeMaking,
             schemeJewelleryGrams = jewelleryGrams(schemeValue, schemeMaking),
-            diyJewelleryGrams = jewelleryGrams(diyValue, terms.makingPercent)
+            cashJewelleryGrams = jewelleryGrams(cashAtMaturity, terms.makingPercent),
+            cashInterestInr = interest,
+            monthlyJewelleryGrams = jewelleryGrams(
+                monthlyValue, terms.makingPercent, settings.exchangeGstPercent / 100.0
+            )
         )
     }
 }

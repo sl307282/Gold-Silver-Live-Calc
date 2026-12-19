@@ -72,7 +72,7 @@ import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** Tracks jeweller savings schemes and compares them with buying gold yourself. */
+/** Tracks jeweller savings schemes and compares them with saving the money or buying gold yourself. */
 @Composable
 fun SchemesScreen(
     goldSilverViewModel: GoldSilverViewModel,
@@ -84,6 +84,7 @@ fun SchemesScreen(
     val context = LocalContext.current
     val schemesViewModel: SchemesViewModel = viewModel(factory = SchemesViewModel.factory(context))
     val schemes by schemesViewModel.schemes.collectAsStateWithLifecycle()
+    val settings by schemesViewModel.comparisonSettings.collectAsStateWithLifecycle()
     val rawRates by goldSilverViewModel.rawMarketRates.collectAsStateWithLifecycle()
     val inrPrices = remember(rawRates) { PriceRepository.deriveDisplayPrices(rawRates, "INR") }
 
@@ -205,6 +206,8 @@ fun SchemesScreen(
                 purityRate = inrPrices.rateFor(selected.terms.purity),
                 scenario = scenario,
                 onScenarioChange = { scenario = it },
+                settings = settings,
+                onSettingsChange = schemesViewModel::updateComparisonSettings,
                 today = today,
                 colors = colors,
                 format = format,
@@ -218,6 +221,8 @@ fun SchemesScreen(
                 prices = inrPrices,
                 scenario = scenario,
                 onScenarioChange = { scenario = it },
+                settings = settings,
+                onSettingsChange = schemesViewModel::updateComparisonSettings,
                 colors = colors,
                 format = format,
                 contentPadding = contentPadding,
@@ -521,6 +526,8 @@ private fun SchemeDetail(
     purityRate: Double,
     scenario: PriceScenario,
     onScenarioChange: (PriceScenario) -> Unit,
+    settings: ComparisonSettings,
+    onSettingsChange: (ComparisonSettings) -> Unit,
     today: LocalDate,
     colors: SchemeColors,
     format: SchemeFormat,
@@ -533,7 +540,9 @@ private fun SchemeDetail(
     val progress = remember(scheme, purityRate, today, scenario) {
         SchemeEngine.progress(scheme, purityRate, today, scenario)
     }
-    val comparison = remember(terms, purityRate, scenario) { SchemeEngine.compare(terms, purityRate, scenario) }
+    val comparison = remember(terms, purityRate, scenario, settings) {
+        SchemeEngine.compare(terms, purityRate, scenario, settings)
+    }
 
     LazyColumn(
         modifier = modifier,
@@ -584,35 +593,48 @@ private fun SchemeDetail(
                 SchemeSectionTitle(stringResource(R.string.schemes_vs_title), colors)
                 SchemeVerdict(comparison, colors, format)
                 SchemeScenarioPicker(scenario, colors, onScenarioChange)
+                ComparisonSettingsFields(settings, onSettingsChange, colors, format)
                 ComparisonRow(
                     label = "",
                     scheme = stringResource(R.string.schemes_col_scheme),
-                    diy = stringResource(R.string.schemes_col_diy),
+                    cash = stringResource(R.string.schemes_col_cash),
+                    monthly = stringResource(R.string.schemes_col_diy),
                     colors = colors,
                     isHeader = true
                 )
                 ComparisonRow(
                     label = stringResource(R.string.schemes_row_pay),
                     scheme = format.money(comparison.totalPaidInr),
-                    diy = format.money(comparison.totalPaidInr),
+                    cash = format.money(comparison.totalPaidInr),
+                    monthly = format.money(comparison.totalPaidInr),
                     colors = colors
                 )
                 ComparisonRow(
                     label = stringResource(R.string.schemes_row_bonus),
                     scheme = format.money(terms.bonusInr),
-                    diy = format.money(0.0),
+                    cash = format.money(comparison.cashInterestInr),
+                    monthly = format.money(0.0),
                     colors = colors
                 )
                 ComparisonRow(
                     label = stringResource(R.string.schemes_row_making),
                     scheme = format.percent(comparison.schemeMakingPercent),
-                    diy = format.percent(terms.makingPercent),
+                    cash = format.percent(terms.makingPercent),
+                    monthly = format.percent(terms.makingPercent),
+                    colors = colors
+                )
+                ComparisonRow(
+                    label = stringResource(R.string.schemes_row_gst),
+                    scheme = format.percent(SchemeEngine.GST_RATE * 100),
+                    cash = format.percent(SchemeEngine.GST_RATE * 100),
+                    monthly = format.percent(settings.exchangeGstPercent),
                     colors = colors
                 )
                 ComparisonRow(
                     label = stringResource(R.string.schemes_row_jewellery),
                     scheme = format.grams(comparison.schemeJewelleryGrams),
-                    diy = format.grams(comparison.diyJewelleryGrams),
+                    cash = format.grams(comparison.cashJewelleryGrams),
+                    monthly = format.grams(comparison.monthlyJewelleryGrams),
                     colors = colors
                 )
                 HorizontalDivider(color = colors.border)
@@ -708,7 +730,8 @@ private fun PaymentRow(
 private fun ComparisonRow(
     label: String,
     scheme: String,
-    diy: String,
+    cash: String,
+    monthly: String,
     colors: SchemeColors,
     isHeader: Boolean = false
 ) {
@@ -718,7 +741,7 @@ private fun ComparisonRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, color = colors.textSecondary, fontSize = 12.5.sp, modifier = Modifier.weight(1.2f))
-        listOf(scheme, diy).forEach { value ->
+        listOf(scheme, cash, monthly).forEach { value ->
             Text(
                 text = value,
                 color = if (isHeader) colors.textMuted else colors.text,
@@ -748,15 +771,17 @@ private fun SchemesCompare(
     prices: DisplayPrices,
     scenario: PriceScenario,
     onScenarioChange: (PriceScenario) -> Unit,
+    settings: ComparisonSettings,
+    onSettingsChange: (ComparisonSettings) -> Unit,
     colors: SchemeColors,
     format: SchemeFormat,
     contentPadding: PaddingValues,
     onOpen: (String) -> Unit,
     modifier: Modifier
 ) {
-    val ranked = remember(schemes, prices, scenario) {
+    val ranked = remember(schemes, prices, scenario, settings) {
         schemes
-            .map { it to SchemeEngine.compare(it.terms, prices.rateFor(it.terms.purity), scenario) }
+            .map { it to SchemeEngine.compare(it.terms, prices.rateFor(it.terms.purity), scenario, settings) }
             .sortedByDescending { (_, comparison) -> comparison.benefitPercent }
     }
     LazyColumn(
@@ -773,6 +798,7 @@ private fun SchemesCompare(
                     lineHeight = 18.sp
                 )
                 SchemeScenarioPicker(scenario, colors, onScenarioChange)
+                ComparisonSettingsFields(settings, onSettingsChange, colors, format)
             }
         }
         items(ranked, key = { (scheme, _) -> scheme.id }) { (scheme, comparison) ->
@@ -809,6 +835,16 @@ private fun SchemesCompare(
                         format.grams(comparison.schemeJewelleryGrams),
                         scheme.terms.purity.code
                     ),
+                    colors
+                )
+                SchemeValueRow(
+                    stringResource(R.string.schemes_option_cash),
+                    format.grams(comparison.cashJewelleryGrams),
+                    colors
+                )
+                SchemeValueRow(
+                    stringResource(R.string.schemes_option_monthly),
+                    format.grams(comparison.monthlyJewelleryGrams),
                     colors
                 )
             }

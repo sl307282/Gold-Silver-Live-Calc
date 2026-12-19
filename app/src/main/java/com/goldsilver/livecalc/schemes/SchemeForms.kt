@@ -561,6 +561,45 @@ private fun SchemeNumberField(
     )
 }
 
+/** The two "do it yourself" assumptions. Out-of-range text shows an error and is not saved. */
+@Composable
+internal fun ComparisonSettingsFields(
+    settings: ComparisonSettings,
+    onChange: (ComparisonSettings) -> Unit,
+    colors: SchemeColors,
+    format: SchemeFormat
+) {
+    var bankRate by rememberSaveable { mutableStateOf(settings.bankRatePercent.toInputText()) }
+    var exchangeGst by rememberSaveable { mutableStateOf(settings.exchangeGstPercent.toInputText()) }
+    val maxBankRate = ComparisonSettings.MAX_BANK_RATE_PERCENT
+    val maxExchangeGst = ComparisonSettings.MAX_EXCHANGE_GST_PERCENT
+    fun valid(text: String, max: Double): Double? = text.toDoubleOrNull()?.takeIf { it in 0.0..max }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SchemeNumberField(
+            value = bankRate,
+            onValueChange = { text ->
+                bankRate = text
+                valid(text, maxBankRate)?.let { onChange(settings.copy(bankRatePercent = it)) }
+            },
+            label = stringResource(R.string.schemes_bank_rate_label),
+            colors = colors,
+            error = rangeError(valid(bankRate, maxBankRate) == null, 0, maxBankRate, format)
+        )
+        SchemeNumberField(
+            value = exchangeGst,
+            onValueChange = { text ->
+                exchangeGst = text
+                valid(text, maxExchangeGst)?.let { onChange(settings.copy(exchangeGstPercent = it)) }
+            },
+            label = stringResource(R.string.schemes_exchange_gst_label),
+            colors = colors,
+            hint = stringResource(R.string.schemes_exchange_gst_hint),
+            error = rangeError(valid(exchangeGst, maxExchangeGst) == null, 0, maxExchangeGst, format)
+        )
+    }
+}
+
 @Composable
 private fun rangeError(isInvalid: Boolean, min: Number, max: Number, format: SchemeFormat): String? =
     if (isInvalid) stringResource(R.string.schemes_range_fmt, format.number(min), format.number(max)) else null

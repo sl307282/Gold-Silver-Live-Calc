@@ -10,10 +10,13 @@ import com.goldsilver.livecalc.data.local.daos.SchemeDao
 import com.goldsilver.livecalc.data.local.entities.SchemeEntity
 import com.goldsilver.livecalc.data.local.entities.SchemePaymentEntity
 import com.goldsilver.livecalc.data.local.entities.SchemeWithPayments
+import com.goldsilver.livecalc.data.preferences.UserPreferencesRepository
 import com.goldsilver.livecalc.goals.GoalPurity
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -23,6 +26,7 @@ import java.util.UUID
 /** Writes run in [writeScope] (the application scope) so leaving the screen never drops one. */
 class SchemesViewModel(
     private val dao: SchemeDao,
+    private val prefsRepository: UserPreferencesRepository,
     private val writeScope: CoroutineScope
 ) : ViewModel() {
 
@@ -30,6 +34,21 @@ class SchemesViewModel(
     val schemes: StateFlow<List<JewellerScheme>?> = dao.getActiveSchemesFlow()
         .map { rows -> rows.map { it.toDomain() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val editedSettings = MutableStateFlow<ComparisonSettings?>(null)
+
+    val comparisonSettings: StateFlow<ComparisonSettings> =
+        combine(prefsRepository.userPrefs, editedSettings) { prefs, edited -> edited ?: prefs.schemeComparison }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                prefsRepository.userPrefs.value.schemeComparison
+            )
+
+    fun updateComparisonSettings(settings: ComparisonSettings) {
+        editedSettings.value = settings
+        writeScope.launch { prefsRepository.setSchemeComparison { editedSettings.value ?: settings } }
+    }
 
     init {
         // Schemes deleted in an earlier visit, whose undo option is gone.
@@ -87,7 +106,9 @@ class SchemesViewModel(
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val app = context.applicationContext as GoldSilverApplication
-                return SchemesViewModel(AppDatabase.getDatabase(app).schemeDao(), app.appScope) as T
+                return SchemesViewModel(
+                    AppDatabase.getDatabase(app).schemeDao(), app.userPrefsRepository, app.appScope
+                ) as T
             }
         }
     }

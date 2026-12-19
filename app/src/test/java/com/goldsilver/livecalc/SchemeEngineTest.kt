@@ -2,6 +2,7 @@ package com.goldsilver.livecalc
 
 import com.goldsilver.livecalc.goals.GoalPurity
 import com.goldsilver.livecalc.goals.PriceScenario
+import com.goldsilver.livecalc.schemes.ComparisonSettings
 import com.goldsilver.livecalc.schemes.JewellerScheme
 import com.goldsilver.livecalc.schemes.SchemeDraft
 import com.goldsilver.livecalc.schemes.SchemeEngine
@@ -100,26 +101,58 @@ class SchemeEngineTest {
         val rate1 = 10_000.0 * 1.1.pow(1 / 12.0)
         val rate2 = 10_000.0 * 1.1.pow(2 / 12.0)
         assertEquals(15_000.0 / (rate2 * 1.12 * 1.03), result.schemeJewelleryGrams, 1e-9)
+        val cash = 5_000.0 * 1.065.pow(2 / 12.0) + 5_000.0 * 1.065.pow(1 / 12.0)
+        assertEquals(cash - 10_000.0, result.cashInterestInr, 1e-9)
+        assertEquals(cash / (rate2 * 1.12 * 1.03), result.cashJewelleryGrams, 1e-9)
         val bought = (5_000.0 / 10_000.0 + 5_000.0 / rate1) / 1.03
-        assertEquals(bought / (1.12 * 1.03), result.diyJewelleryGrams, 1e-9)
+        assertEquals(bought / (1.12 * 1.03), result.monthlyJewelleryGrams, 1e-9)
     }
 
     @Test
-    fun compare_goldSchemeWithNoPerksOnlySavesTheMonthlyGst() {
+    fun verdict_isMeasuredAgainstSavingCash() {
         PriceScenario.entries.forEach { scenario ->
-            val result = SchemeEngine.compare(
-                terms(type = SchemeType.GOLD_WEIGHT, bonus = 0.0), 10_000.0, scenario
-            )
-            assertEquals(3.0, result.benefitPercent, 1e-9)
+            val noInterest = ComparisonSettings(bankRatePercent = 0.0)
+            val plain = SchemeEngine.compare(terms(bonus = 0.0), 10_000.0, scenario, noInterest)
+            assertEquals(0.0, plain.benefitPercent, 1e-9)
+            val oneMonthFree = SchemeEngine.compare(terms(), 10_000.0, scenario, noInterest)
+            assertEquals(100.0 / 11, oneMonthFree.benefitPercent, 1e-9)
         }
     }
 
     @Test
-    fun compare_cashSchemeLosesGroundWhenGoldRisesFaster() {
-        val slow = SchemeEngine.compare(terms(bonus = 0.0), 10_000.0, PriceScenario.SLOW)
-        val fast = SchemeEngine.compare(terms(bonus = 0.0), 10_000.0, PriceScenario.FAST)
-        assertTrue(slow.benefitPercent > fast.benefitPercent)
-        assertTrue(fast.extraGrams < 0)
+    fun bankRate_onlyChangesTheCashOption() {
+        val low = SchemeEngine.compare(terms(), 10_000.0, PriceScenario.BASE, ComparisonSettings(bankRatePercent = 3.0))
+        val high = SchemeEngine.compare(terms(), 10_000.0, PriceScenario.BASE, ComparisonSettings(bankRatePercent = 9.0))
+        assertTrue(high.cashJewelleryGrams > low.cashJewelleryGrams)
+        assertTrue(high.benefitPercent < low.benefitPercent)
+        assertEquals(low.schemeJewelleryGrams, high.schemeJewelleryGrams, 0.0)
+        assertEquals(low.monthlyJewelleryGrams, high.monthlyJewelleryGrams, 0.0)
+    }
+
+    @Test
+    fun exchangeGst_onlyChangesTheMonthlyOption() {
+        val full = SchemeEngine.compare(terms(), 10_000.0, PriceScenario.BASE)
+        val none = SchemeEngine.compare(terms(), 10_000.0, PriceScenario.BASE, ComparisonSettings(exchangeGstPercent = 0.0))
+        assertEquals(full.monthlyJewelleryGrams * 1.03, none.monthlyJewelleryGrams, 1e-9)
+        assertEquals(full.cashJewelleryGrams, none.cashJewelleryGrams, 0.0)
+        assertEquals(full.benefitPercent, none.benefitPercent, 0.0)
+    }
+
+    @Test
+    fun defaults_areTheAgreedRates() {
+        assertEquals(6.5, ComparisonSettings().bankRatePercent, 0.0)
+        assertEquals(3.0, ComparisonSettings().exchangeGstPercent, 0.0)
+    }
+
+    @Test
+    fun goldPrice_affectsGoldSchemesButNotTheCashSchemeVerdict() {
+        fun benefit(type: SchemeType, scenario: PriceScenario) =
+            SchemeEngine.compare(terms(type = type), 10_000.0, scenario).benefitPercent
+        // Both the cash scheme and bank savings hold rupees, so the price change cancels out.
+        assertEquals(
+            benefit(SchemeType.CASH_BONUS, PriceScenario.SLOW), benefit(SchemeType.CASH_BONUS, PriceScenario.FAST), 1e-9
+        )
+        assertTrue(benefit(SchemeType.GOLD_WEIGHT, PriceScenario.FAST) > benefit(SchemeType.GOLD_WEIGHT, PriceScenario.SLOW))
     }
 
     @Test

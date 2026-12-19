@@ -1298,7 +1298,7 @@
     <string name="schemes_add_first_btn">أضف خطة</string>
     <string name="schemes_add_fab">خطة جديدة</string>
     <string name="schemes_compare_title">قارن الخطط</string>
-    <string name="schemes_compare_body">الترتيب حسب مقدار المجوهرات الإضافية لكل روبية مقارنةً بشراء الذهب بنفسك كل شهر.</string>
+    <string name="schemes_compare_body">الترتيب حسب مقدار المجوهرات الإضافية لكل روبية مقارنة بادخار المبلغ نفسه نقدًا والشراء مرة واحدة.</string>
     <string name="schemes_type_label">نوع الخطة</string>
     <string name="schemes_type_bonus">نقد + مكافأة</string>
     <string name="schemes_type_gold">وزن الذهب</string>
@@ -1342,22 +1342,29 @@
     <string name="schemes_joined_desc">أوقف الخيار للاكتفاء بمقارنة العرض.</string>
     <string name="schemes_locked_note">لا يمكن تغيير نوع الخطة أو العيار بعد تسجيل دفعة.</string>
     <string name="schemes_range_fmt">أدخل رقماً من %1$s إلى %2$s</string>
-    <string name="schemes_vs_title">الخطة مقابل الشراء بنفسك</string>
+    <string name="schemes_vs_title">الخطة مقابل الادخار بنفسك</string>
     <string name="schemes_col_scheme">الخطة</string>
     <string name="schemes_col_diy">شراء شهري</string>
     <string name="schemes_row_pay">ما تدفعه</string>
-    <string name="schemes_row_bonus">مكافأة الصائغ</string>
+    <string name="schemes_row_bonus">المكافأة أو الفائدة</string>
     <string name="schemes_row_making">أجور الصياغة</string>
     <string name="schemes_row_jewellery">المجوهرات التي تحصل عليها</string>
     <string name="schemes_rate_today_fmt">سعر %1$s اليوم</string>
     <string name="schemes_rate_maturity_fmt">سعر %1$s التقديري عند الاستحقاق</string>
-    <string name="schemes_assumptions" formatted="false">يقارن المبلغ الشهري نفسه كما لو بدأ الخياران اليوم. الشراء الشهري يعني دفع ضريبة GST بنسبة 3% على الذهب كل شهر ثم استبداله بمجوهرات بأجور الصياغة المعتادة. ضريبة GST بنسبة 3% على المجوهرات مشمولة في الحالتين.</string>
+    <string name="schemes_assumptions" formatted="false">تستخدم كل الخيارات المبلغ الشهري نفسه كما لو بدأت اليوم. ادخار النقد: تكسب أقساطك فائدة بنكية (قبل الضريبة)، ثم تشتري المجوهرات مرة واحدة مع دفع أجرة الصياغة المعتادة وضريبة GST بنسبة 3%. الشراء الشهري: تدفع ضريبة GST بنسبة 3% على الذهب كل شهر، ثم تستبدله بمجوهرات بأجرة الصياغة المعتادة وضريبة الاستبدال التي تحددها.</string>
+    <string name="schemes_col_cash">ادخار النقد</string>
+    <string name="schemes_row_gst">ضريبة GST على المجوهرات</string>
+    <string name="schemes_option_cash">إذا ادخرت النقد واشتريت مرة واحدة</string>
+    <string name="schemes_option_monthly">إذا اشتريت الذهب شهريًا ثم استبدلته</string>
+    <string name="schemes_bank_rate_label" formatted="false">سعر الفائدة البنكية (% سنويًا)</string>
+    <string name="schemes_exchange_gst_label" formatted="false">ضريبة GST عند استبدال الذهب (%)</string>
+    <string name="schemes_exchange_gst_hint">اخفضها إذا كان الصائغ يفرض ضريبة GST على فرق السعر فقط</string>
     <string name="schemes_disclaimer">هذه ليست نصيحة مالية. هذه تقديرات، لذا راجع شروط الصائغ. الأموال في خطط الصاغة غير مشمولة بتأمين الودائع المصرفية.</string>
     <string name="schemes_best_value">أفضل قيمة</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
-    <string name="schemes_result_same">مماثل تقريباً لشراء الذهب بنفسك كل شهر</string>
-    <string name="schemes_result_better_fmt">مجوهرات أكثر بنحو %1$s من الشراء بنفسك (%2$s)</string>
-    <string name="schemes_result_worse_fmt">مجوهرات أقل بنحو %1$s من الشراء بنفسك (%2$s)</string>
+    <string name="schemes_result_same">مماثل تقريبًا لادخار النقد والشراء مرة واحدة</string>
+    <string name="schemes_result_better_fmt">مجوهرات أكثر بنحو %1$s من ادخار النقد والشراء مرة واحدة (%2$s)</string>
+    <string name="schemes_result_worse_fmt">مجوهرات أقل بنحو %1$s من ادخار النقد والشراء مرة واحدة (%2$s)</string>
     <string name="schemes_scenario_label">إذا ارتفع الذهب سنوياً بنسبة</string>
     <plurals name="schemes_overdue_plurals">
         <item quantity="zero">لا أقساط متأخرة</item>

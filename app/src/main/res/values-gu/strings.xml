@@ -1274,7 +1274,7 @@
     <string name="schemes_add_first_btn">સ્કીમ ઉમેરો</string>
     <string name="schemes_add_fab">નવી સ્કીમ</string>
     <string name="schemes_compare_title">સ્કીમની સરખામણી કરો</string>
-    <string name="schemes_compare_body">દર મહિને જાતે સોનું ખરીદવાની સરખામણીમાં પ્રતિ રૂપિયે કેટલા વધુ દાગીના મળે છે તે મુજબ ક્રમ.</string>
+    <string name="schemes_compare_body">એટલી જ રોકડ બચાવીને એક વાર ખરીદવાની સરખામણીમાં પ્રતિ રૂપિયે કેટલા વધુ દાગીના મળે છે તે મુજબ ક્રમ.</string>
     <string name="schemes_type_label">સ્કીમનો પ્રકાર</string>
     <string name="schemes_type_bonus">રોકડ + બોનસ</string>
     <string name="schemes_type_gold">સોનાનું વજન</string>
@@ -1318,22 +1318,29 @@
     <string name="schemes_joined_desc">માત્ર ઑફરની સરખામણી માટે બંધ કરો.</string>
     <string name="schemes_locked_note">ચુકવણી નોંધાયા પછી સ્કીમનો પ્રકાર અને શુદ્ધતા બદલી શકાતી નથી.</string>
     <string name="schemes_range_fmt">%1$s થી %2$s વચ્ચેની સંખ્યા લખો</string>
-    <string name="schemes_vs_title">સ્કીમ સામે જાતે ખરીદી</string>
+    <string name="schemes_vs_title">સ્કીમ સામે જાતે બચત</string>
     <string name="schemes_col_scheme">સ્કીમ</string>
     <string name="schemes_col_diy">દર મહિને ખરીદો</string>
     <string name="schemes_row_pay">તમે ચૂકવો છો</string>
-    <string name="schemes_row_bonus">જ્વેલરનું બોનસ</string>
+    <string name="schemes_row_bonus">બોનસ અથવા વ્યાજ</string>
     <string name="schemes_row_making">ઘડામણ</string>
     <string name="schemes_row_jewellery">તમને મળતા દાગીના</string>
     <string name="schemes_rate_today_fmt">આજનો %1$s ભાવ</string>
     <string name="schemes_rate_maturity_fmt">પાકતી વખતે અંદાજિત %1$s ભાવ</string>
-    <string name="schemes_assumptions" formatted="false">બંને આજે શરૂ થયા હોય તેમ સમાન માસિક રકમની સરખામણી. દર મહિને ખરીદવું એટલે દર મહિને સોના પર 3% GST ચૂકવવો અને પછી સામાન્ય ઘડામણે દાગીના સાથે બદલવું. બંનેમાં દાગીના પર 3% GST સામેલ છે.</string>
+    <string name="schemes_assumptions" formatted="false">દરેક વિકલ્પમાં સમાન માસિક રકમ ગણી છે, જાણે બધા આજે શરૂ થયા હોય. રોકડ બચત: તમારા હપ્તા પર બૅંક વ્યાજ (ટેક્સ પહેલાં) મળે છે, પછી તમે સામાન્ય ઘડામણ અને 3% GST ચૂકવીને એક વાર દાગીના ખરીદો છો. દર મહિને ખરીદી: તમે દર મહિને સોના પર 3% GST ચૂકવો છો, પછી સામાન્ય ઘડામણ અને તમે નક્કી કરેલા એક્સચેન્જ GST પર તેને દાગીના સાથે બદલો છો.</string>
+    <string name="schemes_col_cash">રોકડ બચાવો</string>
+    <string name="schemes_row_gst">દાગીના પર GST</string>
+    <string name="schemes_option_cash">રોકડ બચાવીને એક વાર ખરીદો તો</string>
+    <string name="schemes_option_monthly">દર મહિને સોનું ખરીદીને બદલો તો</string>
+    <string name="schemes_bank_rate_label" formatted="false">બૅંક વ્યાજ દર (% પ્રતિ વર્ષ)</string>
+    <string name="schemes_exchange_gst_label" formatted="false">સોનું બદલતી વખતે GST (%)</string>
+    <string name="schemes_exchange_gst_hint">જો જ્વેલર ફક્ત કિંમતના તફાવત પર GST લેતા હોય તો આ ઘટાડો</string>
     <string name="schemes_disclaimer">આ નાણાકીય સલાહ નથી. આ અંદાજ છે, તેથી જ્વેલરની શરતો તપાસો. જ્વેલર સ્કીમના પૈસા બૅંક ડિપોઝિટ વીમા હેઠળ આવતા નથી.</string>
     <string name="schemes_best_value">સૌથી ફાયદાકારક</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
-    <string name="schemes_result_same">દર મહિને જાતે સોનું ખરીદવા લગભગ સરખું</string>
-    <string name="schemes_result_better_fmt">જાતે ખરીદવા કરતાં લગભગ %1$s વધુ દાગીના (%2$s)</string>
-    <string name="schemes_result_worse_fmt">જાતે ખરીદવા કરતાં લગભગ %1$s ઓછા દાગીના (%2$s)</string>
+    <string name="schemes_result_same">રોકડ બચાવીને એક વાર ખરીદવા લગભગ સરખું</string>
+    <string name="schemes_result_better_fmt">રોકડ બચાવીને એક વાર ખરીદવા કરતાં લગભગ %1$s વધુ દાગીના (%2$s)</string>
+    <string name="schemes_result_worse_fmt">રોકડ બચાવીને એક વાર ખરીદવા કરતાં લગભગ %1$s ઓછા દાગીના (%2$s)</string>
     <string name="schemes_scenario_label">જો સોનું દર વર્ષે આટલું વધે</string>
     <plurals name="schemes_overdue_plurals">
         <item quantity="one">%1$d હપ્તો બાકી</item>

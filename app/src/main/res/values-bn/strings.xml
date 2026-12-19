@@ -1274,7 +1274,7 @@
     <string name="schemes_add_first_btn">স্কিম যোগ করুন</string>
     <string name="schemes_add_fab">নতুন স্কিম</string>
     <string name="schemes_compare_title">স্কিমের তুলনা করুন</string>
-    <string name="schemes_compare_body">প্রতি মাসে নিজে সোনা কেনার তুলনায় প্রতি টাকায় কতটা বেশি গয়না পাওয়া যায়, সেই অনুযায়ী ক্রম।</string>
+    <string name="schemes_compare_body">একই পরিমাণ নগদ জমিয়ে একবারে কেনার তুলনায় প্রতি টাকায় কত বেশি গয়না পাওয়া যায় সেই অনুযায়ী ক্রম।</string>
     <string name="schemes_type_label">স্কিমের ধরন</string>
     <string name="schemes_type_bonus">নগদ + বোনাস</string>
     <string name="schemes_type_gold">সোনার ওজন</string>
@@ -1318,22 +1318,29 @@
     <string name="schemes_joined_desc">শুধু অফার তুলনা করতে বন্ধ করুন।</string>
     <string name="schemes_locked_note">পেমেন্ট লেখার পর স্কিমের ধরন ও শুদ্ধতা বদলানো যায় না।</string>
     <string name="schemes_range_fmt">%1$s থেকে %2$s-এর মধ্যে সংখ্যা লিখুন</string>
-    <string name="schemes_vs_title">স্কিম বনাম নিজে কেনা</string>
+    <string name="schemes_vs_title">স্কিম বনাম নিজে সঞ্চয়</string>
     <string name="schemes_col_scheme">স্কিম</string>
     <string name="schemes_col_diy">প্রতি মাসে কেনা</string>
     <string name="schemes_row_pay">আপনি দেন</string>
-    <string name="schemes_row_bonus">জুয়েলার্সের বোনাস</string>
+    <string name="schemes_row_bonus">বোনাস বা সুদ</string>
     <string name="schemes_row_making">মজুরি</string>
     <string name="schemes_row_jewellery">আপনি যে গয়না পাবেন</string>
     <string name="schemes_rate_today_fmt">আজকের %1$s দর</string>
     <string name="schemes_rate_maturity_fmt">মেয়াদ শেষে আনুমানিক %1$s দর</string>
-    <string name="schemes_assumptions" formatted="false">দুটিই আজ শুরু হয়েছে ধরে একই মাসিক টাকার তুলনা। প্রতি মাসে কেনা মানে প্রতি মাসে সোনার উপর 3% GST দেওয়া, তারপর সাধারণ মজুরিতে গয়নার সঙ্গে বদল করা। দুটিতেই গয়নার উপর 3% GST ধরা আছে।</string>
+    <string name="schemes_assumptions" formatted="false">প্রতিটি বিকল্পে একই মাসিক টাকা ধরা হয়েছে, যেন সবগুলো আজ শুরু হয়েছে। নগদ সঞ্চয়: আপনার কিস্তিতে ব্যাংকের সুদ (করের আগে) জমে, তারপর সাধারণ মজুরি ও 3% GST দিয়ে একবারে গয়না কেনেন। প্রতি মাসে কেনা: প্রতি মাসে সোনার ওপর 3% GST দেন, তারপর সাধারণ মজুরি ও আপনার ঠিক করা এক্সচেঞ্জ GST দিয়ে তা গয়নার সঙ্গে বদলান।</string>
+    <string name="schemes_col_cash">নগদ জমান</string>
+    <string name="schemes_row_gst">গয়নার ওপর GST</string>
+    <string name="schemes_option_cash">নগদ জমিয়ে একবারে কিনলে</string>
+    <string name="schemes_option_monthly">প্রতি মাসে সোনা কিনে বদলালে</string>
+    <string name="schemes_bank_rate_label" formatted="false">ব্যাংকের সুদের হার (% প্রতি বছর)</string>
+    <string name="schemes_exchange_gst_label" formatted="false">সোনা বদলানোর সময় GST (%)</string>
+    <string name="schemes_exchange_gst_hint">জুয়েলার শুধু দামের পার্থক্যের ওপর GST নিলে এটি কমান</string>
     <string name="schemes_disclaimer">এটি আর্থিক পরামর্শ নয়। এগুলি অনুমান, তাই জুয়েলার্সের শর্ত যাচাই করুন। জুয়েলার্স স্কিমের টাকা ব্যাঙ্ক আমানত বিমার আওতায় পড়ে না।</string>
     <string name="schemes_best_value">সেরা মূল্য</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
-    <string name="schemes_result_same">প্রতি মাসে নিজে সোনা কেনার প্রায় সমান</string>
-    <string name="schemes_result_better_fmt">নিজে কেনার চেয়ে প্রায় %1$s বেশি গয়না (%2$s)</string>
-    <string name="schemes_result_worse_fmt">নিজে কেনার চেয়ে প্রায় %1$s কম গয়না (%2$s)</string>
+    <string name="schemes_result_same">নগদ জমিয়ে একবারে কেনার প্রায় সমান</string>
+    <string name="schemes_result_better_fmt">নগদ জমিয়ে একবারে কেনার চেয়ে প্রায় %1$s বেশি গয়না (%2$s)</string>
+    <string name="schemes_result_worse_fmt">নগদ জমিয়ে একবারে কেনার চেয়ে প্রায় %1$s কম গয়না (%2$s)</string>
     <string name="schemes_scenario_label">সোনার দাম প্রতি বছর এত বাড়লে</string>
     <plurals name="schemes_overdue_plurals">
         <item quantity="one">%1$dটি কিস্তি বকেয়া</item>

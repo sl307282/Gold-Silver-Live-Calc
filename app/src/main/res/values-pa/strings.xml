@@ -1274,7 +1274,7 @@
     <string name="schemes_add_first_btn">ਸਕੀਮ ਜੋੜੋ</string>
     <string name="schemes_add_fab">ਨਵੀਂ ਸਕੀਮ</string>
     <string name="schemes_compare_title">ਸਕੀਮਾਂ ਦੀ ਤੁਲਨਾ ਕਰੋ</string>
-    <string name="schemes_compare_body">ਹਰ ਮਹੀਨੇ ਆਪ ਸੋਨਾ ਖਰੀਦਣ ਦੇ ਮੁਕਾਬਲੇ ਪ੍ਰਤੀ ਰੁਪਿਆ ਕਿੰਨੇ ਵੱਧ ਗਹਿਣੇ ਮਿਲਦੇ ਹਨ, ਉਸ ਅਨੁਸਾਰ ਕ੍ਰਮ।</string>
+    <string name="schemes_compare_body">ਓਨੀ ਹੀ ਨਕਦ ਬੱਚਤ ਕਰਕੇ ਇੱਕੋ ਵਾਰ ਖਰੀਦਣ ਦੇ ਮੁਕਾਬਲੇ ਪ੍ਰਤੀ ਰੁਪਿਆ ਕਿੰਨੇ ਵੱਧ ਗਹਿਣੇ ਮਿਲਦੇ ਹਨ, ਉਸ ਅਨੁਸਾਰ ਕ੍ਰਮ।</string>
     <string name="schemes_type_label">ਸਕੀਮ ਦੀ ਕਿਸਮ</string>
     <string name="schemes_type_bonus">ਨਕਦ + ਬੋਨਸ</string>
     <string name="schemes_type_gold">ਸੋਨੇ ਦਾ ਵਜ਼ਨ</string>
@@ -1318,22 +1318,29 @@
     <string name="schemes_joined_desc">ਸਿਰਫ਼ ਆਫ਼ਰ ਦੀ ਤੁਲਨਾ ਲਈ ਬੰਦ ਕਰੋ।</string>
     <string name="schemes_locked_note">ਭੁਗਤਾਨ ਦਰਜ ਹੋਣ ਤੋਂ ਬਾਅਦ ਸਕੀਮ ਦੀ ਕਿਸਮ ਅਤੇ ਸ਼ੁੱਧਤਾ ਨਹੀਂ ਬਦਲੀ ਜਾ ਸਕਦੀ।</string>
     <string name="schemes_range_fmt">%1$s ਤੋਂ %2$s ਤੱਕ ਦੀ ਗਿਣਤੀ ਲਿਖੋ</string>
-    <string name="schemes_vs_title">ਸਕੀਮ ਬਨਾਮ ਆਪ ਖਰੀਦਣਾ</string>
+    <string name="schemes_vs_title">ਸਕੀਮ ਬਨਾਮ ਆਪ ਬੱਚਤ</string>
     <string name="schemes_col_scheme">ਸਕੀਮ</string>
     <string name="schemes_col_diy">ਹਰ ਮਹੀਨੇ ਖਰੀਦੋ</string>
     <string name="schemes_row_pay">ਤੁਸੀਂ ਭਰਦੇ ਹੋ</string>
-    <string name="schemes_row_bonus">ਜਿਊਲਰ ਦਾ ਬੋਨਸ</string>
+    <string name="schemes_row_bonus">ਬੋਨਸ ਜਾਂ ਵਿਆਜ</string>
     <string name="schemes_row_making">ਘੜਾਈ</string>
     <string name="schemes_row_jewellery">ਤੁਹਾਨੂੰ ਮਿਲਣ ਵਾਲੇ ਗਹਿਣੇ</string>
     <string name="schemes_rate_today_fmt">ਅੱਜ ਦਾ %1$s ਭਾਅ</string>
     <string name="schemes_rate_maturity_fmt">ਮਿਆਦ ਪੂਰੀ ਹੋਣ ਤੇ ਅੰਦਾਜ਼ਨ %1$s ਭਾਅ</string>
-    <string name="schemes_assumptions" formatted="false">ਦੋਵੇਂ ਅੱਜ ਸ਼ੁਰੂ ਹੋਏ ਮੰਨ ਕੇ ਬਰਾਬਰ ਮਹੀਨਾਵਾਰ ਰਕਮ ਦੀ ਤੁਲਨਾ। ਹਰ ਮਹੀਨੇ ਖਰੀਦਣ ਦਾ ਮਤਲਬ ਹੈ ਹਰ ਮਹੀਨੇ ਸੋਨੇ ਤੇ 3% GST ਦੇਣਾ ਅਤੇ ਫਿਰ ਆਮ ਘੜਾਈ ਤੇ ਗਹਿਣਿਆਂ ਨਾਲ ਬਦਲਣਾ। ਦੋਵਾਂ ਵਿੱਚ ਗਹਿਣਿਆਂ ਤੇ 3% GST ਸ਼ਾਮਲ ਹੈ।</string>
+    <string name="schemes_assumptions" formatted="false">ਹਰ ਵਿਕਲਪ ਵਿੱਚ ਇੱਕੋ ਜਿਹੀ ਮਹੀਨਾਵਾਰ ਰਕਮ ਮੰਨੀ ਗਈ ਹੈ, ਜਿਵੇਂ ਸਾਰੇ ਅੱਜ ਸ਼ੁਰੂ ਹੋਏ ਹੋਣ। ਨਕਦ ਬੱਚਤ: ਤੁਹਾਡੀਆਂ ਕਿਸ਼ਤਾਂ \'ਤੇ ਬੈਂਕ ਵਿਆਜ (ਟੈਕਸ ਤੋਂ ਪਹਿਲਾਂ) ਮਿਲਦਾ ਹੈ, ਫਿਰ ਤੁਸੀਂ ਆਮ ਘੜਾਈ ਅਤੇ 3% GST ਦੇ ਕੇ ਇੱਕੋ ਵਾਰ ਗਹਿਣੇ ਖਰੀਦਦੇ ਹੋ। ਹਰ ਮਹੀਨੇ ਖਰੀਦ: ਤੁਸੀਂ ਹਰ ਮਹੀਨੇ ਸੋਨੇ \'ਤੇ 3% GST ਦਿੰਦੇ ਹੋ, ਫਿਰ ਆਮ ਘੜਾਈ ਅਤੇ ਤੁਹਾਡੇ ਤੈਅ ਕੀਤੇ ਐਕਸਚੇਂਜ GST \'ਤੇ ਇਸਨੂੰ ਗਹਿਣਿਆਂ ਨਾਲ ਬਦਲਦੇ ਹੋ।</string>
+    <string name="schemes_col_cash">ਨਕਦ ਬਚਾਓ</string>
+    <string name="schemes_row_gst">ਗਹਿਣਿਆਂ \'ਤੇ GST</string>
+    <string name="schemes_option_cash">ਨਕਦ ਬਚਾ ਕੇ ਇੱਕੋ ਵਾਰ ਖਰੀਦੋ ਤਾਂ</string>
+    <string name="schemes_option_monthly">ਹਰ ਮਹੀਨੇ ਸੋਨਾ ਖਰੀਦ ਕੇ ਬਦਲੋ ਤਾਂ</string>
+    <string name="schemes_bank_rate_label" formatted="false">ਬੈਂਕ ਵਿਆਜ ਦਰ (% ਪ੍ਰਤੀ ਸਾਲ)</string>
+    <string name="schemes_exchange_gst_label" formatted="false">ਸੋਨਾ ਬਦਲਣ ਵੇਲੇ GST (%)</string>
+    <string name="schemes_exchange_gst_hint">ਜੇ ਜੌਹਰੀ ਸਿਰਫ਼ ਕੀਮਤ ਦੇ ਫ਼ਰਕ \'ਤੇ GST ਲੈਂਦਾ ਹੈ ਤਾਂ ਇਸਨੂੰ ਘਟਾਓ</string>
     <string name="schemes_disclaimer">ਇਹ ਵਿੱਤੀ ਸਲਾਹ ਨਹੀਂ ਹੈ। ਇਹ ਅਨੁਮਾਨ ਹਨ, ਇਸ ਲਈ ਜਿਊਲਰ ਦੀਆਂ ਸ਼ਰਤਾਂ ਜਾਂਚੋ। ਜਿਊਲਰ ਸਕੀਮ ਦਾ ਪੈਸਾ ਬੈਂਕ ਜਮ੍ਹਾਂ ਬੀਮੇ ਹੇਠ ਨਹੀਂ ਆਉਂਦਾ।</string>
     <string name="schemes_best_value">ਸਭ ਤੋਂ ਫ਼ਾਇਦੇਮੰਦ</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
-    <string name="schemes_result_same">ਹਰ ਮਹੀਨੇ ਆਪ ਸੋਨਾ ਖਰੀਦਣ ਦੇ ਲਗਭਗ ਬਰਾਬਰ</string>
-    <string name="schemes_result_better_fmt">ਆਪ ਖਰੀਦਣ ਨਾਲੋਂ ਲਗਭਗ %1$s ਵੱਧ ਗਹਿਣੇ (%2$s)</string>
-    <string name="schemes_result_worse_fmt">ਆਪ ਖਰੀਦਣ ਨਾਲੋਂ ਲਗਭਗ %1$s ਘੱਟ ਗਹਿਣੇ (%2$s)</string>
+    <string name="schemes_result_same">ਨਕਦ ਬਚਾ ਕੇ ਇੱਕੋ ਵਾਰ ਖਰੀਦਣ ਦੇ ਲਗਭਗ ਬਰਾਬਰ</string>
+    <string name="schemes_result_better_fmt">ਨਕਦ ਬਚਾ ਕੇ ਇੱਕੋ ਵਾਰ ਖਰੀਦਣ ਨਾਲੋਂ ਲਗਭਗ %1$s ਵੱਧ ਗਹਿਣੇ (%2$s)</string>
+    <string name="schemes_result_worse_fmt">ਨਕਦ ਬਚਾ ਕੇ ਇੱਕੋ ਵਾਰ ਖਰੀਦਣ ਨਾਲੋਂ ਲਗਭਗ %1$s ਘੱਟ ਗਹਿਣੇ (%2$s)</string>
     <string name="schemes_scenario_label">ਜੇ ਸੋਨਾ ਹਰ ਸਾਲ ਇੰਨਾ ਵਧੇ</string>
     <plurals name="schemes_overdue_plurals">
         <item quantity="one">%1$d ਕਿਸ਼ਤ ਬਕਾਇਆ</item>

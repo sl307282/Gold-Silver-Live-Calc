@@ -1275,7 +1275,7 @@
     <string name="schemes_add_first_btn">Add a scheme</string>
     <string name="schemes_add_fab">New scheme</string>
     <string name="schemes_compare_title">Compare schemes</string>
-    <string name="schemes_compare_body">Ranked by how much more jewellery you get for each rupee than by buying gold yourself every month.</string>
+    <string name="schemes_compare_body">Ranked by how much more jewellery you get for each rupee than by saving the same cash and buying once.</string>
     <string name="schemes_type_label">Scheme type</string>
     <string name="schemes_type_bonus">Cash + bonus</string>
     <string name="schemes_type_gold">Gold weight</string>
@@ -1319,22 +1319,29 @@
     <string name="schemes_joined_desc">Turn off to only compare the offer.</string>
     <string name="schemes_locked_note">Scheme type and purity can\'t change once a payment is recorded.</string>
     <string name="schemes_range_fmt">Enter a number from %1$s to %2$s</string>
-    <string name="schemes_vs_title">SCHEME VS BUYING YOURSELF</string>
+    <string name="schemes_vs_title">SCHEME VS DOING IT YOURSELF</string>
     <string name="schemes_col_scheme">Scheme</string>
     <string name="schemes_col_diy">Buy monthly</string>
     <string name="schemes_row_pay">You pay</string>
-    <string name="schemes_row_bonus">Jeweller\'s bonus</string>
+    <string name="schemes_row_bonus">Bonus or interest</string>
     <string name="schemes_row_making">Making charge</string>
     <string name="schemes_row_jewellery">Jewellery you take home</string>
     <string name="schemes_rate_today_fmt">%1$s rate today</string>
     <string name="schemes_rate_maturity_fmt">Estimated %1$s rate at maturity</string>
-    <string name="schemes_assumptions" formatted="false">Compares the same monthly money as if both started today. Buying monthly means paying 3% GST on gold each month, then exchanging it for jewellery at the usual making charge. 3% GST on the jewellery is included for both.</string>
+    <string name="schemes_assumptions" formatted="false">Every option uses the same monthly money, as if started today. Save cash: your instalments earn bank interest (before tax), then you buy the jewellery once, paying the usual making charge and 3% GST. Buy monthly: you pay 3% GST on gold each month, then exchange it for jewellery at the usual making charge and the exchange GST you set.</string>
+    <string name="schemes_col_cash">Save cash</string>
+    <string name="schemes_row_gst">GST on jewellery</string>
+    <string name="schemes_option_cash">If you save cash and buy once</string>
+    <string name="schemes_option_monthly">If you buy gold monthly, then exchange</string>
+    <string name="schemes_bank_rate_label" formatted="false">Bank interest rate (% a year)</string>
+    <string name="schemes_exchange_gst_label" formatted="false">GST when exchanging gold (%)</string>
+    <string name="schemes_exchange_gst_hint">Lower this if your jeweller charges GST only on the price difference</string>
     <string name="schemes_disclaimer">Not financial advice. These are estimates, so check the jeweller\'s terms. Money in a jeweller scheme is not covered by bank deposit insurance.</string>
     <string name="schemes_best_value">Best value</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>
-    <string name="schemes_result_same">About the same as buying gold yourself every month</string>
-    <string name="schemes_result_better_fmt">About %1$s more jewellery than buying yourself (%2$s)</string>
-    <string name="schemes_result_worse_fmt">About %1$s less jewellery than buying yourself (%2$s)</string>
+    <string name="schemes_result_same">About the same as saving cash and buying once</string>
+    <string name="schemes_result_better_fmt">About %1$s more jewellery than saving cash and buying once (%2$s)</string>
+    <string name="schemes_result_worse_fmt">About %1$s less jewellery than saving cash and buying once (%2$s)</string>
     <string name="schemes_scenario_label">If gold rises each year by</string>
     <plurals name="schemes_overdue_plurals">
         <item quantity="one">%1$d overdue</item>

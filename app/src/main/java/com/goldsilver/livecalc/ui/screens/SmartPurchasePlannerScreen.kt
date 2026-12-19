@@ -57,8 +57,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goldsilver.livecalc.ui.components.AmountInput
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.ui.components.AmountTextField
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.components.RateAppPromptCard
 import com.goldsilver.livecalc.ui.components.taxBreakdownLabel
 import com.goldsilver.livecalc.ui.components.taxShortLabel
@@ -706,7 +710,6 @@ private fun PlannerInputsCard(
         val formatters = LocalLocaleFormatters.current
         val taxConfig = remember(formatters.currencyCode) { TaxConfig.forCurrency(formatters.currencyCode) }
         val budgetQuickChips = remember(formatters.currencyCode) { CurrencyPresets.forCurrency(formatters.currencyCode).plannerQuickAddChips }
-        val budgetVisualTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
         var isBudgetFocused by remember { mutableStateOf(false) }
         val budgetContainerBg = if (isSystemDarkThemeGlobal) {
             if (selectedMetal == MetalType.GOLD) Color(0xFF232018) else Color(0xFF1D2026)
@@ -749,11 +752,10 @@ private fun PlannerInputsCard(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    BasicTextField(
+                    AmountTextField(
                         value = budgetInput,
                         onValueChange = onBudgetChanged,
-                        singleLine = true,
-                        visualTransformation = budgetVisualTransformation,
+                        maxDecimals = 0,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Done
@@ -815,6 +817,7 @@ private fun PlannerInputsCard(
                     }
                 }
             }
+            AmountInWords(budgetInput)
         }
 
         // Highlighted Metal Rate (₹ / gram) & Making Charges (%) Row
@@ -857,7 +860,7 @@ private fun PlannerInputsCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1.22f),
@@ -924,15 +927,10 @@ private fun PlannerInputsCard(
                         BasicTextField(
                             value = rateFieldValue,
                             onValueChange = { incoming ->
-                                val sanitized = sanitizePositiveNumericInput(incoming.text, allowDecimals = true)
-                                val safeStart = incoming.selection.start.coerceIn(0, sanitized.length)
-                                val safeEnd = incoming.selection.end.coerceIn(0, sanitized.length)
-                                rateFieldValue = incoming.copy(
-                                    text = sanitized,
-                                    selection = TextRange(safeStart, safeEnd)
-                                )
-                                onRateChanged(sanitized)
+                                rateFieldValue = AmountInput.edit(incoming, rateFieldValue)
+                                onRateChanged(rateFieldValue.text)
                             },
+                            visualTransformation = rememberAmountTransformation(),
                             readOnly = !isRateEditable,
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
@@ -946,7 +944,7 @@ private fun PlannerInputsCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
                                 fontFeatureSettings = "tnum"
-                            ),
+                            ).forAmountInput(),
                             modifier = Modifier
                                 .weight(1f)
                                 .focusRequester(rateFocusRequester)
@@ -992,6 +990,7 @@ private fun PlannerInputsCard(
                         )
                     }
                 }
+                AmountInWords(rateFieldValue.text)
             }
 
             Column(

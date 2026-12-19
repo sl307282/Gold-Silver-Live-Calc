@@ -59,6 +59,7 @@ Things to know:
 - Gold and Silver calculator screens are thin wrappers over `MetalCalculatorScreenContent`, parameterised by `MetalType`. The on-screen breakdown and shared text/receipt image use the same `CalculationResult`.
 - **Preferences** are in DataStore (`UserPreferencesRepository`, migrated from SharedPreferences). Wait for `prefsLoaded` before acting on `userPrefs` at startup.
 - **Room** is at version 9 with `exportSchema = false` and no destructive fallback, so any entity change needs a version bump and a hand-written migration in `AppDatabase`. Save edits to a parent row with `@Upsert`: `REPLACE` deletes the row first and cascades to its children.
+- **Money inputs** use `ui/components/AmountInput.kt`: `AmountTextField`, or `rememberAmountInput` + `rememberAmountTransformation` for an `OutlinedTextField`, with `AmountInWords` underneath. State holds plain Latin digits; grouping is display only, so never store formatted text.
 - **Theme colours** in `ui/theme/Color.kt` are getters driven by the globals `selectedThemeGlobal` and `isSystemDarkThemeGlobal`. `DarkBackground`, `DarkSurface` etc. are the current theme's colours, including light themes, despite the names.
 - **App updates:** `MetalRepository.fetchRemoteConfig` compares Firebase Remote Config's version with `BuildConfig`, and the dialog sends users to the Play Store. The APK-download path (`OtaUpdateManager`, `startOtaDownload`, `installOta`) is not called from any UI.
 

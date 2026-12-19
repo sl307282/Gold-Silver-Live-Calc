@@ -55,3 +55,12 @@ All `schemes_*` strings, plus `title_jeweller_schemes` and `tools_desc_jeweller_
 | Save cash and buy once | `schemes_col_cash`, `schemes_option_cash`, `schemes_result_*` | all | The main comparison. Must read as keeping money in a bank, then buying the jewellery in one purchase. |
 | Exchange GST | `schemes_exchange_gst_*`, `schemes_row_gst` | all | GST charged when old gold is swapped for jewellery. The hint must clearly say "only on the price difference". |
 | Legal text | `schemes_disclaimer`, `schemes_assumptions` | all | "Not financial advice", the GST wording and the deposit insurance warning must keep their exact meaning. |
+
+## 7. Amounts in words (added December 2026, not yet reviewed)
+
+| Concept | String Key(s) | Locale | Review Question / Note |
+| :--- | :--- | :--- | :--- |
+| Lakh and crore | `amount_words_lakh_fmt`, `amount_words_crore_fmt` | `ar` | `لك` and `كرور` are the Gulf terms for rupee amounts; confirm Arabic readers understand them. |
+| Million | `amount_words_million_fmt` | `mr` | `दशलक्ष` is used; confirm it reads better than `मिलियन`. |
+| Per month | `amount_words_per_month_fmt` | all | Word order differs: `gu`, `mr`, `bn` and `pa` put "per month" first. |
+| Instalment limits | `schemes_monthly_too_high`, `schemes_monthly_too_low_fmt` | all | Friendly wording, not an error code. |

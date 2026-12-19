@@ -115,6 +115,8 @@ object SchemeEngine {
     const val GST_RATE = 0.03
     const val MIN_INSTALMENTS = 2
     const val MAX_INSTALMENTS = 36
+    const val MIN_MONTHLY_INR = 100.0
+    const val MAX_MONTHLY_INR = 1_000_000.0
     const val MAX_BONUS_PERCENT = 300.0
     const val MAX_MAKING_PERCENT = 50.0
 

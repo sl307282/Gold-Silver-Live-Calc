@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import com.goldsilver.livecalc.data.local.entities.AlertEntity
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.theme.*
 import com.goldsilver.livecalc.ui.viewmodel.GoldSilverViewModel
 import com.goldsilver.livecalc.util.CurrencyFormatter
@@ -63,6 +62,10 @@ import java.math.BigDecimal
 import java.util.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountInput
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
 
 val ALERTS_HEADER_MAX_COLLAPSE_DP = 56.dp
@@ -687,11 +690,13 @@ fun PriceAlertsScreen(
                         }
 
                         // Target Price Input
-                        val priceVisualTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
+                        val priceInput = rememberAmountInput(targetPriceInput, { targetPriceInput = it })
                         OutlinedTextField(
-                            value = targetPriceInput,
-                            onValueChange = { targetPriceInput = com.goldsilver.livecalc.util.CurrencyFormatter.formatInput(it, currency) },
-                            visualTransformation = priceVisualTransformation,
+                            value = priceInput.value,
+                            textStyle = LocalTextStyle.current.forAmountInput(),
+                            onValueChange = priceInput.onValueChange,
+                            visualTransformation = rememberAmountTransformation(formatters),
+                            supportingText = { AmountInWords(targetPriceInput, formatters = formatters) },
                             label = { Text(stringResource(R.string.target_price_format, currency)) },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Decimal,

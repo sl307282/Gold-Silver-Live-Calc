@@ -118,54 +118,6 @@ object CurrencyFormatter {
     }
 
     /**
-     * Formats user input dynamically in real-time as they type into a TextField.
-     * Preserves single decimal points and trailing dots during typing.
-     */
-    fun formatInput(input: String, currency: String = "INR"): String {
-        val clean = cleanInput(input)
-        if (clean.isEmpty()) return ""
-        val cleanCurrency = currency.trim().uppercase(Locale.US)
-        if (cleanCurrency == "INR") {
-            return IndianCurrencyFormatter.formatInput(input)
-        }
-
-        val isNegative = clean.startsWith("-")
-        val numberPart = if (isNegative) clean.substring(1) else clean
-
-        val parts = numberPart.split(".", limit = 2)
-        val intPartString = parts[0]
-        val hasDecimal = parts.size > 1 || numberPart.endsWith(".")
-        val decimalPartString = if (parts.size > 1) parts[1] else ""
-
-        val formattedInt = if (intPartString.isNotEmpty()) {
-            val cleanDigits = intPartString.trimStart('0')
-            if (cleanDigits.isEmpty()) "0" else {
-                val sb = StringBuilder()
-                var count = 0
-                for (i in cleanDigits.length - 1 downTo 0) {
-                    sb.append(cleanDigits[i])
-                    count++
-                    if (count % 3 == 0 && i > 0) {
-                        sb.append(',')
-                    }
-                }
-                sb.reverse().toString()
-            }
-        } else {
-            "0"
-        }
-
-        val result = StringBuilder()
-        if (isNegative) result.append("-")
-        result.append(formattedInt)
-        if (hasDecimal) {
-            result.append(".")
-            result.append(decimalPartString)
-        }
-        return result.toString()
-    }
-
-    /**
      * Strips commas and spaces from user input.
      */
     fun cleanInput(input: String): String {

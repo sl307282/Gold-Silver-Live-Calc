@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -91,7 +90,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -100,12 +98,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.AmountTextField
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.domain.emi.EmiCalculator
 import com.goldsilver.livecalc.domain.emi.EmiDownPaymentMode
 import com.goldsilver.livecalc.domain.emi.EmiMakingChargeMode
 import com.goldsilver.livecalc.domain.emi.JewelleryEmiTab
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.components.taxBreakdownLabel
 import com.goldsilver.livecalc.ui.theme.DarkBackground
 import com.goldsilver.livecalc.ui.theme.DarkSurface
@@ -166,7 +165,6 @@ fun JewelleryEmiScreen(
     val baseTextStyle = LocalTextStyle.current
     val tnumTextStyle = remember(baseTextStyle) { baseTextStyle.copy(fontFeatureSettings = "tnum") }
     val formatters = LocalLocaleFormatters.current
-    val indianGroupingTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
 
     val listState = rememberLazyListState()
     val collapseFraction by remember {
@@ -338,7 +336,6 @@ fun JewelleryEmiScreen(
                                 mutedText = mutedText,
                                 subtleBorder = subtleBorder,
                                 tnumTextStyle = tnumTextStyle,
-                                indianGroupingTransformation = indianGroupingTransformation,
                                 onSelectMetalPurity = { m, p ->
                                     emiViewModel.selectMetalAndPurity(m, p)
                                     dismissKeyboard()
@@ -386,7 +383,6 @@ fun JewelleryEmiScreen(
                                 mutedText = mutedText,
                                 subtleBorder = subtleBorder,
                                 tnumTextStyle = tnumTextStyle,
-                                indianGroupingTransformation = indianGroupingTransformation,
                                 onMonthlyBudgetChanged = emiViewModel::onMonthlyBudgetInputChanged,
                                 onSelectQuickBudget = { amt ->
                                     emiViewModel.selectQuickBudget(amt)
@@ -558,7 +554,6 @@ private fun EmiForItemSection(
     mutedText: Color,
     subtleBorder: Color,
     tnumTextStyle: TextStyle,
-    indianGroupingTransformation: VisualTransformation,
     onSelectMetalPurity: (MetalType, String) -> Unit,
     onWeightChanged: (String) -> Unit,
     onSelectQuickWeight: (Int) -> Unit,
@@ -700,6 +695,8 @@ private fun EmiForItemSection(
                     accentColor = activeAccent,
                     mutedText = mutedText,
                     keyboardType = KeyboardType.Decimal,
+                    isAmount = uiState.makingMode == EmiMakingChargeMode.PER_GRAM,
+                    maxIntegerDigits = 7,
                     textStyle = tnumTextStyle,
                     contentDesc = stringResource(R.string.emi_making_charges_label),
                     onDone = onDoneKeyboard
@@ -744,7 +741,7 @@ private fun EmiForItemSection(
                     accentColor = activeAccent,
                     mutedText = mutedText,
                     keyboardType = if (isAmtMode) KeyboardType.Number else KeyboardType.Decimal,
-                    visualTransformation = if (isAmtMode) indianGroupingTransformation else VisualTransformation.None,
+                    isAmount = isAmtMode,
                     textStyle = tnumTextStyle,
                     contentDesc = stringResource(R.string.emi_down_payment_label),
                     onDone = onDoneKeyboard
@@ -923,7 +920,8 @@ private fun EmiForItemSection(
                             accentColor = activeAccent,
                             mutedText = mutedText,
                             keyboardType = KeyboardType.Number,
-                            visualTransformation = indianGroupingTransformation,
+                            isAmount = true,
+                            maxIntegerDigits = 7,
                             textStyle = tnumTextStyle,
                             contentDesc = stringResource(R.string.emi_processing_fee_label, uiState.currencySymbol),
                             onDone = onDoneKeyboard
@@ -1134,7 +1132,6 @@ private fun BudgetFitSection(
     mutedText: Color,
     subtleBorder: Color,
     tnumTextStyle: TextStyle,
-    indianGroupingTransformation: VisualTransformation,
     onMonthlyBudgetChanged: (String) -> Unit,
     onSelectQuickBudget: (Int) -> Unit,
     onBudgetMonthsChanged: (Int) -> Unit,
@@ -1173,7 +1170,8 @@ private fun BudgetFitSection(
                     accentColor = activeAccent,
                     mutedText = mutedText,
                     keyboardType = KeyboardType.Number,
-                    visualTransformation = indianGroupingTransformation,
+                    isAmount = true,
+                    perMonth = true,
                     textStyle = tnumTextStyle,
                     contentDesc = stringResource(R.string.emi_budget_monthly_label, uiState.currencySymbol),
                     onDone = onDoneKeyboard
@@ -1264,7 +1262,7 @@ private fun BudgetFitSection(
                     accentColor = activeAccent,
                     mutedText = mutedText,
                     keyboardType = KeyboardType.Number,
-                    visualTransformation = indianGroupingTransformation,
+                    isAmount = true,
                     textStyle = tnumTextStyle,
                     contentDesc = stringResource(R.string.emi_budget_starting_label, uiState.currencySymbol),
                     onDone = onDoneKeyboard
@@ -1641,69 +1639,75 @@ private fun EmiNumericBox(
     modifier: Modifier = Modifier,
     prefix: String? = null,
     suffix: String? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None
+    isAmount: Boolean = false,
+    perMonth: Boolean = false,
+    maxIntegerDigits: Int = 9
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clip(EmiFieldShape)
-            .background(surfaceBg)
-            .border(BorderStroke(1.dp, borderColor), EmiFieldShape)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        if (!prefix.isNullOrBlank()) {
-            Text(
-                text = prefix,
-                color = mutedText,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                style = textStyle
-            )
-        }
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.CenterStart
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .clip(EmiFieldShape)
+                .background(surfaceBg)
+                .border(BorderStroke(1.dp, borderColor), EmiFieldShape)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (value.isEmpty()) {
+            if (!prefix.isNullOrBlank()) {
                 Text(
-                    text = placeholder,
-                    color = mutedText.copy(alpha = 0.55f),
-                    fontSize = 14.5.sp,
+                    text = prefix,
+                    color = mutedText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     style = textStyle
                 )
             }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = textStyle.copy(
-                    color = textColor,
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                cursorBrush = SolidColor(accentColor),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = keyboardType,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = { onDone() }),
-                visualTransformation = visualTransformation,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = contentDesc }
-            )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        color = mutedText.copy(alpha = 0.55f),
+                        fontSize = 14.5.sp,
+                        style = textStyle
+                    )
+                }
+                AmountTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    isAmount = isAmount,
+                    maxDecimals = if (keyboardType == KeyboardType.Number) 0 else 3,
+                    maxIntegerDigits = maxIntegerDigits,
+                    textStyle = textStyle.copy(
+                        color = textColor,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    cursorBrush = SolidColor(accentColor),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = keyboardType,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { onDone() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = contentDesc }
+                )
+            }
+            if (!suffix.isNullOrBlank()) {
+                Text(
+                    text = suffix,
+                    color = mutedText,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
-        if (!suffix.isNullOrBlank()) {
-            Text(
-                text = suffix,
-                color = mutedText,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Medium
-            )
-        }
+        if (isAmount) AmountInWords(value, perMonth = perMonth)
     }
 }
 

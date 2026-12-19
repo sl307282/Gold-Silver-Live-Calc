@@ -1335,6 +1335,13 @@
     <string name="schemes_bank_rate_label" formatted="false">બૅંક વ્યાજ દર (% પ્રતિ વર્ષ)</string>
     <string name="schemes_exchange_gst_label" formatted="false">સોનું બદલતી વખતે GST (%)</string>
     <string name="schemes_exchange_gst_hint">જો જ્વેલર ફક્ત કિંમતના તફાવત પર GST લેતા હોય તો આ ઘટાડો</string>
+    <string name="amount_words_thousand_fmt">%1$s હજાર</string>
+    <string name="amount_words_lakh_fmt">%1$s લાખ</string>
+    <string name="amount_words_crore_fmt">%1$s કરોડ</string>
+    <string name="amount_words_million_fmt">%1$s મિલિયન</string>
+    <string name="amount_words_per_month_fmt">દર મહિને %1$s</string>
+    <string name="schemes_monthly_too_high">માસિક હપ્તા માટે આ રકમ ઘણી વધારે લાગે છે</string>
+    <string name="schemes_monthly_too_low_fmt">ઓછામાં ઓછા %1$s દાખલ કરો</string>
     <string name="schemes_disclaimer">આ નાણાકીય સલાહ નથી. આ અંદાજ છે, તેથી જ્વેલરની શરતો તપાસો. જ્વેલર સ્કીમના પૈસા બૅંક ડિપોઝિટ વીમા હેઠળ આવતા નથી.</string>
     <string name="schemes_best_value">સૌથી ફાયદાકારક</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>

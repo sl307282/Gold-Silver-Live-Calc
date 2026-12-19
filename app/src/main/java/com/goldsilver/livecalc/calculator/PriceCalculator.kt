@@ -1,7 +1,6 @@
 package com.goldsilver.livecalc.calculator
 
 import com.goldsilver.livecalc.util.CalculationResult
-import com.goldsilver.livecalc.util.CurrencyFormatter
 import com.goldsilver.livecalc.util.LocaleFormatters
 import com.goldsilver.livecalc.util.MetalCalculator
 import com.goldsilver.livecalc.util.MetalType
@@ -152,16 +151,15 @@ object PriceCalculator {
     }
 
     /**
-     * Validates and formats Making Charge text input:
+     * Validates Making Charge text input:
      * - Allows digits and at most one decimal point with up to 2 decimal places (>= 0)
      * - In % mode, caps values at 100
-     * - In ₹ mode, applies currency comma grouping
+     * The result is plain digits; the field adds grouping for display only.
      * Returns null if the edit should be rejected.
      */
     fun filterMakingChargeInput(
         newValue: String,
-        isPercentage: Boolean,
-        currency: String = "INR"
+        isPercentage: Boolean
     ): String? {
         val stripped = newValue.replace(",", "").replace(" ", "")
         if (stripped.isEmpty()) return ""
@@ -179,11 +177,7 @@ object PriceCalculator {
         val numericCheck = normalized.toBigDecimalOrNull() ?: return null
         if (numericCheck < BigDecimal.ZERO) return null
 
-        return if (isPercentage) {
-            if (numericCheck > HUNDRED) return null
-            normalized
-        } else {
-            CurrencyFormatter.formatInput(normalized, currency)
-        }
+        if (isPercentage && numericCheck > HUNDRED) return null
+        return normalized
     }
 }

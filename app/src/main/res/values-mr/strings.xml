@@ -1335,6 +1335,13 @@
     <string name="schemes_bank_rate_label" formatted="false">बँक व्याज दर (% प्रति वर्ष)</string>
     <string name="schemes_exchange_gst_label" formatted="false">सोने बदलताना GST (%)</string>
     <string name="schemes_exchange_gst_hint">ज्वेलर फक्त किमतीतील फरकावर GST घेत असल्यास हे कमी करा</string>
+    <string name="amount_words_thousand_fmt">%1$s हजार</string>
+    <string name="amount_words_lakh_fmt">%1$s लाख</string>
+    <string name="amount_words_crore_fmt">%1$s कोटी</string>
+    <string name="amount_words_million_fmt">%1$s दशलक्ष</string>
+    <string name="amount_words_per_month_fmt">दरमहा %1$s</string>
+    <string name="schemes_monthly_too_high">मासिक हप्त्यासाठी ही रक्कम खूप जास्त वाटते</string>
+    <string name="schemes_monthly_too_low_fmt">किमान %1$s भरा</string>
     <string name="schemes_disclaimer">हा आर्थिक सल्ला नाही. हे अंदाज आहेत, त्यामुळे ज्वेलरच्या अटी तपासा. ज्वेलर योजनेतील पैशांना बँक ठेव विमा लागू नाही.</string>
     <string name="schemes_best_value">सर्वाधिक फायदेशीर</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>

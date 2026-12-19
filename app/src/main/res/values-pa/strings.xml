@@ -1335,6 +1335,13 @@
     <string name="schemes_bank_rate_label" formatted="false">ਬੈਂਕ ਵਿਆਜ ਦਰ (% ਪ੍ਰਤੀ ਸਾਲ)</string>
     <string name="schemes_exchange_gst_label" formatted="false">ਸੋਨਾ ਬਦਲਣ ਵੇਲੇ GST (%)</string>
     <string name="schemes_exchange_gst_hint">ਜੇ ਜੌਹਰੀ ਸਿਰਫ਼ ਕੀਮਤ ਦੇ ਫ਼ਰਕ \'ਤੇ GST ਲੈਂਦਾ ਹੈ ਤਾਂ ਇਸਨੂੰ ਘਟਾਓ</string>
+    <string name="amount_words_thousand_fmt">%1$s ਹਜ਼ਾਰ</string>
+    <string name="amount_words_lakh_fmt">%1$s ਲੱਖ</string>
+    <string name="amount_words_crore_fmt">%1$s ਕਰੋੜ</string>
+    <string name="amount_words_million_fmt">%1$s ਮਿਲੀਅਨ</string>
+    <string name="amount_words_per_month_fmt">ਹਰ ਮਹੀਨੇ %1$s</string>
+    <string name="schemes_monthly_too_high">ਮਹੀਨਾਵਾਰ ਕਿਸ਼ਤ ਲਈ ਇਹ ਰਕਮ ਬਹੁਤ ਜ਼ਿਆਦਾ ਲੱਗਦੀ ਹੈ</string>
+    <string name="schemes_monthly_too_low_fmt">ਘੱਟੋ-ਘੱਟ %1$s ਦਰਜ ਕਰੋ</string>
     <string name="schemes_disclaimer">ਇਹ ਵਿੱਤੀ ਸਲਾਹ ਨਹੀਂ ਹੈ। ਇਹ ਅਨੁਮਾਨ ਹਨ, ਇਸ ਲਈ ਜਿਊਲਰ ਦੀਆਂ ਸ਼ਰਤਾਂ ਜਾਂਚੋ। ਜਿਊਲਰ ਸਕੀਮ ਦਾ ਪੈਸਾ ਬੈਂਕ ਜਮ੍ਹਾਂ ਬੀਮੇ ਹੇਠ ਨਹੀਂ ਆਉਂਦਾ।</string>
     <string name="schemes_best_value">ਸਭ ਤੋਂ ਫ਼ਾਇਦੇਮੰਦ</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>

@@ -106,8 +106,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goldsilver.livecalc.ui.components.AmountInput
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.ui.components.AmountTextField
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
-import com.goldsilver.livecalc.ui.components.CurrencyNumberVisualTransformation
 import com.goldsilver.livecalc.ui.components.IndiaSpecificBadge
 import com.goldsilver.livecalc.ui.components.RateAppPromptCard
 import com.goldsilver.livecalc.ui.components.taxBreakdownLabel
@@ -775,7 +779,6 @@ private fun ShagunBudgetSummaryCard(
     val formatters = LocalLocaleFormatters.current
     val taxConfig = remember(currency) { TaxConfig.forCurrency(currency) }
     val unitG = stringResource(R.string.unit_short_g)
-    val budgetTransformation = remember(formatters) { CurrencyNumberVisualTransformation(formatters) }
     var isBudgetFocused by remember { mutableStateOf(false) }
     val heroFill = if (isSystemDarkThemeGlobal) Color(0xFF232018) else recessedSurface
     val budgetBorder = if (isBudgetFocused) goldAccent else goldAccent.copy(alpha = 0.55f)
@@ -831,14 +834,10 @@ private fun ShagunBudgetSummaryCard(
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    BasicTextField(
+                    AmountTextField(
                         value = plan.targetBudgetInput,
-                        onValueChange = { raw ->
-                            val digitsOnly = raw.filter { it.isDigit() }.take(10)
-                            onTargetBudgetChanged(digitsOnly)
-                        },
-                        singleLine = true,
-                        visualTransformation = budgetTransformation,
+                        onValueChange = onTargetBudgetChanged,
+                        maxDecimals = 0,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Done
@@ -857,6 +856,7 @@ private fun ShagunBudgetSummaryCard(
                     )
                 }
             }
+            AmountInWords(plan.targetBudgetInput)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1693,7 +1693,8 @@ private fun ShagunItemCard(
                     .border(
                         BorderStroke(1.dp, if (isRateFocused) goldAccent else goldAccent.copy(alpha = 0.34f)),
                         VaultChipShape
-                    )
+                    ),
+                contentAlignment = Alignment.CenterStart
             ) {
                 Row(
                     modifier = Modifier
@@ -1704,12 +1705,10 @@ private fun ShagunItemCard(
                     BasicTextField(
                         value = rateFieldValue,
                         onValueChange = { incoming ->
-                            val sanitized = sanitizeVaultDecimal(incoming.text)
-                            val s = incoming.selection.start.coerceIn(0, sanitized.length)
-                            val e = incoming.selection.end.coerceIn(0, sanitized.length)
-                            rateFieldValue = incoming.copy(text = sanitized, selection = TextRange(s, e))
-                            onUpdateItem(itemId) { it.copy(rateOverrideInput = sanitized) }
+                            rateFieldValue = AmountInput.edit(incoming, rateFieldValue)
+                            onUpdateItem(itemId) { it.copy(rateOverrideInput = rateFieldValue.text) }
                         },
+                        visualTransformation = rememberAmountTransformation(),
                         readOnly = !isRateEditable,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -1723,7 +1722,7 @@ private fun ShagunItemCard(
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum"
-                        ),
+                        ).forAmountInput(),
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(rateFocusRequester)
@@ -1756,6 +1755,7 @@ private fun ShagunItemCard(
                     )
                 }
             }
+            AmountInWords(rateFieldValue.text)
         }
 
         // Row 4: Making Charge (% vs ₹/g) & Stone Cost (₹)
@@ -1764,7 +1764,7 @@ private fun ShagunItemCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1.25f),
@@ -1799,6 +1799,7 @@ private fun ShagunItemCard(
                         } else {
                             stringResource(R.string.emi_making_mode_per_gram, currencySymbol, unitG)
                         },
+                        isAmount = !item.isMakingPercent,
                         onDoneKeyboard = onDoneKeyboard,
                         modifier = Modifier.weight(1f)
                     )
@@ -1859,6 +1860,7 @@ private fun ShagunItemCard(
                         }
                     }
                 }
+                if (!item.isMakingPercent) AmountInWords(item.makingChargeInput)
             }
 
             Column(
@@ -1886,8 +1888,10 @@ private fun ShagunItemCard(
                     textColor = valueColor,
                     mutedText = mutedText,
                     prefixText = currencySymbol,
+                    isAmount = true,
                     onDoneKeyboard = onDoneKeyboard
                 )
+                AmountInWords(item.stoneCostInput)
             }
         }
 
@@ -2008,7 +2012,8 @@ private fun VaultSmallNumericBox(
     onDoneKeyboard: () -> Unit,
     modifier: Modifier = Modifier,
     prefixText: String? = null,
-    trailingUnit: String? = null
+    trailingUnit: String? = null,
+    isAmount: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -2036,10 +2041,10 @@ private fun VaultSmallNumericBox(
                     fontWeight = FontWeight.Bold
                 )
             }
-            BasicTextField(
+            AmountTextField(
                 value = value,
                 onValueChange = onValueChange,
-                singleLine = true,
+                isAmount = isAmount,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done

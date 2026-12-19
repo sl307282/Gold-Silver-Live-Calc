@@ -92,7 +92,7 @@ internal fun schemeColors(): SchemeColors {
 
 /** Scheme amounts are always rupees, whatever display currency the user has selected. */
 @Immutable
-internal class SchemeFormat(private val inr: LocaleFormatters, private val gramUnit: String) {
+internal class SchemeFormat(val inr: LocaleFormatters, private val gramUnit: String) {
     fun money(amount: Double): String = inr.formatCurrency(amount, decimals = 0)
     fun rate(perGram: Double): String = inr.formatRatePerUnit(perGram.toBigDecimal(), gramUnit, decimals = 0)
     fun grams(grams: Double): String = inr.formatWeight(grams, gramUnit, minDecimals = 2, maxDecimals = 2)
@@ -286,7 +286,11 @@ internal fun schemeFieldColors(colors: SchemeColors): TextFieldColors = Outlined
     focusedBorderColor = colors.gold,
     focusedLabelColor = colors.gold,
     focusedTextColor = colors.text,
-    unfocusedTextColor = colors.text
+    unfocusedTextColor = colors.text,
+    errorTextColor = colors.text,
+    errorBorderColor = colors.warning,
+    errorLabelColor = colors.warning,
+    errorCursorColor = colors.warning
 )
 
 /** Scheme against saving cash and buying once: green when it gives more jewellery, amber when less. */

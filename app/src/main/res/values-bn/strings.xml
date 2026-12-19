@@ -1335,6 +1335,13 @@
     <string name="schemes_bank_rate_label" formatted="false">ব্যাংকের সুদের হার (% প্রতি বছর)</string>
     <string name="schemes_exchange_gst_label" formatted="false">সোনা বদলানোর সময় GST (%)</string>
     <string name="schemes_exchange_gst_hint">জুয়েলার শুধু দামের পার্থক্যের ওপর GST নিলে এটি কমান</string>
+    <string name="amount_words_thousand_fmt">%1$s হাজার</string>
+    <string name="amount_words_lakh_fmt">%1$s লাখ</string>
+    <string name="amount_words_crore_fmt">%1$s কোটি</string>
+    <string name="amount_words_million_fmt">%1$s মিলিয়ন</string>
+    <string name="amount_words_per_month_fmt">প্রতি মাসে %1$s</string>
+    <string name="schemes_monthly_too_high">মাসিক কিস্তির জন্য এই পরিমাণ অনেক বেশি মনে হচ্ছে</string>
+    <string name="schemes_monthly_too_low_fmt">কমপক্ষে %1$s লিখুন</string>
     <string name="schemes_disclaimer">এটি আর্থিক পরামর্শ নয়। এগুলি অনুমান, তাই জুয়েলার্সের শর্ত যাচাই করুন। জুয়েলার্স স্কিমের টাকা ব্যাঙ্ক আমানত বিমার আওতায় পড়ে না।</string>
     <string name="schemes_best_value">সেরা মূল্য</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>

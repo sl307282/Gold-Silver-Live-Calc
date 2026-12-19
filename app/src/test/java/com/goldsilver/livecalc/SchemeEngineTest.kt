@@ -10,7 +10,6 @@ import com.goldsilver.livecalc.schemes.SchemePayment
 import com.goldsilver.livecalc.schemes.SchemeStatus
 import com.goldsilver.livecalc.schemes.SchemeTerms
 import com.goldsilver.livecalc.schemes.SchemeType
-import com.goldsilver.livecalc.schemes.sanitizeSchemeNumber
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -189,10 +188,12 @@ class SchemeEngineTest {
     }
 
     @Test
-    fun numberInput_acceptsAnyDigitScriptAndOneDecimalPoint() {
-        assertEquals("5000", sanitizeSchemeNumber("₹५,०००", 0))
-        assertEquals("12.34", sanitizeSchemeNumber("12.3.45", 2))
-        assertEquals("0.5", sanitizeSchemeNumber(".5", 2))
-        assertEquals("125", sanitizeSchemeNumber("12.5", 0))
+    fun monthlyInstalment_isLimitedTo100RupeesThrough10Lakh() {
+        val draft = SchemeDraft(name = "Shop", startDate = start)
+        fun canSave(monthly: String) = draft.copy(monthly = monthly).toTerms(2) != null
+        assertEquals(
+            listOf(false, false, true, true, false, false),
+            listOf("", "99", "100", "1000000", "1000001", "999999999").map(::canSave)
+        )
     }
 }

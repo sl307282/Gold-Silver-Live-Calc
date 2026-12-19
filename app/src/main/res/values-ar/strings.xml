@@ -1359,6 +1359,13 @@
     <string name="schemes_bank_rate_label" formatted="false">سعر الفائدة البنكية (% سنويًا)</string>
     <string name="schemes_exchange_gst_label" formatted="false">ضريبة GST عند استبدال الذهب (%)</string>
     <string name="schemes_exchange_gst_hint">اخفضها إذا كان الصائغ يفرض ضريبة GST على فرق السعر فقط</string>
+    <string name="amount_words_thousand_fmt">%1$s ألف</string>
+    <string name="amount_words_lakh_fmt">%1$s لك</string>
+    <string name="amount_words_crore_fmt">%1$s كرور</string>
+    <string name="amount_words_million_fmt">%1$s مليون</string>
+    <string name="amount_words_per_month_fmt">%1$s شهريًا</string>
+    <string name="schemes_monthly_too_high">يبدو هذا المبلغ مرتفعًا جدًا لقسط شهري</string>
+    <string name="schemes_monthly_too_low_fmt">أدخل %1$s على الأقل</string>
     <string name="schemes_disclaimer">هذه ليست نصيحة مالية. هذه تقديرات، لذا راجع شروط الصائغ. الأموال في خطط الصاغة غير مشمولة بتأمين الودائع المصرفية.</string>
     <string name="schemes_best_value">أفضل قيمة</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>

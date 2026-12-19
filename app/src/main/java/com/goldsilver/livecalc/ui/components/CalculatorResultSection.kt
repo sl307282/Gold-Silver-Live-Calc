@@ -82,6 +82,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -310,15 +311,20 @@ fun CalculatorMakingChargeSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            OutlinedTextField(
+            val makingInput = rememberAmountInput(
                 value = makingChargeInput,
                 onValueChange = { newValue ->
                     PriceCalculator.filterMakingChargeInput(
                         newValue = newValue,
-                        isPercentage = isPercentageCharge,
-                        currency = currency
+                        isPercentage = isPercentageCharge
                     )?.let(onMakingChargeChange)
-                },
+                }
+            )
+            val grouping = rememberAmountTransformation(localeFormatters)
+            OutlinedTextField(
+                value = makingInput.value,
+                onValueChange = makingInput.onValueChange,
+                visualTransformation = if (isPercentageCharge) VisualTransformation.None else grouping,
                 label = {
                     Text(
                         text = if (isPercentageCharge) {
@@ -345,7 +351,7 @@ fun CalculatorMakingChargeSection(
                 textStyle = LocalTextStyle.current.copy(
                     fontSize = 15.sp,
                     lineHeight = 20.sp
-                ),
+                ).forAmountInput(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
                     focusedLabelColor = accentColor,
@@ -435,19 +441,26 @@ fun CalculatorMakingChargeSection(
             enter = expandVertically(tween(200, easing = FastOutSlowInEasing)) + fadeIn(tween(200)),
             exit = shrinkVertically(tween(150, easing = FastOutSlowInEasing)) + fadeOut(tween(150))
         ) {
-            Text(
-                text = stringResource(
-                    R.string.making_charge_helper_formula,
-                    makingPreviewRate,
-                    makingPreviewWeight,
-                    localizedUnitShort,
-                    makingPreviewTotal
-                ),
-                color = accentColor.copy(alpha = 0.90f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp)
-            )
+            Column {
+                AmountInWords(
+                    makingChargeInput,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                    formatters = localeFormatters
+                )
+                Text(
+                    text = stringResource(
+                        R.string.making_charge_helper_formula,
+                        makingPreviewRate,
+                        makingPreviewWeight,
+                        localizedUnitShort,
+                        makingPreviewTotal
+                    ),
+                    color = accentColor.copy(alpha = 0.90f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+                )
+            }
         }
     }
 }

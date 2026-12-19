@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -45,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.AmountTextField
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.ui.theme.isSystemDarkThemeGlobal
 import com.goldsilver.livecalc.util.DealComparisonResult
@@ -776,10 +777,9 @@ private fun SameBudgetAnalysisCard(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    BasicTextField(
+                    AmountTextField(
                         value = budgetInput,
                         onValueChange = onBudgetInputChange,
-                        singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             imeAction = ImeAction.Done
@@ -796,6 +796,7 @@ private fun SameBudgetAnalysisCard(
                     )
                 }
             }
+            AmountInWords(budgetInput)
         }
 
         sameBudgetComparison.shopEstimates.forEach { est ->

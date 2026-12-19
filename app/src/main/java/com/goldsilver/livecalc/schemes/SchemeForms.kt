@@ -46,9 +46,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.goldsilver.livecalc.ui.components.AmountInWords
+import com.goldsilver.livecalc.ui.components.rememberAmountInput
+import com.goldsilver.livecalc.ui.components.rememberAmountTransformation
+import com.goldsilver.livecalc.ui.components.forAmountInput
 import com.goldsilver.livecalc.R
 import com.goldsilver.livecalc.goals.GoalPurity
 import java.math.BigDecimal
@@ -70,7 +75,8 @@ internal data class SchemeDraft(
     val startDate: LocalDate = LocalDate.now(),
     val isJoined: Boolean = true
 ) {
-    val monthlyValue: Double? get() = monthly.toDoubleOrNull()?.takeIf { it > 0.0 }
+    val monthlyValue: Double?
+        get() = monthly.toDoubleOrNull()?.takeIf { it in SchemeEngine.MIN_MONTHLY_INR..SchemeEngine.MAX_MONTHLY_INR }
 
     fun instalmentsValue(min: Int): Int? =
         instalments.toIntOrNull()?.takeIf { it in min..SchemeEngine.MAX_INSTALMENTS }
@@ -139,20 +145,6 @@ internal data class SchemeDraft(
 
 internal fun Double.toInputText(): String =
     BigDecimal.valueOf(this).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
-
-/** Keeps digits (any script, stored as Latin) and at most one decimal point. */
-internal fun sanitizeSchemeNumber(raw: String, maxDecimals: Int): String {
-    val out = StringBuilder()
-    for (ch in raw) {
-        val dot = out.indexOf(".")
-        when {
-            ch.isDigit() && dot < 0 && out.length < 9 -> out.append(ch.digitToInt())
-            ch.isDigit() && dot >= 0 && out.length - dot <= maxDecimals -> out.append(ch.digitToInt())
-            ch == '.' && maxDecimals > 0 && dot < 0 -> out.append(if (out.isEmpty()) "0." else ".")
-        }
-    }
-    return out.toString()
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,7 +233,10 @@ internal fun SchemeEditorSheet(
                 onValueChange = { onDraftChange(draft.copy(monthly = it)) },
                 label = stringResource(R.string.schemes_monthly_label),
                 maxDecimals = 0,
-                colors = colors
+                colors = colors,
+                amountFormat = format,
+                perMonth = true,
+                error = instalmentAmountError(draft.monthly, format)
             )
 
             SchemeNumberField(
@@ -384,7 +379,8 @@ internal fun RecordPaymentDialog(
     var paidEpochDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
-    val amountValue = amount.toDoubleOrNull()?.takeIf { it > 0.0 }
+    val amountValue = amount.toDoubleOrNull()
+        ?.takeIf { it in SchemeEngine.MIN_MONTHLY_INR..SchemeEngine.MAX_MONTHLY_INR }
     val rateValue = rate.toDoubleOrNull()?.takeIf { it > 0.0 }
     val canSave = amountValue != null && (!isGold || rateValue != null)
 
@@ -408,7 +404,9 @@ internal fun RecordPaymentDialog(
                     value = amount,
                     onValueChange = { amount = it },
                     label = stringResource(R.string.schemes_amount_label),
-                    colors = colors
+                    colors = colors,
+                    amountFormat = format,
+                    error = instalmentAmountError(amount, format)
                 )
                 SchemeFieldLabel(stringResource(R.string.schemes_date_label), colors)
                 SchemeDateButton(LocalDate.ofEpochDay(paidEpochDay), colors, format) { showDatePicker = true }
@@ -421,6 +419,7 @@ internal fun RecordPaymentDialog(
                         },
                         label = stringResource(R.string.schemes_rate_label_fmt, terms.purity.code),
                         colors = colors,
+                        amountFormat = format,
                         hint = stringResource(R.string.schemes_rate_hint)
                     )
                     if (amountValue != null && rateValue != null) {
@@ -541,18 +540,37 @@ private fun SchemeNumberField(
     colors: SchemeColors,
     maxDecimals: Int = 2,
     hint: String? = null,
-    error: String? = null
+    error: String? = null,
+    /** Set for rupee amounts: groups the digits and spells the amount out under the field. */
+    amountFormat: SchemeFormat? = null,
+    perMonth: Boolean = false
 ) {
     val supporting = error ?: hint
+    val input = rememberAmountInput(value, onValueChange, maxDecimals, maxIntegerDigits = 9)
     OutlinedTextField(
-        value = value,
-        onValueChange = { onValueChange(sanitizeSchemeNumber(it, maxDecimals)) },
+        value = input.value,
+        onValueChange = input.onValueChange,
+        visualTransformation = amountFormat?.let { rememberAmountTransformation(it.inr) } ?: VisualTransformation.None,
         label = { Text(label) },
-        supportingText = supporting?.let {
-            { Text(text = it, color = if (error != null) colors.warning else colors.textMuted) }
+        isError = error != null,
+        supportingText = if (supporting == null && amountFormat == null) {
+            null
+        } else {
+            {
+                Column {
+                    if (amountFormat != null) {
+                        AmountInWords(
+                            value, perMonth = perMonth, formatters = amountFormat.inr, color = colors.textMuted
+                        )
+                    }
+                    if (supporting != null) {
+                        Text(text = supporting, color = if (error != null) colors.warning else colors.textMuted)
+                    }
+                }
+            }
         },
         singleLine = true,
-        textStyle = SchemeNumberStyle,
+        textStyle = SchemeNumberStyle.forAmountInput(),
         keyboardOptions = KeyboardOptions(
             keyboardType = if (maxDecimals == 0) KeyboardType.Number else KeyboardType.Decimal
         ),
@@ -597,6 +615,18 @@ internal fun ComparisonSettingsFields(
             hint = stringResource(R.string.schemes_exchange_gst_hint),
             error = rangeError(valid(exchangeGst, maxExchangeGst) == null, 0, maxExchangeGst, format)
         )
+    }
+}
+
+/** Null while the field is empty, so a new form does not open with an error. */
+@Composable
+private fun instalmentAmountError(text: String, format: SchemeFormat): String? {
+    val amount = text.toDoubleOrNull() ?: return null
+    return when {
+        amount > SchemeEngine.MAX_MONTHLY_INR -> stringResource(R.string.schemes_monthly_too_high)
+        amount < SchemeEngine.MIN_MONTHLY_INR ->
+            stringResource(R.string.schemes_monthly_too_low_fmt, format.money(SchemeEngine.MIN_MONTHLY_INR))
+        else -> null
     }
 }
 

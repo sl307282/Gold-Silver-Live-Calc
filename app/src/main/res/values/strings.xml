@@ -1336,6 +1336,13 @@
     <string name="schemes_bank_rate_label" formatted="false">Bank interest rate (% a year)</string>
     <string name="schemes_exchange_gst_label" formatted="false">GST when exchanging gold (%)</string>
     <string name="schemes_exchange_gst_hint">Lower this if your jeweller charges GST only on the price difference</string>
+    <string name="amount_words_thousand_fmt">%1$s thousand</string>
+    <string name="amount_words_lakh_fmt">%1$s lakh</string>
+    <string name="amount_words_crore_fmt">%1$s crore</string>
+    <string name="amount_words_million_fmt">%1$s million</string>
+    <string name="amount_words_per_month_fmt">%1$s per month</string>
+    <string name="schemes_monthly_too_high">That looks too high for a monthly instalment</string>
+    <string name="schemes_monthly_too_low_fmt">Enter at least %1$s</string>
     <string name="schemes_disclaimer">Not financial advice. These are estimates, so check the jeweller\'s terms. Money in a jeweller scheme is not covered by bank deposit insurance.</string>
     <string name="schemes_best_value">Best value</string>
     <string name="schemes_grams_purity_fmt">%1$s · %2$s</string>

@@ -182,15 +182,18 @@ fun LiveRateCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val rateInput = rememberAmountInput(customRateInput, { onCustomRateChange?.invoke(it) })
                 OutlinedTextField(
-                    value = customRateInput,
-                    onValueChange = { onCustomRateChange?.invoke(it) },
+                    value = rateInput.value,
+                    onValueChange = rateInput.onValueChange,
+                    visualTransformation = rememberAmountTransformation(),
+                    supportingText = { AmountInWords(customRateInput) },
                     label = { Text(stringResource(R.string.rate_per_unit, currency), lineHeight = 18.sp) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     textStyle = LocalTextStyle.current.copy(
                         fontSize = 15.sp,
                         lineHeight = 20.sp
-                    ),
+                    ).forAmountInput(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
                         focusedLabelColor = accentColor,
